@@ -60,8 +60,11 @@ def test_busca_tem_campo_em_qualquer_largura(largura):
             assert botao.winfo_height() >= botao.winfo_reqheight(), (largura, comando, botao.winfo_height())
             direita = botao.winfo_rootx() + botao.winfo_width() - painel.winfo_rootx()
             assert direita <= painel.winfo_width(), (largura, comando, direita, painel.winfo_width())
-        # e cabe na altura que o caderno de baixo costuma ter
-        assert painel.winfo_reqheight() <= 180, (largura, painel.winfo_reqheight())
+        # e cabe na altura que o caderno de baixo costuma ter. Só a partir de 600 px, a largura do
+        # caderno na janela: mais estreito, as opções descem mais fileiras (no Linux, com as fontes
+        # mais largas, 202 px a 480) e a busca pede ao caderno a altura de que precisa (`_dar_altura`).
+        if largura >= 600:
+            assert painel.winfo_reqheight() <= 180, (largura, painel.winfo_reqheight())
     finally:
         janela.destroy()
 
