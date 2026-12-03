@@ -51,6 +51,25 @@ def test_origem_na_linha_do_codigo():
     assert co.origem_na_linha(texto, 4).bloco_id == "b2" and co.origem_na_linha(texto, 99).pagina == 2
 
 
+def test_origem_vizinha_da_marca_e_do_texto_escrito_a_mao():
+    def com(pagina, bloco_id):
+        return modelo.Paragrafo(trechos=[modelo.Trecho(texto=bloco_id)],
+                                origem=modelo.Origem(page_id=f"p{pagina}", bloco_id=bloco_id, pagina=pagina,
+                                                     caixa=(0, 0, 10, 10)))
+
+    meu = modelo.Paragrafo(trechos=[modelo.Trecho(texto="à mão")])
+    blocos = [modelo.MarcaDePagina(pagina=9), com(8, "a"), com(8, "b"),
+              modelo.MarcaDePagina(pagina=10), meu, com(9, "c")]
+    assert co.origem_vizinha(blocos, 1) is blocos[1].origem                 # com origem: a dele
+    marca = co.origem_vizinha(blocos, 0)                                     # a marca: o bloco depois dela
+    assert marca.pagina == 8 and marca.bloco_id == "a" and marca.caixa is None
+    assert blocos[1].origem.caixa == (0, 0, 10, 10)                          # o original não muda
+    proprio = co.origem_vizinha(blocos, 4)                                   # à mão depois da marca: a dela
+    assert proprio.pagina == 9 and proprio.caixa is None
+    assert co.origem_vizinha([meu, com(3, "x")], 0).pagina == 3            # começo do capítulo: o seguinte
+    assert co.origem_vizinha([modelo.MarcaDePagina(pagina=2), modelo.MarcaDePagina(pagina=3)], 0) is None
+
+
 def test_bloco_no_ponto_da_pagina():
     livro = _livro()
     achado = co.bloco_no_ponto(livro, 0, 100, 30)          # dentro de (0, 24, 192, 33.6)
@@ -165,12 +184,22 @@ def test_f9_mostra_a_pagina_na_coluna_da_direita_e_segue_o_cursor_nos_dois_modos
         _cursor_no_paragrafo(t)
         assert painel.pagina == 0 and painel.caixa == (0, 100, 800, 140)
         assert painel.canvas.find_withtag("pagina") and painel.canvas.find_withtag("caixa")
-        # um bloco sem origem: a mensagem, sem página
+        # um bloco sem origem (escrito à mão): a página do vizinho, sem caixa, como no código
         titulo = t.bloco(lambda b: isinstance(b, modelo.Titulo))
         titulo.origem = None
         t.texto.ir_para(titulo.id, 0)
         j.original.seguir(aba)
-        assert painel.pagina is None and painel.canvas.find_withtag("aviso")
+        assert painel.pagina == 0 and painel.caixa is None and painel.canvas.find_withtag("pagina")
+        # a marca de página também mostra a página dela (no Karpov, o cursor começa nela e só se via cinza)
+        marca = t.bloco(lambda b: isinstance(b, modelo.MarcaDePagina))
+        t.texto.ir_para(marca.id, 0)
+        j.original.seguir(aba)
+        assert painel.pagina == 0 and painel.caixa is None
+        # um capítulo sem nada do PDF: o aviso, à vista mesmo depois de rolar a página de antes
+        painel.canvas.yview_moveto(1.0)
+        painel.mostrar(None)
+        assert painel.canvas.find_withtag("aviso") and painel.canvas.yview()[0] == 0.0
+        assert "página" not in painel.rotulo.cget("text")
         # no código, pela tag da linha: a coluna fica (só a página; as Propriedades são do texto)
         j.executar("alternar_modo")
         assert aba.modo == "codigo" and _coluna_na_tela(j) and j.original.painel is painel

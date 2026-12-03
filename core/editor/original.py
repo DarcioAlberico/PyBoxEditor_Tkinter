@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterable, Sequence
 
 from core.editor import dialeto, modelo
@@ -73,6 +73,35 @@ def origem_na_linha(texto: str, linha: int) -> Origem | None:
         return None
     attrs = {m.group(1): m.group(3) for m in _RE_ATRIBUTO.finditer(escolhida)}
     return dialeto.origem_de_atributos(attrs)
+
+
+def origem_vizinha(blocos: Sequence[Any], indice: int) -> Origem | None:
+    """
+    A página do bloco `blocos[indice]` mesmo sem origem própria (ED-27): a marca de página e o
+    texto escrito à mão não vieram do PDF, mas estão numa página dele. A marca abre a página:
+    vale o primeiro bloco com origem depois dela, até a marca seguinte. Os outros ficam com o
+    bloco com origem de antes — ou, se uma marca vem antes dele, com a página dessa marca. A
+    origem devolvida não tem caixa: a página aparece, sem contorno.
+    """
+    bloco = blocos[indice]
+    if getattr(bloco, "origem", None) is not None:
+        return bloco.origem
+    if isinstance(bloco, MarcaDePagina):
+        for seguinte in blocos[indice + 1:]:
+            if isinstance(seguinte, MarcaDePagina):
+                break
+            if getattr(seguinte, "origem", None) is not None:
+                return replace(seguinte.origem, caixa=None, fundidas=[])
+        return None
+    for k in range(indice - 1, -1, -1):
+        if isinstance(blocos[k], MarcaDePagina):
+            return origem_vizinha(blocos, k)
+        if getattr(blocos[k], "origem", None) is not None:
+            return replace(blocos[k].origem, caixa=None, fundidas=[])
+    for seguinte in blocos[indice + 1:]:                  # o começo do capítulo, antes de qualquer marca
+        if getattr(seguinte, "origem", None) is not None:
+            return replace(seguinte.origem, caixa=None, fundidas=[])
+    return None
 
 
 def blocos_com_origem(cap: Capitulo) -> list[Any]:
@@ -182,5 +211,5 @@ def existe(caminho: str) -> bool:
 
 
 __all__ = ["DPI_PADRAO", "pdf_do_livro", "dpis_do_documento", "caixa_em_pontos", "origem_na_linha",
-           "blocos_com_origem", "blocos_da_pagina", "bloco_no_ponto", "suspeitos", "vizinha_suspeita",
+           "origem_vizinha", "blocos_com_origem", "blocos_da_pagina", "bloco_no_ponto", "suspeitos", "vizinha_suspeita",
            "Troca", "trocar_pagina", "existe"]

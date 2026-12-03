@@ -93,13 +93,20 @@ class PainelOriginal(ttk.Frame):
         if self.pagina is None:
             self.canvas.delete("all")
             self._desenhada = None
+            # a rolagem da página de antes ficava, e o aviso (no topo) caía fora da vista: só o cinza
+            self.canvas.configure(scrollregion=(0, 0, 0, 0))
+            self.canvas.yview_moveto(0.0)
+            self.rotulo.configure(text=f"Original — {os.path.basename(self.pdf)}")
             self.canvas.create_text(12, 12, anchor="nw", width=max(120, self._largura() - 24), fill="#ffffff",
                                     text=self.aviso, tags=("aviso",))
             return
         largura = self._largura()
+        nova = self._desenhada is None or self._desenhada[0] != self.pagina
         if self._desenhada != (self.pagina, largura):
             if not self._desenhar_pagina(largura):
                 return
+        if nova and not self.caixa:
+            self.canvas.yview_moveto(0.0)            # página nova sem caixa (a marca de página): do topo
         self.canvas.delete("caixa")
         topo = None
         for caixa in self.suspeitas:
@@ -335,8 +342,12 @@ class Original:
         else:
             self._agendado = None
 
-    def origem_no_cursor(self, aba: Any) -> tuple[Any, Any]:
-        """`(origem, bloco)` do cursor da aba: no texto, o bloco do modelo; no código, a tag da linha."""
+    def origem_no_cursor(self, aba: Any, vizinha: bool = False) -> tuple[Any, Any]:
+        """
+        `(origem, bloco)` do cursor da aba: no texto, o bloco do modelo; no código, a tag da linha.
+        Com `vizinha` (a página que se mostra, ED-27), o bloco sem origem — a marca de página, o
+        texto escrito à mão — fica com a página do vizinho, sem caixa, como no código.
+        """
         from ui.editor.codigo import EditorDeCodigo
 
         widget = aba.widget
@@ -349,10 +360,18 @@ class Original:
             return None, None
         from core.editor import modelo
 
-        bloco = next((b for b in modelo.blocos_do_capitulo(cap) if b.id == bloco_id), None)
-        if bloco is None:                       # o bloco é novo: o modelo ainda não o tem
-            bloco = next((b for b in widget.sincronizar().blocos if b.id == bloco_id), None)
-        return (getattr(bloco, "origem", None), bloco)
+        blocos = modelo.blocos_do_capitulo(cap)
+        indice = next((k for k, b in enumerate(blocos) if b.id == bloco_id), None)
+        if indice is None:                      # o bloco é novo: o modelo ainda não o tem
+            blocos = widget.sincronizar().blocos
+            indice = next((k for k, b in enumerate(blocos) if b.id == bloco_id), None)
+        if indice is None:
+            return None, None
+        bloco = blocos[indice]
+        origem = getattr(bloco, "origem", None)
+        if origem is None and vizinha:
+            return co.origem_vizinha(blocos, indice), None
+        return origem, bloco
 
     def seguir(self, aba: Any = None) -> None:
         """A página e a caixa do bloco sob o cursor da aba ativa (a agendada que deixou de ser ativa não conta)."""
@@ -367,13 +386,14 @@ class Original:
         if aba is None or aba.tipo != "capitulo" or aba.widget is None:
             painel.mostrar(None, aviso="Abra um capítulo: a página segue o cursor dele.")
             return
-        origem, bloco = self.origem_no_cursor(aba)
+        origem, bloco = self.origem_no_cursor(aba, vizinha=True)
         if origem is None:
             painel.mostrar(None)
             return
         livro = self.j._exigir_projeto().livro
         suspeitas = [b.origem.caixa for _a, b in co.blocos_da_pagina(livro, origem.pagina)
-                     if b.origem.caixa and b.extras.get("data-suspeito") and b.origem.bloco_id != origem.bloco_id]
+                     if b.origem.caixa and b.extras.get("data-suspeito")
+                     and (origem.caixa is None or b.origem.bloco_id != origem.bloco_id)]
         texto = ""
         if bloco is not None and bloco.extras.get("data-suspeito"):
             motivos, _leituras = self.j.descrever_suspeita(bloco)

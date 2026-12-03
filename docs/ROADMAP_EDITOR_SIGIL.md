@@ -490,6 +490,13 @@ Propriedades de hoje — para ver a página e editar o texto ao mesmo tempo.
 **Divergências:**
 - A página no modo Código ocupa a coluna que a ED-20 tirava da tela nessa vista: é escolha do
   usuário (`F9`) e serve ao código, que também tem origem por linha.
+- **Achado no Karpov (usuário, mesmo dia):** no modo Texto a aba ficava cinza. O cursor
+  começava na marca "— página 9 —", que não tem origem; o painel apagava a página e escrevia o
+  aviso no topo, mas a rolagem da página de antes ficava, e o aviso caía fora da vista. Conserto:
+  `core.editor.original.origem_vizinha` dá à marca a página dela e ao texto escrito à mão a do
+  vizinho (sem caixa), como o código já fazia pela tag da linha; sem página, a rolagem volta ao
+  topo. "Reler a página" continua exigindo a origem do próprio bloco. Conferido no Karpov: a
+  marca da página 9 mostra a página 9 (antes, `pagina=None`).
 
 ---
 
