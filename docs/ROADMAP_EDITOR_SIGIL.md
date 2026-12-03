@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: ED-19 a ED-22 e ED-24 a ED-26 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
+Estado: **série concluída** (ED-19 a ED-26 commitadas em 2026-12-03)
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -292,6 +292,37 @@ ED-19 ──► ED-20 ──► ED-21
 - AC-ED23-4 `scripts/verificar_empacotamento.py --wheel` acha os ícones no wheel.
 - AC-ED23-5 Medido: a fileira de barras a 1280 px é uma só; altura das barras ≤ a de hoje.
 
+**Feito (2026-12-03, decisão D-1 do usuário: Lucide):**
+- `scripts/baixar_icones.py` baixou, com a permissão do usuário, 21 SVG do `lucide-static` 1.87.0
+  pelo jsDelivr (≈ 9 KB; só os arquivos da lista, não o pacote de 60 MB) e a licença, que é **ISC**
+  (permissiva, como a MIT que a spec supunha). Os SVG foram lidos antes de usar: só `<path>`, sem
+  script nem link. Ficam no git em `ui/editor/icones/` com `LICENCA-lucide.txt`.
+- O mesmo script desenha cada SVG em PNG (`ui/editor/icones/png/<tema>/<tamanho>/`), na cor `texto`
+  de cada tema da janela e nos tamanhos 16, 20, 24 e 32: 168 arquivos.
+- `ui/editor/icones.py`: o mapa comando → ícone, `tamanho_para` (16 px a 100%, 20 a 125%, 24 a 150%,
+  32 a 200%) e o cache dos `PhotoImage` lidos dos PNG. Sem o PNG, o botão fica com o texto.
+- `ui/editor/barra.py`: arquivo, desfazer/refazer, alinhamentos, listas, fonte, limpar e a barra de
+  código em ícone (`Icone.Toolbutton`, folga de 1 px); as vistas e o N/I/S/T continuam em texto. A
+  dica junta o atalho que vale (`tabela_de_atalhos`, com os do usuário). `recolorir` troca os ícones
+  com o tema.
+- Empacotamento: `package-data` de `ui.editor` (`icones/*.svg`, `icones/*.txt`, `icones/png/*/*/*.png`),
+  quatro itens novos em
+  `RECURSOS_OBRIGATORIOS` e a pasta no `pyboxeditor.spec`. Wheel conferido:
+  `scripts/verificar_empacotamento.py --wheel` → "Wheel completo".
+- `tests/test_editor_icones_ed23.py` (10 testes).
+- **Medido** (Kasparov, 1280×648): a fileira de barras tem 29 px com e sem ícones; a área do texto
+  ficou em 570 px, a mesma da ED-22.
+
+**Divergências:**
+- **Achado no gate:** a primeira versão desenhava o PNG na hora, pelo PyMuPDF; os testes que garantem
+  que o editor abre sem módulos pesados (`test_ac7_repetido…`, `test_ac9_repetido…`, DEC-07) a
+  recusaram. Ficou o que a spec previa: PNG pronto no pacote, e o PyMuPDF só no script.
+- "Exibir → Barras" já ligava e desligava a barra do modo e a de xadrez (ED-16); a barra de arquivo
+  continua fixa.
+- **Achado na medição (da ED-24):** os botões de zoom da barra de status, no *Toolbutton* comum,
+  deixavam a barra 2 px mais alta (25 contra 23) e o texto com 567 px. Com o `Icone.Toolbutton` a
+  barra voltou a 23 px.
+
 ## ED-24 — Status, código e validação
 
 **Requisitos:** S-11, S-12, S-13.
@@ -442,7 +473,7 @@ ED-19 ──► ED-20 ──► ED-21
 | ED-20 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | código 44% → 73% (Código) e 20% → 35% (Dividido) | prévia fica na divisória da aba; Dividido 35%, não 40% |
 | ED-21 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com prévia: 455 + 486 px | sem sincronia de cursor no modo texto |
 | ED-22 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | navegador pelo título; 11 testes | "Fechar as outras" sem atalho (AltGr+W); D-3 pela proposta |
-| ED-23 | espera D-1 | | | | |
+| ED-23 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | fileira de barras 29 px com e sem ícones; texto 570 px | PNG gerado pelo script (desenhar na hora puxava o PyMuPDF) |
 | ED-24 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | caractere e zoom na barra; validação ordenável e em CSV; 14 testes | caixa Sim/Não do sistema no mal-formado |
 | ED-25 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | contraste ≥ 4,5:1 nos dois temas; 8 testes | atalho novo vale ao reabrir; paleta de xadrez clara no escuro |
 | ED-26 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Kasparov abre na p. 5, não no "—" da p. 1; 7 testes | abre na página de direitos (sem semântica no livro) |

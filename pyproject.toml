@@ -22,6 +22,8 @@ core = ["dados/*.pth", "dados/*.json"]
 config = ["profiles/*.json"]
 "assets.fonts" = ["*.ttf", "*.txt"]
 "assets.lexico" = ["*.gz"]
+# Os ícones das barras do editor (ED-23): os SVG do Lucide e a licença ISC deles.
+"ui.editor" = ["icones/*.svg", "icones/*.txt", "icones/png/*/*/*.png"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}

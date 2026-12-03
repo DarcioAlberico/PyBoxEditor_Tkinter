@@ -108,6 +108,11 @@ TOKENS_DOS_ESTILOS = {"Erro.TLabel": "erro", "Alerta.TLabel": "alerta", "Ok.TLab
                       "Andamento.TLabel": "andamento", "Secundario.TLabel": "secundario"}
 
 
+def tema_atual() -> str:
+    """O nome do tema da janela em uso ("claro" ou "escuro")."""
+    return _TEMA_ATUAL["nome"]
+
+
 def cor(token: str) -> str:
     """A cor do token no tema da janela em uso (o erro, o alerta… que acompanham o claro/escuro)."""
     return TEMAS_DA_JANELA[_TEMA_ATUAL["nome"]][token]

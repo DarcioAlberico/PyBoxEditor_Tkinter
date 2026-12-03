@@ -2449,4 +2449,5 @@ de layout, e a meta de altura já foi atingida sem eles.
 | ED-24 | **commitada** | 2026-12-03 | (ver `ROADMAP_EDITOR_SIGIL.md`) | caractere sob o cursor e zoom na barra de status; linha atual, calha, espaços especiais e quebra no código; conserto oferecido no mal-formado; validação ordenável e exportável |
 | ED-26 | **commitada** | 2026-12-03 | (ver `ROADMAP_EDITOR_SIGIL.md`) | o livro abre no primeiro capítulo de texto; Propriedades resumidas no parágrafo simples; vista inicial nas Preferências |
 | ED-25 | **commitada** | 2026-12-03 | (ver `ROADMAP_EDITOR_SIGIL.md`) | tema claro/escuro da janela inteira com contraste medido; editor de atalhos com conflito (vale ao reabrir) |
+| ED-23 | **commitada** | 2026-12-03 | (ver `ROADMAP_EDITOR_SIGIL.md`) | ícones do Lucide (ISC) nas barras, na escala e no tema; dica com o atalho que vale |
 | ED-pré (pedido) | **feito** | 2026-11-07 | (ver "Feito" da ED-pré) | o negrito e o itálico viajam pela ponte em `ReviewEvent.metadata["style"]`; `apply_review` descarta as faixas do texto velho e `undo` as repõe; o parágrafo só de formato gera evento; sublinhado, tachado, versalete e posição seguem perda declarada |

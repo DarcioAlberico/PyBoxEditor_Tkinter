@@ -357,7 +357,7 @@ class JanelaDoEditor(tk.Toplevel):
         # o zoom na barra, como o do Sigil (ED-24): −, a porcentagem e +
         self.botoes_de_zoom: dict[str, ttk.Button] = {}
         for chave, texto, comando in (("mais", "+", "zoom_mais"), ("menos", "−", "zoom_menos")):
-            botao = ttk.Button(self.status_bar, text=texto, width=2, style="Toolbutton", takefocus=0,
+            botao = ttk.Button(self.status_bar, text=texto, width=2, style=barra_mod.estilo_do_icone(self), takefocus=0,
                                command=lambda c=comando: self.executar(c))
             self.botoes_de_zoom[chave] = botao
         self.campos["zoom"] = ttk.Label(self.status_bar, text="100%", padding=(2, 2), width=5, anchor="center")
@@ -1850,7 +1850,7 @@ class JanelaDoEditor(tk.Toplevel):
         (N/I/S/T, o campo de regex com erro) são refeitos, porque o `ttk` os guarda por tema.
         """
         from ui import tema as tema_mod
-        from ui.editor.barra import ALTERNAVEIS, _estilo_da_letra
+        from ui.editor.barra import ALTERNAVEIS, _estilo_da_letra, estilo_do_icone
 
         anterior = getattr(self, "_fundo_do_tema", None)
         em_uso = tema_mod.aplicar_tema_da_janela(self, nome)
@@ -1860,7 +1860,9 @@ class JanelaDoEditor(tk.Toplevel):
         self._fundo_do_tema = fundo
         for comando in ALTERNAVEIS:
             _estilo_da_letra(self, comando)
-        for painel in (self.busca, self.resultados, self.validacao):
+        estilo_do_icone(self)
+        for painel in (self.busca, self.resultados, self.validacao, self.barra_de_arquivo, self.barra_de_formatacao,
+                       self.barra_de_codigo):
             painel.recolorir()
         return em_uso
 

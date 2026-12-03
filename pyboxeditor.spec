@@ -29,6 +29,7 @@ datas = [
     _data("core/dados"),
     _data("fonts"),
     _data("pieces"),
+    _data("ui/editor/icones"),          # os ícones das barras do editor (ED-23)
 ]
 
 # Os imports locais feitos dentro de handlers também são encontrados pela

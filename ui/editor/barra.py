@@ -20,6 +20,7 @@ indistinguível do vizinho. `AnelDeFoco` embrulha o widget num `tk.Frame` cujo
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
 from tkinter import ttk
 from typing import Any, Callable, Sequence
@@ -147,6 +148,7 @@ class Barra(ttk.Frame):
         self.estilo_combo: ttk.Combobox | None = None
         self.vista: tk.StringVar | None = None
         self.formato: dict[str, tk.BooleanVar] = {}
+        self.dicas: dict[str, Dica] = {}
         for comando, texto, dica in botoes:
             if comando == "-":
                 ttk.Separator(self, orient="vertical").pack(side="left", fill="y", padx=4, pady=2)
@@ -167,15 +169,50 @@ class Barra(ttk.Frame):
                 pai, text=t, command=lambda: self._escolher_vista(c), variable=self.vista, value=VISTAS[c],
                 style="Toolbutton", width=max(3, len(t) + 2)))
         else:
-            anel = AnelDeFoco(self, lambda pai, c=comando, t=texto: ttk.Button(
-                pai, text=t, command=lambda: self.janela.executar(c), width=max(3, len(t) + 2)))
+            imagem = self._icone(comando)
+            if imagem is not None:
+                # ícone com dica (ED-23, como as barras do Sigil); o texto fica para o leitor de tela
+                anel = AnelDeFoco(self, lambda pai, c=comando, t=texto, i=imagem: ttk.Button(
+                    pai, text=t, image=i, compound="image", command=lambda: self.janela.executar(c),
+                    style=estilo_do_icone(pai), takefocus=1))
+            else:
+                anel = AnelDeFoco(self, lambda pai, c=comando, t=texto: ttk.Button(
+                    pai, text=t, command=lambda: self.janela.executar(c), width=max(3, len(t) + 2)))
         anel.pack(side="left", padx=1, pady=2)
         botao = anel.widget
-        Dica(botao, dica)
+        dica = self._dica_com_atalho(comando, dica or texto)
+        self.dicas[comando] = Dica(botao, dica)
         botao.bind("<FocusIn>", lambda e, d=dica or texto: self.janela.status(d), add="+")
         self.botoes[comando] = botao
         self.aneis[comando] = anel
         return botao
+
+    def _icone(self, comando: str) -> Any:
+        from ui import tema
+        from ui.editor import icones
+
+        if comando not in icones.ICONES:
+            return None
+        return icones.ICONES_DA_JANELA.imagem(self, comando, tema.tema_atual())
+
+    def _dica_com_atalho(self, comando: str, dica: str) -> str:
+        """A dica com o atalho que vale (o da tabela da janela, com os do usuário, ED-23/ED-25)."""
+        from ui.editor import atalhos as atalhos_mod
+
+        base = re.sub(r"\s*\([^()]*\)\s*$", "", dica).strip() or dica
+        tabela = getattr(self.janela, "tabela_de_atalhos", atalhos_mod.TABELA)
+        atalho = atalhos_mod.acelerador(comando, tabela)
+        return f"{base} ({atalho})" if atalho else base
+
+    def recolorir(self) -> None:
+        """Os ícones na cor do tema da janela em uso (ED-25 + ED-23)."""
+        for comando, botao in self.botoes.items():
+            imagem = self._icone(comando)
+            if imagem is not None:
+                try:
+                    botao.configure(image=imagem)
+                except tk.TclError:
+                    pass
 
     def atualizar(self, comandos: dict[str, Any], modo: str, modos_do_comando: dict[str, tuple[str, ...]]) -> None:
         for comando, botao in self.botoes.items():
@@ -229,6 +266,15 @@ def _estilo_da_letra(widget: tk.Misc, comando: str) -> str:
         base = tkfont.nametofont("TkDefaultFont").actual()
         fonte = (base["family"], base["size"], *ALTERNAVEIS[comando])
         estilo.configure(nome, font=fonte, anchor="center")
+    return nome
+
+
+def estilo_do_icone(widget: tk.Misc) -> str:
+    """O *Toolbutton* do botão de ícone, com pouca folga: a fileira não fica mais alta que a de texto (ED-23)."""
+    nome = "Icone.Toolbutton"
+    estilo = ttk.Style(widget)
+    if not estilo.configure(nome):
+        estilo.configure(nome, padding=1)
     return nome
 
 

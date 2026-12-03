@@ -28,6 +28,10 @@ RECURSOS_OBRIGATORIOS = (
     Path("fonts/ChessMerida-Diagram.ttf"),
     Path("config/profiles/10_figurina_unica.json"),
     Path("config/profiles/20_duas_caixas.json"),
+    Path("ui/editor/icones/save.svg"),
+    Path("ui/editor/icones/png/claro/20/save.png"),
+    Path("ui/editor/icones/png/escuro/20/save.png"),
+    Path("ui/editor/icones/LICENCA-lucide.txt"),
 )
 
 #: O que vai como `data-files` (o `setup.py`), e não dentro de um pacote.
