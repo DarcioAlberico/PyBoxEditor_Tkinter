@@ -1396,6 +1396,21 @@ class JanelaDoEditor(tk.Toplevel):
         self.menu_de_contexto(evento.x_root, evento.y_root)
         return "break"
 
+    def seguir_href(self, href: str, de_aba: Aba) -> None:
+        """
+        O clique num link da prévia (ED-21): externo, no navegador; interno, o capítulo e a âncora
+        — no código, como o "Ir ao alvo"; no texto, como o "Seguir link".
+        """
+        if "://" in href or href.startswith("mailto:"):
+            self.abrir_url(href)
+            return
+        if de_aba.modo == "codigo":
+            arquivo, _sep, alvo = href.partition("#")
+            self._abrir_alvo(de_aba, arquivo, alvo)
+            return
+        arquivo, ancora = self._resolver_destino(href, de_aba.arquivo)
+        self.ir_para_destino(f"{arquivo}#{ancora}" if ancora else arquivo)
+
     def _abrir_alvo(self, de_aba: Aba, arquivo: str, alvo: str) -> None:
         """`ir_ao_alvo` do modo código: abre o arquivo apontado e vai à âncora ou à regra."""
         projeto = self._exigir_projeto()
@@ -2529,7 +2544,8 @@ class JanelaDoEditor(tk.Toplevel):
         """A coluna da direita é da vista Texto (e da janela sem aba)."""
         abas = getattr(self, "abas", None)
         aba = self.aba_ativa() if abas is not None else None
-        return aba is None or aba.modo != "codigo"
+        # a prévia aberta no modo texto fica com o espaço da coluna (ED-21)
+        return aba is None or (aba.modo != "codigo" and aba.dados.get("previa") is None)
 
     def _painel_a_vista(self, painel: Any) -> bool:
         """O painel está na tela: o usuário o quer e a vista o comporta."""

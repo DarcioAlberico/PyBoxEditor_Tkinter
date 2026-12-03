@@ -75,8 +75,9 @@ def test_ac7_a_previa_desenha_mantem_a_anterior_no_mal_formado_e_vai_ao_bloco():
 def test_f12_liga_a_previa_ao_lado_do_codigo_e_ela_segue_o_cursor():
     with Janela() as t:
         j = t.j
-        j.executar("previa")
-        assert "modo código" in t.caixas.entradas()[-1]
+        # ED-21: no modo texto a prévia também abre (antes era recusada com "a prévia é do modo código")
+        assert j.executar("previa") is not None and not t.caixas.entradas()
+        assert j.executar("previa") is None
         j.executar("alternar_modo")
         aba = j.aba_ativa()
         j._gravar_preferencia("previa_ms", 0)

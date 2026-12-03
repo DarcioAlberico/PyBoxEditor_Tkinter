@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: ED-19 e ED-20 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
+Estado: ED-19, ED-20 e ED-21 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -191,6 +191,33 @@ ED-19 ──► ED-20 ──► ED-21
 - AC-ED21-3 `test_atraso_da_previa_vem_da_preferencia` (espião no `after`).
 - AC-ED21-4 Medido: o redesenho do capítulo de 9 KB continua ≤ 60 ms (ED-14 mediu 22 ms).
 
+**Feito (2026-12-03):**
+- `core/editor/previa_story.py`: `Desenho.links` (página, retângulo, `href`) e `link_em`; o
+  MuPDF informa cada link em pedaços (as palavras e os espaços), e `_juntar_link` junta os
+  seguidos da mesma linha.
+- `ui/editor/previa.py`: `ao_link` (o clique num link ganha do clique no bloco), a mão sobre o
+  link, o título "Prévia — arquivo" e o texto como função (no modo texto o XHTML só é escrito
+  na hora de desenhar, não a cada tecla).
+- `ui/editor/operacoes.py`: `previa` vale nos dois modos; no texto, desenha
+  `xhtml.escrever(widget.sincronizar())` e redesenha no `<<Mudou>>`; `atraso_da_previa`.
+  `ui/editor/janela.py`: `seguir_href` (externo no navegador; no código como "Ir ao alvo", no
+  texto como "Seguir link"); a coluna da direita sai também com a prévia aberta no texto.
+- `F10` e `F12` (os dois `AMBOS`); Exibir → Prévia nos dois modos; Preferências → "Atraso da
+  prévia (ms)", 100–2000, aplicado também às prévias abertas.
+- O script de medida ganhou a vista `texto_previa`. `tests/test_editor_previa_ed21.py` (6 testes).
+- **Medido** (Kasparov, 1280×648): texto com a prévia → texto 455 px, prévia 486 px, coluna da
+  direita fora; as outras vistas iguais às da ED-20.
+
+**Divergências:**
+- No modo texto não há sincronia de cursor nem clique-no-bloco → texto: o bloco do `TextoRico`
+  não tem a linha do XHTML que a prévia conhece. O clique no link funciona nos dois modos.
+- O AC-ED21-4 não foi re-medido à parte: o desenho é o mesmo `fitz.Story` da ED-14; o texto
+  do modo texto só acrescenta o `xhtml.escrever` do capítulo, uma vez por redesenho.
+- **Teste antigo ajustado:** `test_f12_liga_a_previa_ao_lado_do_codigo_e_ela_segue_o_cursor`
+  (ED-14) esperava a recusa no modo texto; agora confere que a prévia abre e fecha ali.
+- O valor gravado `previa_ms` aceita 0 (os testes desenham na hora); só o formulário exige
+  100–2000.
+
 ## ED-22 — O navegador e as abas como os do Sigil
 
 **Requisitos:** S-07, S-08, S-09 (com a decisão D-3).
@@ -302,7 +329,7 @@ ED-19 ──► ED-20 ──► ED-21
 |---|---|---|---|---|---|
 | ED-19 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | campos da busca 0 → 221 px (1280×648) e 0 → 349 px (1024×640) | ver "Feito" |
 | ED-20 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | código 44% → 73% (Código) e 20% → 35% (Dividido) | prévia fica na divisória da aba; Dividido 35%, não 40% |
-| ED-21 | não começada | | | | |
+| ED-21 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com prévia: 455 + 486 px | sem sincronia de cursor no modo texto |
 | ED-22 | não começada | | | | |
 | ED-23 | espera D-1 | | | | |
 | ED-24 | não começada | | | | |

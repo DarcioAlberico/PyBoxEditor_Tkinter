@@ -36,10 +36,11 @@ class Previa(ttk.Frame):
     def __init__(self, master: tk.Misc, atraso_ms: int = ATRASO_PADRAO_MS,
                  ao_clicar: Callable[[int], Any] | None = None, estilo_de_tela: Any = None,
                  folhas: Any = (), recursos: Callable[[str], bytes | None] | None = None,
-                 livro: Any = None, **kw: Any):
+                 livro: Any = None, ao_link: Callable[[str], Any] | None = None, **kw: Any):
         super().__init__(master, **kw)
         self.atraso_ms = int(atraso_ms)
         self.ao_clicar = ao_clicar
+        self.ao_link = ao_link
         self.folhas = list(folhas or ())
         self.zoom = float(getattr(estilo_de_tela, "zoom", 1.0) or 1.0)
         self.montador = ps.Montador(recursos=recursos, livro=livro)
@@ -66,6 +67,7 @@ class Previa(ttk.Frame):
         self.canvas.pack(side="left", fill="both", expand=True)
         self.rolagem.configure(command=self._rolar)
         self.canvas.bind("<Button-1>", self._clique, add="+")
+        self.canvas.bind("<Motion>", self._sobre, add="+")
         self.canvas.bind("<Configure>", self._mudou_de_tamanho, add="+")
         self.canvas.bind("<MouseWheel>", self._roda, add="+")
         self.canvas.bind("<Button-4>", lambda e: self._rolar("scroll", -3, "units"), add="+")
@@ -95,10 +97,16 @@ class Previa(ttk.Frame):
 
     # -- atualizar ----------------------------------------------------------------
 
-    def atualizar(self, texto: str, arquivo: str = "") -> None:
-        """Agenda o redesenho (`atraso_ms`); chamadas seguidas ficam com a última."""
+    def atualizar(self, texto: str | Callable[[], str], arquivo: str = "") -> None:
+        """
+        Agenda o redesenho (`atraso_ms`); chamadas seguidas ficam com a última. `texto` pode ser
+        uma função que devolve o XHTML (o modo texto, ED-21): ela só roda na hora de desenhar,
+        não a cada tecla.
+        """
         self._pendente = texto
         self._arquivo = arquivo or self._arquivo
+        if self._arquivo:
+            self.rotulo.configure(text=f"Prévia — {self._arquivo}")
         self._cancelar("_agendado")
         if self.atraso_ms <= 0:
             self.mostrar_agora()
@@ -124,6 +132,7 @@ class Previa(ttk.Frame):
         if texto is None:
             return False
         self._pendente = None
+        texto = self._resolver(texto)
         erro = xhtml.bem_formado(texto)
         if erro is not None:
             self.erro = erro
@@ -258,8 +267,35 @@ class Previa(ttk.Frame):
         pagina = int(y // fatia_px)
         return self.desenho.linha_em(pagina, x / escala, (y - pagina * fatia_px) / escala)
 
+    @staticmethod
+    def _resolver(texto: str | Callable[[], str]) -> str:
+        return texto() if callable(texto) else texto
+
+    def link_em(self, x: float, y: float) -> str | None:
+        """O `href` do link no ponto `(x, y)` do canvas; `None` fora de link (ED-21)."""
+        if self.desenho is None:
+            return None
+        escala = self.px_por_pt()
+        fatia_px = self.desenho.altura_pt * escala
+        pagina = int(y // fatia_px)
+        return self.desenho.link_em(pagina, x / escala, (y - pagina * fatia_px) / escala)
+
+    def _sobre(self, evento: Any) -> None:
+        """A mão sobre um link, como num navegador."""
+        if self.ao_link is None:
+            return
+        href = self.link_em(self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y))
+        cursor = "hand2" if href else "arrow"
+        if str(self.canvas.cget("cursor")) != cursor:
+            self.canvas.configure(cursor=cursor)
+
     def _clique(self, evento: Any) -> None:
         self.canvas.focus_set()
+        if self.ao_link is not None:
+            href = self.link_em(self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y))
+            if href:
+                self.ao_link(href)              # o link ganha do bloco: abre o alvo (ED-21)
+                return
         linha = self.linha_em(self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y))
         if linha is not None and self.ao_clicar is not None:
             self.ao_clicar(linha)

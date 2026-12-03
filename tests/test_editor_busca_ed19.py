@@ -178,7 +178,8 @@ def test_medir_janela_do_editor():
                            timeout=180, encoding="utf-8")
     assert saida.returncode == 0, saida.stderr
     medidas = json.loads(saida.stdout)
-    assert list(medidas["vistas"]) == ["texto", "codigo", "dividido", "dividido_busca"]
+    assert list(medidas["vistas"]) == ["texto", "texto_previa", "codigo", "dividido", "dividido_busca"]
+    assert medidas["vistas"]["texto_previa"]["previa"] is not None
     for nome, vista in medidas["vistas"].items():
         assert vista["editor"] is not None, nome
     assert medidas["vistas"]["dividido"]["previa"] is not None

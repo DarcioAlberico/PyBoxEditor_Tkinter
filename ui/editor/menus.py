@@ -190,7 +190,7 @@ EXIBIR = (
     _i("Modo código", "modo_codigo"),
     _i("Modo dividido (código + prévia)", "modo_dividido", "ED-15"),
     _i("Alternar modo", "alternar_modo"),
-    _i("Prévia", "previa", "ED-08", CODIGO),
+    _i("Prévia", "previa", "ED-08", AMBOS),
     _i("Página original do PDF", "painel_original", "ED-18"),
     SEP,
     _i("Capítulo seguinte", "capitulo_seguinte"),

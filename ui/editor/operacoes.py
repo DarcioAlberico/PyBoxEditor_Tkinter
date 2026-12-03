@@ -24,7 +24,7 @@ import time
 import tkinter as tk
 from typing import Any, Callable, Sequence
 
-from core.editor import epub, livro_ops, relatorios, sumario as core_sumario, validacao
+from core.editor import epub, livro_ops, relatorios, sumario as core_sumario, validacao, xhtml
 from core.editor.modelo import Recurso
 from ui.editor import metadados as metadados_ui
 from ui.editor.resultados import Resultado
@@ -844,14 +844,21 @@ class OperacoesDoLivro:
     # -- prévia -------------------------------------------------------------------------
 
     def previa(self, ligar: bool | None = None) -> Any:
-        """`F12`: a prévia ao lado do código da aba ativa (liga/desliga)."""
+        """
+        `F10`/`F12`: a prévia ao lado do editor da aba ativa (liga/desliga). No código é a vista
+        Dividido; no texto (ED-21) ela desenha o capítulo escrito pelo `xhtml.escrever` e fica com o
+        espaço da coluna da direita enquanto estiver aberta.
+        """
         from ui.editor.previa import Previa
 
         j = self.j
         aba = j.aba_ativa()
-        editor = j._codigo() if aba is not None and aba.modo == "codigo" else None
-        if aba is None or editor is None:
-            raise ValueError("a prévia é do modo código (F11)")
+        if aba is None:
+            raise ValueError("Nenhuma aba aberta.")
+        no_codigo = aba.modo == "codigo"
+        if not no_codigo and aba.tipo != "capitulo":
+            raise ValueError(f"{aba.nome}: a prévia é de capítulo")
+        editor = j._codigo() if no_codigo else aba.widget
         atual = aba.dados.get("previa")
         if ligar is None:
             ligar = atual is None
@@ -861,24 +868,53 @@ class OperacoesDoLivro:
             j.atualizar()
             return None
         if atual is not None:
-            atual.atualizar(editor.texto_todo(), aba.arquivo)
+            atual.atualizar(self._texto_da_previa(aba), aba.arquivo)
             return atual
         projeto = j._exigir_projeto()
         cap = projeto.livro.capitulo(aba.arquivo)
         folhas = j._folhas_de(cap) if cap is not None else ()
-        # Código | prévia numa divisória arrastável (ED-14). Com dois `pack(side="left")` o
+        # Editor | prévia numa divisória arrastável (ED-14). Com dois `pack(side="left")` o
         # `tk.Text` do código pedia a largura toda e a prévia ficava com ~30 px.
+        ao_clicar = (lambda linha: (editor.ir_para(int(linha)), editor.foco())) if no_codigo else None
         previa = self.por_ao_lado(aba, "previa", lambda divisao: Previa(
-            divisao, atraso_ms=int(j._preferencia("previa_ms", 300)),
-            ao_clicar=lambda linha: (editor.ir_para(int(linha)), editor.foco()),
+            divisao, atraso_ms=self.atraso_da_previa(),
+            ao_clicar=ao_clicar, ao_link=lambda href: j.seguir_href(href, aba),
             estilo_de_tela=j._estilo_de_tela(), folhas=folhas, recursos=j._dados_do_recurso,
             livro=projeto.livro))
         editor.texto.bind("<<Mudou>>", lambda e: self._previa_mudou(aba), add="+")
-        editor.texto.bind("<<CursorMoveu>>", lambda e: self._previa_cursor(aba), add="+")
-        previa.atualizar(editor.texto_todo(), aba.arquivo)
-        j.status("Prévia aberta (F12 fecha).")
+        if no_codigo:
+            editor.texto.bind("<<CursorMoveu>>", lambda e: self._previa_cursor(aba), add="+")
+        previa.atualizar(self._texto_da_previa(aba), aba.arquivo)
+        j.status("Prévia aberta (F10 fecha).")
         j.atualizar()
         return previa
+
+    #: A faixa aceita para o atraso da prévia, em ms (Preferências, ED-21).
+    ATRASO_DA_PREVIA = (100, 2000)
+
+    def atraso_da_previa(self) -> int:
+        """
+        O atraso do redesenho (`previa_ms` das preferências, 300 por padrão). O formulário aceita
+        100–2000; o valor gravado pode ser 0 (desenhar na hora, o que os testes usam).
+        """
+        bruto = self.j._preferencia("previa_ms", 300)
+        try:
+            valor = int(float(300 if bruto is None else bruto))
+        except (TypeError, ValueError):
+            valor = 300
+        return min(self.ATRASO_DA_PREVIA[1], max(0, valor))
+
+    def _texto_da_previa(self, aba: Any) -> Any:
+        """O XHTML que a prévia desenha: o do código, ou (no texto) uma função que escreve o capítulo."""
+        if aba.modo == "codigo":
+            return aba.widget.texto_todo()
+        livro = self.j._exigir_projeto().livro
+        widget = aba.widget
+
+        def escrever() -> str:
+            return xhtml.escrever(widget.sincronizar(), pasta_de_imagens=epub.pasta_de_imagens(livro))
+
+        return escrever
 
     #: A ordem dos painéis à direita do editor, na divisória da aba.
     PAINEIS_AO_LADO = ("previa", "original")
@@ -1120,7 +1156,7 @@ class OperacoesDoLivro:
     def _previa_mudou(self, aba: Any) -> None:
         previa = aba.dados.get("previa")
         if previa is not None and aba.widget is not None:
-            previa.atualizar(aba.widget.texto_todo(), aba.arquivo)
+            previa.atualizar(self._texto_da_previa(aba), aba.arquivo)
 
     def _previa_cursor(self, aba: Any) -> None:
         previa = aba.dados.get("previa")

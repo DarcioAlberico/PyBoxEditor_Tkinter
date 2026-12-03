@@ -8,10 +8,11 @@ espaço cada região ganha em cada vista.
 Abre o editor como o `appy.py --editor` abre — processo DPI-aware no Windows, `tk
 scaling` do monitor (sem isso a janela sai 25% maior e as medidas não valem) —, com um
 `settings.json` temporário (o layout de quem abre pela primeira vez), na geometria que o
-`appy` escolhe para a tela ou na dada. Passa pelas vistas Texto, Código, Dividido e
-Dividido com `Ctrl+F` e imprime, em JSON, a largura e a altura do navegador, da coluna da
-direita, do editor ativo, da prévia e dos dois campos da busca (`null` quando a região não
-está na tela). Com `--capturas`, grava um PNG por vista (só no Windows, pelo `ImageGrab`).
+`appy` escolhe para a tela ou na dada. Passa pelas vistas Texto, Texto com a prévia
+(`F10`, ED-21), Código, Dividido e Dividido com `Ctrl+F` e imprime, em JSON, a largura e
+a altura do navegador, da coluna da direita, do editor ativo, da prévia e dos dois campos
+da busca (`null` quando a região não está na tela). Com `--capturas`, grava um PNG por
+vista (só no Windows, pelo `ImageGrab`).
 
 Existe para que toda fase da série ED-19…ED-26 registre o antes e o depois com o mesmo
 instrumento; a linha de base de 2026-12-03 está na spec, §2.
@@ -30,8 +31,10 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if RAIZ not in sys.path:
     sys.path.insert(0, RAIZ)
 
-VISTAS = (("texto", "modo_texto", False), ("codigo", "modo_codigo", False),
-          ("dividido", "modo_dividido", False), ("dividido_busca", "modo_dividido", True))
+#: `(nome, comando da vista, abre a busca, abre a prévia)`; `texto_previa` desde a ED-21.
+VISTAS = (("texto", "modo_texto", False, False), ("texto_previa", "modo_texto", False, True),
+          ("codigo", "modo_codigo", False, False), ("dividido", "modo_dividido", False, False),
+          ("dividido_busca", "modo_dividido", True, False))
 
 
 def _medida(widget) -> list[int] | None:
@@ -150,8 +153,10 @@ def principal(argv: list[str] | None = None) -> int:
 
     resultado: dict = {"geometria": geometria, "livro": os.path.basename(args.livro),
                        "capitulo": args.capitulo, "vistas": {}}
-    for nome, comando, busca in VISTAS:
+    for nome, comando, busca, previa in VISTAS:
         janela.executar(comando)
+        if previa and janela.aba_ativa().dados.get("previa") is None:
+            janela.executar("previa")
         if busca:
             janela.executar("localizar")
         janela.update()

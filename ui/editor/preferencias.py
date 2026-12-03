@@ -110,6 +110,7 @@ class Preferencias:
             ("notas", "Notas no DOCX/PDF:", str(j._preferencia("notas", "rodape") or "rodape")),
             ("intervalo_rascunho", "Intervalo do rascunho (s):",
              f"{float(j._preferencia('intervalo_rascunho', 60)):g}"),
+            ("previa_ms", "Atraso da prévia (ms):", str(j.operacoes.atraso_da_previa())),
         ]
         opcoes = {"tema_codigo": TEMAS_DO_CODIGO, "modo_diagrama": MODOS_DE_DIAGRAMA, "notas": NOTAS,
                   "indicador_de_lado": INDICADORES, "figurinas_ao_digitar": SIM_NAO, "ncx": SIM_NAO,
@@ -156,6 +157,8 @@ class Preferencias:
         largura = int(numero("largura_de_leitura", int(j._preferencia("largura_de_leitura", 0) or 0), 0, 400))
         tabulacao = int(numero("tabulacao", int(j._preferencia("tabulacao", 2) or 2), 1, 8))
         intervalo = numero("intervalo_rascunho", float(j._preferencia("intervalo_rascunho", 60) or 60), 5, 3600)
+        minimo, maximo = j.operacoes.ATRASO_DA_PREVIA
+        previa_ms = int(numero("previa_ms", j.operacoes.atraso_da_previa(), minimo, maximo))
         fontes = tuple(opcoes["fonte_diagrama"])
         gravar = {
             "estilo_de_tela": tela, "zoom": zoom, "largura_de_leitura": largura,
@@ -168,6 +171,7 @@ class Preferencias:
                                                    escolha("indicador_de_lado", "marca", INDICADORES)),
             "figurinas_ao_digitar": sim("figurinas_ao_digitar", True), "ncx": sim("ncx", True),
             "notas": escolha("notas", "rodape", NOTAS), "intervalo_rascunho": intervalo,
+            "previa_ms": previa_ms,
         }
         for chave, valor in gravar.items():
             j._gravar_preferencia(chave, valor)
@@ -188,6 +192,10 @@ class Preferencias:
             j.variaveis["figurinas_ao_digitar"].set(bool(prefs["figurinas_ao_digitar"]))
         if hasattr(j, "rascunho") and j.rascunho is not None:
             j.rascunho.intervalo_s = float(prefs["intervalo_rascunho"])
+        for aba in list(j.abas.abas):                       # a prévia aberta passa a usar o atraso novo
+            previa = aba.dados.get("previa")
+            if previa is not None:
+                previa.atraso_ms = int(prefs["previa_ms"])
         novo = j._estilo_de_tela()
         for aba in list(j.abas.abas):
             widget = aba.widget

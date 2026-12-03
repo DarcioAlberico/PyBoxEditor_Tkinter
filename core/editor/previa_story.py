@@ -62,6 +62,15 @@ class Desenho:
     #: `(linha, página, (x0, y0, x1, y1))` na ordem do documento — a linha é a da fonte.
     posicoes: list[tuple[int, int, tuple[float, float, float, float]]] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)
+    #: `(página, (x0, y0, x1, y1), href)` de cada `<a href>` desenhado (ED-21: o clique abre o alvo).
+    links: list[tuple[int, tuple[float, float, float, float], str]] = field(default_factory=list)
+
+    def link_em(self, pagina: int, x: float, y: float) -> str | None:
+        """O `href` do link no ponto `(x, y)` (pt) da fatia `pagina`; `None` fora de link."""
+        for p, (x0, y0, x1, y1), href in self.links:
+            if p == pagina and x0 <= x <= x1 and y0 <= y <= y1:
+                return href
+        return None
 
     def linha_em(self, pagina: int, x: float, y: float) -> int | None:
         """A linha do bloco mais interno sob `(x, y)` da página; senão a do último bloco acima."""
@@ -275,6 +284,21 @@ def desenhar(texto: str, arquivo: str = "", folhas: Iterable[tuple[str, str]] = 
         fitz.TOOLS.mupdf_display_errors(exibia)
 
 
+def _juntar_link(links: list, item: tuple) -> None:
+    """
+    Acrescenta o link `(página, retângulo, href)`. O MuPDF o informa em pedaços (cada palavra e
+    o espaço entre elas): os seguidos na mesma linha viram um retângulo só; o link que quebra a
+    linha fica em dois.
+    """
+    pagina, (x0, y0, x1, y1), href = item
+    if links:
+        pa, (a0, b0, a1, b1), ha = links[-1]
+        if pa == pagina and ha == href and abs(b0 - y0) < 0.5 and abs(b1 - y1) < 0.5 and x0 <= a1 + 0.5:
+            links[-1] = (pagina, (min(a0, x0), b0, max(a1, x1), b1), href)
+            return
+    links.append(item)
+
+
 def _desenhar(fitz: Any, html: str, ids: dict[str, int], css: str, arquivo_fitz: Any, largura_pt: float,
               corpo_pt: float, montador: Montador) -> Desenho:
     story = fitz.Story(html=html, user_css=css, em=float(corpo_pt), archive=arquivo_fitz)
@@ -284,9 +308,13 @@ def _desenhar(fitz: Any, html: str, ids: dict[str, int], css: str, arquivo_fitz:
     buffer = __import__("io").BytesIO()
     writer = fitz.DocumentWriter(buffer)
     vistos: list[tuple[int, int, tuple[float, float, float, float]]] = []
+    links: list[tuple[int, tuple[float, float, float, float], str]] = []
 
     def posicao(p: Any) -> None:
         pagina = int(getattr(p, "pagina", 0))
+        href = getattr(p, "href", None)
+        if href and p.open_close & 1:
+            _juntar_link(links, (pagina, tuple(float(v) for v in p.rect), str(href)))
         if not p.id or not (p.open_close & 1):
             return
         linha = ids.get(p.id)
@@ -310,7 +338,7 @@ def _desenhar(fitz: Any, html: str, ids: dict[str, int], css: str, arquivo_fitz:
             break
     writer.close()
     return Desenho(pdf=buffer.getvalue(), largura_pt=largura_pt, altura_pt=ALTURA_DA_FATIA_PT, paginas=n,
-                   posicoes=vistos, avisos=list(montador.avisos))
+                   posicoes=vistos, avisos=list(montador.avisos), links=links)
 
 
 __all__ = ["Desenho", "Montador", "desenhar", "marcar_linhas", "resolver", "ELEMENTOS_DE_BLOCO",
