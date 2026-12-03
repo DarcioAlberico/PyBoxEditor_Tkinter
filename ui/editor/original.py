@@ -4,10 +4,15 @@ modo de conferência do ABBYY FineReader dentro do editor.
 
 `PainelOriginal` desenha a página do PDF na largura do painel e contorna a caixa do bloco
 sob o cursor (laranja) e as dos blocos suspeitos da mesma página (vermelho); um clique na
-página leva o editor ao bloco daquele ponto. `Original` é o controlador: `F9` liga e desliga
-o painel na aba (texto **ou** código — ele sobrevive à troca de modo), `F4`/`Shift+F4` andam
-pelas suspeitas do livro, e "Reler a página do PDF…" lê de novo a página do bloco, pelo
-mesmo processo do "Abrir PDF" (ED-17), e troca os blocos dela no livro.
+página leva o editor ao bloco daquele ponto. `Original` é o controlador: `F9` põe a página à
+frente na coluna da direita, ou volta às Propriedades (texto **ou** código: a página segue o
+cursor nos dois), `F4`/`Shift+F4` andam pelas suspeitas do livro, e "Reler a página do
+PDF…" lê de novo a página do bloco, pelo mesmo processo do "Abrir PDF" (ED-17), e troca os
+blocos dela no livro.
+
+Desde a ED-27 a página mora numa aba da coluna da direita ("Página do PDF" | "Propriedades"),
+e não mais numa divisória ao lado do editor de cada aba: o texto fica com a largura dele e a
+página fica onde as Propriedades estavam, uma aba ao lado delas.
 
 A conta da caixa (pixels da leitura → pontos → tela) e a navegação moram em
 `core/editor/original.py`, sem Tk.
@@ -42,6 +47,7 @@ class PainelOriginal(ttk.Frame):
         self.dpis = dict(dpis or {})
         self.ao_clicar = ao_clicar
         self.pagina: int | None = None
+        self.aviso = "O bloco sob o cursor não veio do PDF."
         self.caixa: tuple | None = None
         self.suspeitas: list[tuple] = []
         self.escala = 1.0
@@ -72,9 +78,10 @@ class PainelOriginal(ttk.Frame):
         return int(self.dpis.get(self.pagina if pagina is None else pagina) or co.DPI_PADRAO)
 
     def mostrar(self, pagina: int | None, caixa: tuple | None = None, suspeitas: list[tuple] | None = None,
-                texto: str = "") -> None:
-        """A página (ou a mensagem, sem página), com a caixa do bloco e as suspeitas dela."""
+                texto: str = "", aviso: str = "O bloco sob o cursor não veio do PDF.") -> None:
+        """A página (ou o `aviso`, sem página), com a caixa do bloco e as suspeitas dela."""
         self.pagina, self.caixa, self.suspeitas = pagina, caixa, list(suspeitas or [])
+        self.aviso = aviso
         self.rodape.configure(text=texto)
         self._redesenhar(rolar=True)
 
@@ -87,7 +94,7 @@ class PainelOriginal(ttk.Frame):
             self.canvas.delete("all")
             self._desenhada = None
             self.canvas.create_text(12, 12, anchor="nw", width=max(120, self._largura() - 24), fill="#ffffff",
-                                    text="O bloco sob o cursor não veio do PDF.", tags=("aviso",))
+                                    text=self.aviso, tags=("aviso",))
             return
         largura = self._largura()
         if self._desenhada != (self.pagina, largura):
@@ -163,56 +170,144 @@ class PainelOriginal(ttk.Frame):
 
 
 class Original:
-    """Os comandos da ED-18 na janela."""
+    """
+    Os comandos da ED-18 na janela, e a aba "Página do PDF" da coluna da direita (ED-27).
+
+    A coluna da direita é um caderno de duas abas: "Página do PDF" (um `PainelOriginal`
+    só, que segue o cursor da aba ativa, no texto e no código) e "Propriedades" (os painéis
+    Propriedades e Xadrez, como antes). `ligado` é a escolha do usuário — a aba da página à
+    frente —, e vale de um livro para o outro (vai no layout); a aba só aparece quando o livro
+    veio de um PDF. Fora da vista Texto, a aba Propriedades fica desabilitada e a coluna só
+    aparece com a página ligada: a página serve também ao código.
+    """
 
     def __init__(self, janela: Any):
         self.j = janela
         self._agendado: str | None = None
-        #: O painel está ligado na janela: toda aba de capítulo que fica ativa o ganha.
+        #: A aba da página à frente na coluna da direita (a escolha do usuário; F9 alterna).
         self.ligado = False
+        self.painel: PainelOriginal | None = None
+        self._chave_do_painel: tuple[int, str] | None = None
+        self._ajustando = False
         self.comandos = {"painel_original": self.alternar, "proxima_suspeita": lambda: self.suspeita(1),
                          "suspeita_anterior": lambda: self.suspeita(-1), "reler_do_pdf": self.reler}
+        janela.coluna_direita.bind("<<NotebookTabChanged>>", self._aba_da_coluna_mudou, add="+")
 
     # -- o painel ---------------------------------------------------------------------
 
+    def pdf_do_projeto(self) -> str:
+        """O caminho do PDF de onde o livro aberto veio ("" sem livro ou sem PDF)."""
+        projeto = self.j.projeto
+        if projeto is None:
+            return ""
+        return co.pdf_do_livro(projeto.livro, getattr(projeto, "documento_editorial", None))
+
     def _pdf(self) -> str:
-        projeto = self.j._exigir_projeto()
-        pdf = co.pdf_do_livro(projeto.livro, getattr(projeto, "documento_editorial", None))
+        self.j._exigir_projeto()
+        pdf = self.pdf_do_projeto()
         if not pdf:
             raise ValueError("este livro não veio de um PDF (Arquivo → Abrir PDF… lê as páginas de um)")
         if not os.path.isfile(pdf):
             raise ValueError(f"o PDF de onde o livro veio não está mais lá: {pdf}")
         return pdf
 
-    def alternar(self, ligar: bool | None = None, aba: Any = None) -> Any:
-        """`F9`: a página original ao lado do editor da aba (liga/desliga)."""
+    def disponivel(self) -> bool:
+        """O livro aberto veio de um PDF: a aba da página existe."""
+        return bool(self.pdf_do_projeto())
+
+    def a_vista(self) -> bool:
+        """A página está na tela: o usuário a quer e o livro tem PDF."""
+        return self.ligado and self.disponivel()
+
+    def garantir_painel(self) -> PainelOriginal:
+        """O painel da aba, (re)feito quando o livro ou o PDF mudam."""
         j = self.j
-        aba = aba or j.aba_ativa()
-        if aba is None or aba.tipo != "capitulo":
-            raise ValueError("a página original é de um capítulo: abra um")
-        atual = aba.dados.get("original")
+        pdf = self.pdf_do_projeto()
+        chave = (id(j.projeto), pdf)
+        if self.painel is not None and self._chave_do_painel == chave and self.painel.winfo_exists():
+            return self.painel
+        self.descartar_painel()
+        dpis = co.dpis_do_documento(getattr(j.projeto, "documento_editorial", None))
+        self.painel = PainelOriginal(j.quadro_pagina, pdf, dpis, ao_clicar=self._clicou)
+        self.painel.pack(fill="both", expand=True)
+        self._chave_do_painel = chave
+        return self.painel
+
+    def descartar_painel(self) -> None:
+        """O livro fechou: o painel sai (e o PDF que ele tinha aberto fecha)."""
+        if self.painel is not None:
+            try:
+                self.painel.destroy()
+            except tk.TclError:
+                pass
+        self.painel = None
+        self._chave_do_painel = None
+
+    def ajustar_coluna(self, propriedades_na_vista: bool) -> None:
+        """
+        As duas abas da coluna da direita conforme o livro, a vista e a escolha: a da página
+        só com PDF; a das Propriedades desabilitada fora da vista Texto (ou sem os seus
+        painéis); à frente, a que o usuário escolheu.
+        """
+        j = self.j
+        caderno, pagina, propriedades = j.coluna_direita, j.quadro_pagina, j.direita
+        self._ajustando = True
+        try:
+            caderno.tab(propriedades, state="normal" if propriedades_na_vista else "disabled")
+            if self.disponivel():
+                caderno.add(pagina)                       # repõe a aba escondida no lugar dela
+            else:
+                caderno.hide(pagina)
+            if self.a_vista():
+                if caderno.select() != str(pagina):
+                    caderno.select(pagina)
+                self.garantir_painel()
+            elif propriedades_na_vista and caderno.select() != str(propriedades):
+                caderno.select(propriedades)
+        finally:
+            self._ajustando = False
+
+    def _aba_da_coluna_mudou(self, _evento: Any = None) -> None:
+        """O clique numa aba da coluna: a escolha muda só quando as duas abas eram escolhíveis."""
+        j = self.j
+        if self._ajustando or not self.disponivel():
+            return
+        caderno = j.coluna_direita
+        if str(caderno.tab(j.direita, "state")) == "disabled":
+            return
+        ligado = caderno.select() == str(j.quadro_pagina)
+        if ligado == self.ligado:
+            return
+        self.ligado = ligado
+        if ligado:
+            self.reabrir(j.aba_ativa())
+        j._gravar_layout()
+
+    def mostrar_propriedades(self) -> None:
+        """As Propriedades à frente (Alt+Enter, Exibir → Propriedades, F6)."""
+        if self.ligado:
+            self.ligado = False
+            self.j.atualizar()
+            self.j._gravar_layout()
+
+    def alternar(self, ligar: bool | None = None, aba: Any = None) -> Any:
+        """`F9`: a página do PDF à frente na coluna da direita, ou de volta às Propriedades."""
+        j = self.j
         if ligar is None:
-            ligar = atual is None
+            ligar = not self.a_vista()
         if not ligar:
             self.ligado = False
-            for outra in j.abas.abas:
-                j.operacoes.tirar_do_lado(outra, "original")
-            j.status("Página original fechada.")
+            j.status("Página do PDF fechada.")
             j.atualizar()
+            j._gravar_layout()
             return None
-        if atual is not None:
-            self.seguir(aba)
-            return atual
-        pdf = self._pdf()
-        projeto = j._exigir_projeto()
-        dpis = co.dpis_do_documento(getattr(projeto, "documento_editorial", None))
-        painel = j.operacoes.por_ao_lado(aba, "original", lambda divisao: PainelOriginal(
-            divisao, pdf, dpis, ao_clicar=lambda pagina, x, y: self._clicou(aba, pagina, x, y)))
+        self._pdf()
         self.ligado = True
-        self._ligar_cursor(aba)
-        self.seguir(aba)
-        j.status("Página original aberta (F9 fecha; F4 vai à próxima suspeita).")
         j.atualizar()
+        painel = self.garantir_painel()
+        self.reabrir(aba or j.aba_ativa())
+        j.status("Página do PDF na coluna da direita (F9 volta às Propriedades; F4 vai à próxima suspeita).")
+        j._gravar_layout()
         return painel
 
     def _ligar_cursor(self, aba: Any) -> None:
@@ -222,14 +317,12 @@ class Original:
             widget._segue_original = True
 
     def reabrir(self, aba: Any) -> None:
-        """Depois da troca de modo, ou ao ficar ativa: a aba de capítulo ganha o painel, se ele está ligado."""
-        if self.ligado and aba is not None and aba.tipo == "capitulo" and aba.widget is not None \
-                and aba.dados.get("original") is None:
-            try:
-                self.alternar(True, aba)
-            except ValueError as erro:
-                self.ligado = False
-                self.j.status(str(erro))
+        """Depois da troca de modo, ou ao ficar ativa: a página segue o cursor da aba, se está à vista."""
+        if not self.a_vista():
+            return
+        if aba is not None and aba.widget is not None and aba.tipo == "capitulo":
+            self._ligar_cursor(aba)
+        self.seguir(aba)
 
     def _agendar(self, aba: Any) -> None:
         if self._agendado is not None:
@@ -237,7 +330,10 @@ class Original:
                 self.j.after_cancel(self._agendado)
             except tk.TclError:
                 pass
-        self._agendado = self.j.after(ATRASO_MS, lambda: self.seguir(aba))
+        if self.a_vista():
+            self._agendado = self.j.after(ATRASO_MS, lambda: self.seguir(aba))
+        else:
+            self._agendado = None
 
     def origem_no_cursor(self, aba: Any) -> tuple[Any, Any]:
         """`(origem, bloco)` do cursor da aba: no texto, o bloco do modelo; no código, a tag da linha."""
@@ -258,10 +354,18 @@ class Original:
             bloco = next((b for b in widget.sincronizar().blocos if b.id == bloco_id), None)
         return (getattr(bloco, "origem", None), bloco)
 
-    def seguir(self, aba: Any) -> None:
+    def seguir(self, aba: Any = None) -> None:
+        """A página e a caixa do bloco sob o cursor da aba ativa (a agendada que deixou de ser ativa não conta)."""
         self._agendado = None
-        painel = aba.dados.get("original")
-        if painel is None:
+        if not self.a_vista():
+            return
+        ativa = self.j.aba_ativa()
+        if aba is not None and aba is not ativa:
+            return
+        aba = ativa
+        painel = self.garantir_painel()
+        if aba is None or aba.tipo != "capitulo" or aba.widget is None:
+            painel.mostrar(None, aviso="Abra um capítulo: a página segue o cursor dele.")
             return
         origem, bloco = self.origem_no_cursor(aba)
         if origem is None:
@@ -295,11 +399,10 @@ class Original:
         else:
             widget.ir_para(bloco.id, 0)
         widget.foco()
-        if aba.dados.get("original") is not None:
-            self.seguir(aba)
+        self.seguir(aba)
 
-    def _clicou(self, aba: Any, pagina: int, x: float, y: float) -> None:
-        painel = aba.dados.get("original")
+    def _clicou(self, pagina: int, x: float, y: float) -> None:
+        painel = self.painel
         livro = self.j._exigir_projeto().livro
         achado = co.bloco_no_ponto(livro, pagina, x, y, painel.dpi(pagina) if painel is not None else co.DPI_PADRAO)
         if achado is None:
@@ -392,9 +495,7 @@ class Original:
         j.log.info("Página %d relida: %d bloco(s) saíram, %d entraram (%s). A ponte com a revisão não cobre os "
                    "blocos relidos.", pagina + 1, troca.saidos, troca.entrados, ", ".join(troca.capitulos))
         j.status(f"Página {pagina + 1} relida: {troca.saidos} → {troca.entrados} bloco(s).")
-        aba = j.aba_ativa()
-        if aba is not None and aba.dados.get("original") is not None:
-            self.seguir(aba)
+        self.seguir()
         return troca
 
 

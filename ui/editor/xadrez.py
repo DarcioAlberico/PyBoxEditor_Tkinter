@@ -95,7 +95,7 @@ class Xadrez:
         self.painel.pack(fill="both", expand=True)
         j.xadrez = self.painel
         if "xadrez" in j.paineis:
-            j.paineis["xadrez"].foco = self.painel.foco
+            j.paineis["xadrez"].foco = j._na_aba_das_propriedades(self.painel.foco)
         preencher_barra_de_xadrez(j.barra_de_xadrez, j)
 
     # -- utilidades ---------------------------------------------------------------

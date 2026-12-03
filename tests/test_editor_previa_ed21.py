@@ -62,7 +62,7 @@ def test_previa_em_qualquer_vista():
         previa = j.executar("previa")
         assert previa is not None and aba.dados.get("previa") is previa
         assert j.operacoes.vista_atual() == "texto"                       # continua o modo texto
-        assert str(j.direita) not in j.paned.panes()                       # a prévia fica com o espaço
+        assert str(j.coluna_direita) not in j.paned.panes()                       # a prévia fica com o espaço
         assert previa.mostrar_agora() is True and previa.desenho is not None
         assert previa.rotulo.cget("text") == f"Prévia — {aba.arquivo}"
         # o que se digita no texto chega à prévia
@@ -71,7 +71,7 @@ def test_previa_em_qualquer_vista():
         assert previa._pendente is not None and "Zebra " in previa._resolver(previa._pendente)
         # desligar devolve a coluna da direita
         assert j.executar("previa") is None
-        assert aba.dados.get("previa") is None and str(j.direita) in j.paned.panes()
+        assert aba.dados.get("previa") is None and str(j.coluna_direita) in j.paned.panes()
         # no código, a mesma tecla é o Dividido
         j.executar("modo_codigo")
         assert j.executar("previa") is not None and j.operacoes.vista_atual() == "dividido"

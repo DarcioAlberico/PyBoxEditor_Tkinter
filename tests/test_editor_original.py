@@ -1,8 +1,9 @@
 """
 Testes da ED-18: `core/editor/original.py` (a caixa em pontos, a origem na linha do código,
 o bloco no ponto da página, a navegação pelas suspeitas, a troca dos blocos de uma página
-relida) e, na janela, o painel "Original" (`F9`) que segue o cursor nos dois modos e leva ao
-bloco pelo clique, o `F4`, e "Reler a página do PDF…" com um leitor de mentira.
+relida) e, na janela, a aba "Página do PDF" da coluna da direita (`F9`, ED-27) que segue o
+cursor nos dois modos e leva ao bloco pelo clique, o `F4`, e "Reler a página do PDF…" com um
+leitor de mentira.
 
 Rodar sem pytest:      python tests/test_editor_original.py
 """
@@ -139,13 +140,28 @@ def _cursor_no_paragrafo(t):
     return bloco
 
 
-def test_f9_mostra_a_pagina_e_a_caixa_e_segue_o_cursor_nos_dois_modos(tmp_path):
+def _abas_da_coluna(j):
+    """Os rótulos das abas visíveis da coluna direita e o da que está à frente."""
+    caderno = j.coluna_direita
+    visiveis = [caderno.tab(t, "text") for t in caderno.tabs() if caderno.tab(t, "state") != "hidden"]
+    return visiveis, caderno.tab(caderno.select(), "text")
+
+
+def _coluna_na_tela(j):
+    return str(j.coluna_direita) in j.paned.panes()
+
+
+def test_f9_mostra_a_pagina_na_coluna_da_direita_e_segue_o_cursor_nos_dois_modos(tmp_path):
     with _Livro(tmp_path) as t:
         j = t.j
         assert j.menus.estado("painel_original") == "normal"
+        # o livro veio de um PDF: a coluna tem as duas abas, com as Propriedades à frente
+        assert _abas_da_coluna(j) == (["Página do PDF", "Propriedades"], "Propriedades")
         painel = j.executar("painel_original")
         aba = j.aba_ativa()
-        assert painel is aba.dados["original"] and len(aba.dados["divisao"].panes()) == 2
+        assert painel is j.original.painel and str(painel.master) == str(j.quadro_pagina)
+        assert _abas_da_coluna(j)[1] == "Página do PDF" and _coluna_na_tela(j)
+        assert "divisao" not in aba.dados                  # o editor fica com a largura dele
         _cursor_no_paragrafo(t)
         assert painel.pagina == 0 and painel.caixa == (0, 100, 800, 140)
         assert painel.canvas.find_withtag("pagina") and painel.canvas.find_withtag("caixa")
@@ -155,23 +171,47 @@ def test_f9_mostra_a_pagina_e_a_caixa_e_segue_o_cursor_nos_dois_modos(tmp_path):
         t.texto.ir_para(titulo.id, 0)
         j.original.seguir(aba)
         assert painel.pagina is None and painel.canvas.find_withtag("aviso")
-        # no código, pela tag da linha; e o painel atravessa a troca de modo
+        # no código, pela tag da linha: a coluna fica (só a página; as Propriedades são do texto)
         j.executar("alternar_modo")
-        painel = aba.dados.get("original")
-        assert painel is not None and aba.modo == "codigo"
+        assert aba.modo == "codigo" and _coluna_na_tela(j) and j.original.painel is painel
+        assert str(j.coluna_direita.tab(j.direita, "state")) == "disabled"
         editor = aba.widget
         linha = int(editor.texto.search("Texto com", "1.0").split(".")[0])
         editor.ir_para(linha)
         j.original.seguir(aba)
         assert painel.pagina == 0 and painel.caixa == (0, 100, 800, 140)
-        # prévia e original juntos: três painéis na divisória
-        j.executar("previa")
-        assert len(aba.dados["divisao"].panes()) == 3
-        assert str(aba.dados["divisao"].panes()[1]) == str(aba.dados["previa"])      # a prévia antes do original
+        # F9 de novo: a página sai da frente e, no código, a coluna sai da tela (ED-20)
         j.executar("painel_original")
-        assert "original" not in aba.dados and len(aba.dados["divisao"].panes()) == 2
-        j.executar("previa")
-        assert "divisao" not in aba.dados and editor.winfo_manager() == "pack"
+        assert not j.original.ligado and not _coluna_na_tela(j)
+        j.executar("alternar_modo")
+        assert aba.modo == "texto" and _coluna_na_tela(j)
+        assert _abas_da_coluna(j)[1] == "Propriedades"
+
+
+def test_o_clique_na_aba_escolhe_e_a_escolha_fica_no_layout(tmp_path):
+    with _Livro(tmp_path) as t:
+        j = t.j
+        j.coluna_direita.select(j.quadro_pagina)          # o clique na aba
+        j.update()
+        assert j.original.ligado and j.original.painel is not None
+        assert j.layout()["pagina_do_pdf"] is True
+        _cursor_no_paragrafo(t)
+        assert j.original.painel.pagina == 0
+        # Alt+Enter traz as Propriedades à frente
+        j.executar("propriedades_do_objeto")
+        assert not j.original.ligado and _abas_da_coluna(j)[1] == "Propriedades"
+        assert j.layout()["pagina_do_pdf"] is False
+
+
+def test_livro_sem_pdf_nao_tem_a_aba_da_pagina(tmp_path):
+    with _Livro(tmp_path) as t:
+        j = t.j
+        j.executar("painel_original")
+        j.projeto.livro.origem.pdf = ""
+        j.projeto.documento_editorial.metadata.pop("source_path", None)
+        j.atualizar()
+        assert _abas_da_coluna(j) == (["Propriedades"], "Propriedades")
+        assert j.original.ligado                          # a escolha fica para o próximo livro com PDF
 
 
 def test_o_clique_na_pagina_leva_ao_bloco(tmp_path):
@@ -179,12 +219,12 @@ def test_o_clique_na_pagina_leva_ao_bloco(tmp_path):
         j = t.j
         painel = j.executar("painel_original")
         _cursor_no_paragrafo(t)
-        painel._clicou = None
+        assert painel.ao_clicar == j.original._clicou
         # o ponto (5 pt, 5 pt) é o diagrama
-        j.original._clicou(j.aba_ativa(), 0, 5, 5)
+        j.original._clicou(0, 5, 5)
         assert isinstance(next(b for b in t.texto.sincronizar().blocos if b.id == t.texto.bloco_atual()),
                           modelo.Diagrama)
-        j.original._clicou(j.aba_ativa(), 0, 250, 400)
+        j.original._clicou(0, 250, 400)
         assert "Nenhum bloco" in j.campos["aviso"].cget("text")
 
 
@@ -198,7 +238,7 @@ def test_f4_anda_pelas_suspeitas_e_mostra_o_motivo(tmp_path):
         segundo = j.executar("proxima_suspeita")
         assert segundo != primeiro and "Suspeita 2 de 2" in j.campos["aviso"].cget("text")
         assert j.executar("suspeita_anterior") == primeiro
-        painel = j.aba_ativa().dados.get("original")
+        painel = j.original.painel
         assert painel is not None and painel.pagina == 1 and painel.rodape.cget("text").startswith("Suspeito:")
 
 

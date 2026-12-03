@@ -143,9 +143,9 @@ class Abas(ttk.Notebook):
 
     def trocar_widget(self, aba: Aba, modo: str, criar: Callable[[ttk.Frame, Aba], Any]) -> Any:
         """Destrói o widget da aba e põe outro no lugar (a troca de modo)."""
-        # Os painéis ao lado (prévia, original) saem junto, com a divisória onde eles e o editor moram;
-        # quem os quer de volta no modo novo os repõe (a janela, para o original).
-        for chave in ("previa", "original", "divisao"):
+        # A prévia ao lado sai junto, com a divisória onde ela e o editor moram (a página do PDF
+        # não mora mais aqui: é uma aba da coluna da direita desde a ED-27).
+        for chave in ("previa", "divisao"):
             ao_lado = aba.dados.pop(chave, None)
             if ao_lado is not None:
                 try:

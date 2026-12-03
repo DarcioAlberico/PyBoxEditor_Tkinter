@@ -301,9 +301,9 @@ def test_ac9_o_layout_persiste_entre_janelas_na_mesma_preferencia():
         assert not j.variaveis["barra_de_xadrez"].get() and not j.barra_de_xadrez.winfo_manager()
         # esconder todos os da direita some com a lateral; mostrar um a traz de volta
         j.mostrar_painel("propriedades", False)
-        assert str(j.direita) not in j.paned.panes()
+        assert str(j.coluna_direita) not in j.paned.panes()
         j.mostrar_painel("xadrez", True)
-        assert str(j.direita) in j.paned.panes() and str(j.quadro_xadrez) in j.direita.panes()
+        assert str(j.coluna_direita) in j.paned.panes() and str(j.quadro_xadrez) in j.direita.panes()
         # o caderno de baixo é um painel só ("Busca e mensagens")
         j.mostrar_painel("busca", False)
         assert str(j.inferior) not in j.centro.panes() and not j.paineis["mensagens"].visivel

@@ -250,7 +250,7 @@ class JanelaDoEditor(tk.Toplevel):
         self.aplicar_tema(str(self._preferencia("tema_janela", "claro") or "claro"))
         self.paned.bind("<Map>", self._aplicar_colunas_no_mapa, add="+")
         self.paned.bind("<Configure>", self._aplicar_colunas_no_mapa, add="+")
-        for grupo, coluna in (("esquerda", self.esquerda), ("direita", self.direita)):
+        for grupo, coluna in (("esquerda", self.esquerda), ("direita", self.coluna_direita)):
             coluna.bind("<Configure>", lambda e, g=grupo: self._largura_pendente(g), add="+")
         self.bind("<Configure>", lambda e: self._reavaliar_fileira() if e.widget is self else None, add="+")
         if projeto is not None:
@@ -284,10 +284,18 @@ class JanelaDoEditor(tk.Toplevel):
         # A coluna esquerda em abas (ED-16b): cada lista com a altura toda, em vez de três terços.
         self.esquerda = ColunaEmAbas(self.paned)
         self.centro = ttk.PanedWindow(self.paned, orient="vertical")
-        self.direita = ttk.PanedWindow(self.paned, orient="vertical")
+        # A coluna direita em abas (ED-27): a página do PDF de origem e as Propriedades (com o
+        # Xadrez embaixo, na divisória de antes). A aba da página só aparece com PDF.
+        self.coluna_direita = ttk.Notebook(self.paned)
+        self.quadro_pagina = ttk.Frame(self.coluna_direita)
+        self.direita = ttk.PanedWindow(self.coluna_direita, orient="vertical")
+        self.coluna_direita.add(self.quadro_pagina, text="Página do PDF")
+        self.coluna_direita.add(self.direita, text="Propriedades")
+        self.coluna_direita.hide(self.quadro_pagina)
+        self.coluna_direita.select(self.direita)
         self.paned.add(self.esquerda, weight=1)
         self.paned.add(self.centro, weight=4)
-        self.paned.add(self.direita, weight=1)
+        self.paned.add(self.coluna_direita, weight=1)
 
         # Esquerda: Navegador, Sumário, Estilos
         self.quadro_navegador = ttk.Frame(self.esquerda, padding=2)
@@ -377,8 +385,9 @@ class JanelaDoEditor(tk.Toplevel):
                               self.esquerda.focar(self.quadro_estilos, self.painel_de_estilos.lista.focus_set)),
             "editor": Painel("editor", "centro", self.abas, self.foco_no_editor),
             "propriedades": Painel("propriedades", "direita", self.quadro_propriedades,
-                                   self.painel_de_propriedades.foco),
-            "xadrez": Painel("xadrez", "direita", self.quadro_xadrez, self.xadrez.focus_set),
+                                   self._na_aba_das_propriedades(self.painel_de_propriedades.foco)),
+            "xadrez": Painel("xadrez", "direita", self.quadro_xadrez,
+                             self._na_aba_das_propriedades(lambda: self.xadrez.focus_set())),
             "busca": Painel("busca", "inferior", self.busca, lambda: self._focar_inferior(self.busca, self.busca.foco)),
             "resultados": Painel("resultados", "inferior", self.resultados,
                                  lambda: self._focar_inferior(self.resultados, self.resultados.foco)),
@@ -393,6 +402,14 @@ class JanelaDoEditor(tk.Toplevel):
                      "barra_de_xadrez", "invisiveis", "quebra_automatica", "tela_cheia", "numeros_de_linha",
                      "realce_da_linha", "figurinas_ao_digitar"):
             self.variaveis[nome] = tk.BooleanVar(master=self, value=nome not in ("invisiveis", "tela_cheia"))
+
+    def _na_aba_das_propriedades(self, foco: Callable[[], Any]) -> Callable[[], Any]:
+        """O foco de um painel da aba Propriedades (ED-27): a aba à frente, e então o widget."""
+        def focar() -> Any:
+            if hasattr(self, "original"):
+                self.original.mostrar_propriedades()
+            return foco()
+        return focar
 
     def _focar_inferior(self, painel: tk.Misc, foco: Callable[[], Any] | None = None) -> None:
         self._mostrar_inferior(painel)
@@ -886,6 +903,8 @@ class JanelaDoEditor(tk.Toplevel):
         self._lexicos_cache = None
         if hasattr(self, "operacoes"):
             self.operacoes.vigiados.clear()
+        if hasattr(self, "original"):
+            self.original.descartar_painel()
         if hasattr(self, "buscador"):
             self.buscador.marcas.clear()
             self.buscador.atual = None
@@ -2234,6 +2253,7 @@ class JanelaDoEditor(tk.Toplevel):
         self._texto()
         if not self.paineis["propriedades"].visivel:
             self.mostrar_painel("propriedades", True)
+        self.original.mostrar_propriedades()          # a aba das Propriedades à frente (ED-27)
         alvo = self.painel_de_propriedades.atualizar(forcar=True)
         self.painel_de_propriedades.foco()
         return alvo
@@ -2680,6 +2700,8 @@ class JanelaDoEditor(tk.Toplevel):
             else:
                 grupo.forget(painel.widget)
             painel.visivel = bool(visivel)
+            if visivel and painel.grupo == "direita" and hasattr(self, "original"):
+                self.original.ligado = False          # quem pede o painel quer vê-lo: a aba dele à frente
             self._ajustar_laterais()
             if nome == "xadrez":
                 self._empilhar_barras()           # a barra de xadrez volta quando o painel sai (ED-16b)
@@ -2695,10 +2717,13 @@ class JanelaDoEditor(tk.Toplevel):
         Uma lateral sem painel visível some da janela; volta quando um deles reaparece. A da
         direita (Propriedades e Xadrez, ferramentas do modo texto) também some nas vistas Código
         e Dividido (ED-20, S-03), sem mudar a escolha do usuário; quando volta, volta com a
-        largura que tinha.
+        largura que tinha. Com a página do PDF à frente (ED-27), a coluna fica em toda vista.
         """
-        for grupo, paned, posicao in (("esquerda", self.esquerda, 0), ("direita", self.direita, 2)):
+        for grupo, paned, posicao in (("esquerda", self.esquerda, 0), ("direita", self.coluna_direita, 2)):
             algum = any(self._painel_a_vista(p) for p in self.paineis.values() if p.grupo == grupo)
+            if grupo == "direita" and hasattr(self, "original"):
+                self.original.ajustar_coluna(propriedades_na_vista=algum)
+                algum = algum or self.original.a_vista()
             presente = str(paned) in self.paned.panes()
             outro = "direita" if grupo == "esquerda" else "esquerda"
             if algum and not presente:
@@ -2731,7 +2756,7 @@ class JanelaDoEditor(tk.Toplevel):
 
     def _medir_coluna(self, grupo: str) -> int | None:
         """A largura da coluna na tela: a esquerda pela 1ª divisória; a direita, da última à borda."""
-        widget = self.esquerda if grupo == "esquerda" else self.direita
+        widget = self.esquerda if grupo == "esquerda" else self.coluna_direita
         panes = list(self.paned.panes())
         total = self.paned.winfo_width()
         if str(widget) not in panes or total <= 1 or len(panes) < 2:
@@ -2779,7 +2804,7 @@ class JanelaDoEditor(tk.Toplevel):
     def _por_largura(self, grupo: str) -> bool:
         """A coluna na largura lembrada, se a janela já tem geometria e a largura está na faixa."""
         largura = self._larguras_das_colunas.get(grupo)
-        widget = self.esquerda if grupo == "esquerda" else self.direita
+        widget = self.esquerda if grupo == "esquerda" else self.coluna_direita
         panes = list(self.paned.panes())
         total = self.paned.winfo_width()
         if largura is None or total <= 1 or str(widget) not in panes or len(panes) < 2:
@@ -2864,7 +2889,7 @@ class JanelaDoEditor(tk.Toplevel):
     def _ajustar_propriedades(self) -> None:
         if not self.winfo_exists() or not (self.paineis["propriedades"].visivel and self.paineis["xadrez"].visivel):
             return
-        if str(self.direita) not in self.paned.panes():
+        if str(self.coluna_direita) not in self.paned.panes():
             return              # a coluna está fora da tela (vista Código, ED-20): a altura dela fica como estava
         altura = self.direita.winfo_height()
         if altura <= 1:
@@ -3248,7 +3273,8 @@ class JanelaDoEditor(tk.Toplevel):
                 "paineis": {n: p.visivel for n, p in self.paineis.items() if n != "editor"},
                 "barras": {"formatacao": self.variaveis["barra_de_formatacao"].get(),
                            "xadrez": self.variaveis["barra_de_xadrez"].get()},
-                "colunas": self._colunas_para_gravar()}
+                "colunas": self._colunas_para_gravar(),
+                "pagina_do_pdf": bool(getattr(getattr(self, "original", None), "ligado", False))}
 
     def _colunas_para_gravar(self) -> dict[str, int]:
         """A largura de cada coluna lateral: a da tela, ou a lembrada quando ela está fora (ED-20)."""
@@ -3291,6 +3317,9 @@ class JanelaDoEditor(tk.Toplevel):
                 valor = colunas.get(grupo)
                 if isinstance(valor, int) and not isinstance(valor, bool):
                     self._larguras_das_colunas[grupo] = valor
+        if hasattr(self, "original"):
+            # a aba da coluna direita que o usuário deixou à frente (ED-27)
+            self.original.ligado = layout.get("pagina_do_pdf") is True
         if int(layout.get("versao", 0) or 0) < VERSAO_DO_LAYOUT:
             # ED-16: o painel de baixo nasce recolhido — também para quem já tinha um layout
             # gravado, uma vez; depois vale o que o usuário escolher (Ctrl+F e os relatórios o abrem).

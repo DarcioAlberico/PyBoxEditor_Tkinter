@@ -40,16 +40,16 @@ def test_coluna_da_direita_acompanha_a_vista():
     with Janela() as t:
         j = t.j
         j.executar("modo_texto")
-        assert _na_janela(j, j.direita)
+        assert _na_janela(j, j.coluna_direita)
         j.executar("modo_codigo")
-        assert not _na_janela(j, j.direita)
+        assert not _na_janela(j, j.coluna_direita)
         # a escolha do usuário não muda: os painéis continuam "à vista" para quando o texto voltar
         assert j.paineis["propriedades"].visivel and j.paineis["xadrez"].visivel
         assert j.layout()["paineis"]["propriedades"] is True
         j.executar("modo_dividido")
-        assert not _na_janela(j, j.direita)
+        assert not _na_janela(j, j.coluna_direita)
         j.executar("modo_texto")
-        assert _na_janela(j, j.direita) and str(j.quadro_xadrez) in j.direita.panes()
+        assert _na_janela(j, j.coluna_direita) and str(j.quadro_xadrez) in j.direita.panes()
 
 
 @pytest.mark.gui
@@ -73,7 +73,7 @@ def test_f6_no_codigo_nao_vai_a_painel_escondido():
 
 def test_sem_aba_a_coluna_da_direita_fica():
     with Janela(abrir=False) as t:
-        assert _na_janela(t.j, t.j.direita)
+        assert _na_janela(t.j, t.j.coluna_direita)
 
 
 @pytest.mark.gui

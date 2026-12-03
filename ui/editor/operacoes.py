@@ -982,8 +982,8 @@ class OperacoesDoLivro:
 
         return escrever
 
-    #: A ordem dos painéis à direita do editor, na divisória da aba.
-    PAINEIS_AO_LADO = ("previa", "original")
+    #: A ordem dos painéis à direita do editor, na divisória da aba (a página do PDF saiu na ED-27).
+    PAINEIS_AO_LADO = ("previa",)
 
     def por_ao_lado(self, aba: Any, chave: str, criar: Callable[[Any], Any]) -> Any:
         """

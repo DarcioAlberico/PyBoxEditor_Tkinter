@@ -463,6 +463,34 @@ ED-19 ──► ED-20 ──► ED-21
 - **Teste antigo ajustado:** `test_ac8_o_painel_so_grava_em_aplicar_e_o_foco_e_visivel` (ED-04) lê
   o formulário inteiro do parágrafo; agora chama `expandir()` antes.
 
+## ED-27 — A página do PDF numa aba da coluna direita  *(pedido do usuário, 2026-12-03)*
+
+**Pedido:** a coluna da direita em duas abas — uma com a página do PDF, a outra com as
+Propriedades de hoje — para ver a página e editar o texto ao mesmo tempo.
+
+**Feito (2026-12-03):**
+- `ui/editor/janela.py`: a coluna direita é um `ttk.Notebook` (`coluna_direita`) com "Página do
+  PDF" (`quadro_pagina`) e "Propriedades" (a divisória `direita` de antes, com Propriedades e
+  Xadrez). As larguras da ED-20 passam a medir o caderno. A escolha da aba vai no layout
+  (`pagina_do_pdf`).
+- `ui/editor/original.py`: o `PainelOriginal` mora na aba, um só para a janela, e segue o cursor
+  da aba ativa (texto e código). `F9` põe a página à frente ou volta às Propriedades; o clique na
+  aba faz o mesmo. A aba só aparece quando o livro veio de um PDF. Fora da vista Texto, a aba
+  Propriedades fica desabilitada e a coluna só aparece com a página à frente.
+- Alt+Enter, Exibir → Propriedades/Xadrez e o F6 trazem a aba Propriedades à frente.
+- A divisória ao lado do editor deixa de receber o original (`PAINEIS_AO_LADO` só tem a prévia).
+- `tests/test_editor_original.py`: o teste do F9 refeito para a aba, mais
+  `test_o_clique_na_aba_escolhe_e_a_escolha_fica_no_layout` e
+  `test_livro_sem_pdf_nao_tem_a_aba_da_pagina`; os testes da ED-16b/20/21 que perguntavam pela
+  coluna na tela perguntam pelo `coluna_direita`.
+- **Medido** (janela de 1340×700, DPI-aware, `F9` no capítulo 1 do documento sintético): o texto
+  com a página aberta tinha 324 px de 648 (a divisória cortava pela metade) e a página 301 px;
+  agora o texto fica com 645 px e a página com 366 px.
+
+**Divergências:**
+- A página no modo Código ocupa a coluna que a ED-20 tirava da tela nessa vista: é escolha do
+  usuário (`F9`) e serve ao código, que também tem origem por linha.
+
 ---
 
 ## Registro de execução
@@ -477,3 +505,4 @@ ED-19 ──► ED-20 ──► ED-21
 | ED-24 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | caractere e zoom na barra; validação ordenável e em CSV; 14 testes | caixa Sim/Não do sistema no mal-formado |
 | ED-25 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | contraste ≥ 4,5:1 nos dois temas; 8 testes | atalho novo vale ao reabrir; paleta de xadrez clara no escuro |
 | ED-26 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Kasparov abre na p. 5, não no "—" da p. 1; 7 testes | abre na página de direitos (sem semântica no livro) |
+| ED-27 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com a página aberta 324 → 645 px; página 301 → 366 px | a página fica também no modo Código |

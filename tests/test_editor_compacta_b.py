@@ -90,7 +90,7 @@ def test_propriedades_vazias_encolhem_e_devolvem_a_altura():
         # ida e volta pelo código (a coluna sai e volta) não muda a altura
         j.executar("alternar_modo")
         j.update()
-        assert str(j.direita) not in j.paned.panes()
+        assert str(j.coluna_direita) not in j.paned.panes()
         j.executar("alternar_modo")
         j.update()
         assert painel.vazio is False and j.direita.sashpos(0) == antes
