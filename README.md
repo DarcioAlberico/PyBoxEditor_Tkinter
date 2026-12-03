@@ -99,6 +99,9 @@ cada número foi obtido, e com que script, está em
 - [ROADMAP.md](ROADMAP.md) (fases F), [docs/ROADMAP_EDITOR.md](docs/ROADMAP_EDITOR.md) (ED),
   [docs/ROADMAP_PENDENCIAS.md](docs/ROADMAP_PENDENCIAS.md) (PD),
   [docs/ROADMAP_IMPLEMENTACAO_OCR.md](docs/ROADMAP_IMPLEMENTACAO_OCR.md): o que cada fase entregou e mediu.
+- [docs/SPEC_EDITOR_SIGIL.md](docs/SPEC_EDITOR_SIGIL.md) (S) e
+  [docs/ROADMAP_EDITOR_SIGIL.md](docs/ROADMAP_EDITOR_SIGIL.md) (ED-19 a ED-26): o editor de
+  livros com a ergonomia do Sigil.
 - [docs/REVISAO_MODOS_OCR.md](docs/REVISAO_MODOS_OCR.md): a revisão de 2026-09-18 dos modos de leitura.
 - [docs/OPERATIONS.md](docs/OPERATIONS.md): o gate de release, o cache, o bundle, os dados do usuário.
 - [docs/ANALISE_GERAL_2026-10-06.md](docs/ANALISE_GERAL_2026-10-06.md): o estado da base e o que fazer.

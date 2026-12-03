@@ -2646,7 +2646,15 @@ class JanelaDoEditor(tk.Toplevel):
             self.abas.focus_set()
 
     def escape(self) -> None:
-        """`Esc`: fecha as sugestões do código; sai da célula de tabela; volta da nota; senão, foco no editor."""
+        """
+        `Esc`: com o foco na busca, recolhe o caderno de baixo e o foco volta ao editor (ED-19, como
+        a faixa do Sigil); fecha as sugestões do código; sai da célula de tabela; volta da nota;
+        senão, foco no editor.
+        """
+        if self._painel_com_foco() == "busca" and self.paineis["busca"].visivel:
+            self.mostrar_painel("busca", False)
+            self.foco_no_editor()
+            return
         editor = self.editor_ativo()
         if isinstance(editor, EditorDeCodigo) and getattr(editor, "_popup", None) is not None:
             editor.fechar_sugestoes()

@@ -1,0 +1,268 @@
+# Roadmap — O editor de livros com a ergonomia do Sigil
+
+Versão: 0.1 (rascunho para o usuário aprovar)
+Data: 2026-12-03
+Estado: **nenhuma fase começada**
+Base: `master` em `69d599f`
+Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
+
+As fases continuam a numeração do [ROADMAP_EDITOR.md](ROADMAP_EDITOR.md) (a última é a
+ED-18). Se o usuário já tiver usado algum desses números, o dele fica e o nosso vai para o
+próximo livre, conferido na hora do commit. Quando uma fase fecha, a linha dela entra
+também no "Registro de execução" do `ROADMAP_EDITOR.md`.
+
+## A ordem
+
+1. **ED-19 primeiro:** conserta o que impede de trabalhar (a Busca sem campo) e cria o
+   instrumento de medida que todas as outras usam.
+2. **Depois a disposição** (ED-20, ED-21): é a mudança que o usuário mais vai sentir, e
+   muda a largura que as fases seguintes medem.
+3. **Depois o que é independente** (ED-22, ED-24), em qualquer ordem.
+4. **Por último o que depende de decisão** (ED-23 depende da D-1; ED-25 da D-2; ED-26 da
+   D-4): não começa antes da resposta do usuário.
+
+```
+ED-19 ──► ED-20 ──► ED-21
+   │
+   ├──► ED-22          (independente)
+   ├──► ED-24          (independente)
+   ├──► ED-23  [D-1]
+   ├──► ED-25  [D-2]   (refaz cores: depois da ED-23, que traz os ícones claro/escuro)
+   └──► ED-26  [D-4]
+```
+
+## Como uma fase fecha
+
+1. O teste do requisito é escrito primeiro e falha pelo motivo do requisito.
+2. A menor mudança que o faz passar. Sem Tk em `core/editor/`; cor só por token
+   (`ui/tema.py` na janela); caminho de recurso por `config.paths.recurso()`.
+3. `scripts/medidas/medir_janela_do_editor.py` antes e depois, a saída no registro da fase;
+   conferência visual DPI-aware a 1360×768 a 125% com o Kasparov (`pagina-0021.xhtml`).
+4. Atalho novo conferido também no X11 (a CI roda os testes `gui` em Xvfb).
+5. Gate: `compileall`; `ruff check core ui appy.py config scripts tests`;
+   `.venv\Scripts\python.exe -m pytest -q -m "not slow"` e `-m "slow and not gui"`, sem
+   editar a árvore durante a suíte. Commit no `master` com `Suíte: N passed`.
+
+---
+
+## ED-19 — A Busca que se usa, e a régua da janela
+
+**Requisitos:** S-01, S-02, S-05; o instrumento da spec §6.
+
+**Entrega:**
+- `scripts/medidas/medir_janela_do_editor.py` (spec §6), commitado **antes** da mudança, com a
+  linha de base da spec §2 reproduzida.
+- `ui/editor/busca.py`: os campos numa fileira própria que estica (`columnconfigure`), os
+  botões numa grade que reflui pela largura (`<Configure>`): quatro por fileira acima de
+  700 px, dois abaixo, e "Mais ▾" com os de baixo uso (Listar, Contar) abaixo de 480 px.
+- Rótulo de resultado na faixa (S-02), apagado por `after(20000)`; `Esc` recolhe o caderno e
+  devolve o foco ao editor.
+- Regex conferido 300 ms depois da última tecla (S-05), com borda e dica; o estilo de erro
+  vem de um token.
+
+**AC:**
+- AC-ED19-1 `test_busca_tem_campo_em_qualquer_largura`: a 600, 800 e 1280 px, os dois campos
+  ≥ 200 px e mapeados.
+- AC-ED19-2 `test_faixa_de_busca_diz_o_resultado`: Contar com 3 ocorrências → "3 ocorrências";
+  sem ocorrência → "Nenhuma ocorrência"; o rótulo some (o `after` adiantado no teste).
+- AC-ED19-3 `test_esc_recolhe_a_busca`: `Esc` no campo recolhe o caderno e o foco vai ao editor.
+- AC-ED19-4 `test_regex_invalido_avisa_ao_digitar`: `a(b` com Regex → dica com a posição; `a(b)`
+  → limpa.
+- AC-ED19-5 Medido: campos da busca ≥ 200 px nas quatro vistas (hoje 0); nada mais muda de
+  largura.
+
+**Feito (2026-12-03):**
+- `scripts/medidas/medir_janela_do_editor.py` e `tests/test_editor_busca_ed19.py` (12 testes:
+  larguras 480, 600, 800 e 1280; menu "Mais"; resultado na faixa; `Esc`; regex; a régua).
+- `ui/editor/busca.py`: campos com `minsize` de 200 px; os quatro botões de uso frequente
+  (Próximo, Anterior, Substituir, Substituir todos) ao lado dos campos quando cabem duas
+  colunas deles, senão numa fileira própria; "Substituir e localizar", "Contar" e "Listar" no
+  menu **Mais**; as opções num `Fluxo` que reflui pela largura; o rótulo de resultado; a
+  conferência do regex. `Buscador._dizer` manda cada resultado à barra de status **e** à faixa.
+- `ui/editor/janela.py`: `escape` com o foco na busca recolhe o caderno e devolve o foco.
+- **Medido** (Kasparov, `pagina-0021.xhtml`, DPI-aware), vista Dividido + `Ctrl+F`:
+
+  | Geometria | Campos (antes → depois) | Editor de código, altura (antes → depois) |
+  |---|---|---|
+  | 1280×648 | 0 → 221 px | 398 → 377 px |
+  | 1024×640 | 0 → 349 px | 369 → 315 px |
+
+  As outras vistas não mudaram uma medida. O editor perde altura porque o painel agora
+  mostra tudo o que tem (a fileira de resultado; na janela estreita, a fileira de botões).
+
+**Divergências:**
+- O script de medida entrou no mesmo commit do conserto; a linha de base foi tirada com ele
+  na árvore de antes (os números "antes" acima e na spec §2 são do mesmo script).
+- Regex inválido: o texto do campo fica vermelho (`Erro.TCombobox`) e a mensagem vai à faixa;
+  **não há borda vermelha**: o tema `vista` do `ttk` não pinta a borda da caixa (o mesmo
+  limite da §13.2 da SPEC_EDITOR).
+- **Achado na conferência:** na janela de 1024 px os botões apareciam esmagados (5 px de
+  altura). Duas causas: o `grid` guarda o `rowspan=2` da disposição "ao lado" quando a caixa
+  de botões desce (agora cada chamada declara `rowspan` e `columnspan`), e a divisória do
+  centro não sabia que o painel ficou mais alto (agora `Buscador._dar_altura` sobe a
+  divisória até a altura que o caderno pede, deixando ao editor ≥ 160 px; nunca a abaixa). O
+  teste de largura passou a conferir também a altura de cada botão.
+
+## ED-20 — Cada vista com a sua disposição
+
+**Requisitos:** S-03, S-04.
+
+**Entrega:**
+- `ui/editor/janela.py`: a coluna da direita passa a ter um conteúdo por vista — texto:
+  Propriedades + Xadrez; código: nada (ou Sumário, pela preferência "Coluna da direita no
+  código"); dividido: a prévia. A troca acontece em `operacoes.vista`/`abas.trocar_widget`,
+  onde a vista já é decidida.
+- `operacoes.previa`/`por_ao_lado`: no Dividido, a prévia sai do `PanedWindow` do centro e vai
+  para a coluna da direita; o original do PDF (ED-18) continua ao lado do editor, no centro.
+- Larguras por vista na chave de layout (`VERSAO_DO_LAYOUT` 16 → 19, com migração: o layout
+  de antes vale para a vista texto, as outras nascem no padrão).
+- Divisórias aplicadas depois do primeiro mapa (S-04); fora da faixa → padrão.
+
+**AC:**
+- AC-ED20-1 `test_coluna_da_direita_acompanha_a_vista`: o widget da coluna em cada vista; a
+  volta ao texto devolve Propriedades e Xadrez com a largura de antes.
+- AC-ED20-2 `test_layout_aplicado_depois_do_mapa`, `test_divisoria_fora_da_faixa_volta_ao_padrao`.
+- AC-ED20-3 `test_layout_de_antes_migra`: um `settings.json` com `versao` 16 abre sem erro e
+  grava 19.
+- AC-ED20-4 Medido: código ≥ 55% da janela no modo código (hoje 561/1280 = 44%), ≥ 40% no
+  Dividido (hoje 20%); prévia ≥ 30% no Dividido; texto igual a hoje no modo texto.
+- AC-ED20-5 Os testes de foco (`F6`) e de layout das ED-13/16/16b continuam verdes; o que
+  mudar de propósito é listado no registro.
+
+## ED-21 — A prévia como painel
+
+**Requisitos:** S-06.
+
+**Entrega:**
+- `F10` liga e desliga a prévia em qualquer vista (no modo texto, a prévia vai para a coluna
+  da direita no lugar de Propriedades + Xadrez até ser fechada); `F12` continua.
+- Título "Prévia — arquivo"; preferência "Atraso da prévia (ms)" (100–2000, padrão 300) em
+  Preferências; o `after` da `ui/editor/previa.py` lê a preferência.
+- Link na prévia: o `Desenho` (`core/editor/previa_story.py`) passa a devolver os retângulos dos
+  `<a href>`; o clique num deles abre o capítulo e rola ao fragmento (o mesmo caminho do
+  `ir_ao_alvo`).
+
+**AC:**
+- AC-ED21-1 `test_previa_em_qualquer_vista` (texto, código, dividido; `F10` duas vezes volta
+  ao estado de antes).
+- AC-ED21-2 `test_link_da_previa_abre_o_alvo` com um livro de dois capítulos e uma nota.
+- AC-ED21-3 `test_atraso_da_previa_vem_da_preferencia` (espião no `after`).
+- AC-ED21-4 Medido: o redesenho do capítulo de 9 KB continua ≤ 60 ms (ED-14 mediu 22 ms).
+
+## ED-22 — O navegador e as abas como os do Sigil
+
+**Requisitos:** S-07, S-08, S-09 (com a decisão D-3).
+
+**Entrega:**
+- `ui/editor/navegador.py`: rótulo pelo título do capítulo (função pura em
+  `core/editor/livro_ops.py`: `rotulo_do_capitulo(livro, arquivo)`, com o nome do arquivo só
+  quando o título falta ou se repete); elisão no meio pela largura da coluna; dica com caminho,
+  semântica e propriedades; grupos que não são Texto recolhidos ao abrir.
+- `selectmode="extended"`; as ações do `CONTEXTO` que aceitam vários (excluir, juntar,
+  vincular folhas, marcar para a busca) recebem a lista; confirmação com a contagem.
+- `ui/editor/abas.py`: menu de contexto da aba; comandos `aba_seguinte`, `aba_anterior`,
+  `fechar_outras` nos menus e na tabela de atalhos (tecla pela D-3), desabilitados com uma
+  aba; `Alt+PgUp/PgDn` = arquivo anterior/seguinte do navegador.
+
+**AC:**
+- AC-ED22-1 `test_navegador_mostra_o_titulo`, `test_nome_longo_elidido_no_meio`,
+  `test_dica_do_arquivo`.
+- AC-ED22-2 `test_navegador_selecao_multipla`, `test_juntar_os_marcados` (três capítulos
+  marcados fora de ordem juntam na ordem da espinha), `test_excluir_varios_confirma`.
+- AC-ED22-3 `test_menu_da_aba`, `test_aba_seguinte_com_volta`, `test_fechar_as_outras`;
+  `test_atalhos_sem_conflito` (o que já existe) continua verde.
+- AC-ED22-4 Conferência: o Kasparov mostra os títulos das páginas, não "pagina-NNNN.xhtml —
+  Página N" repetido.
+
+## ED-23 — Barras de ícones  *(espera a D-1)*
+
+**Requisitos:** S-10.
+
+**Entrega:**
+- `scripts/gerar_icones.py`: rasteriza o conjunto escolhido na D-1 (SVG → PNG 16/20/24/32,
+  claro e escuro) para `ui/editor/icones/`; licença em `ui/editor/icones/LICENCA.txt`; o
+  `pyproject` e o `verificar_empacotamento.py` passam a levar a pasta.
+- `ui/editor/barra.py`: `adicionar(comando, texto, dica)` ganha o ícone pelo nome do comando;
+  sem ícone, fica o texto (nada quebra se faltar um). A dica junta o atalho da tabela de
+  `atalhos.py` ("Salvar (Ctrl+S)"). Tamanho pela escala (`tk scaling`) e pela preferência.
+- Exibir → Barras: um item marcável por barra, lembrado.
+
+**AC:**
+- AC-ED23-1 `test_dica_tem_o_atalho` para todos os botões com atalho na tabela.
+- AC-ED23-2 `test_icone_acompanha_a_escala` (escala 1,0 → 16 px; 1,25 → 20 px).
+- AC-ED23-3 `test_barras_ligaveis`.
+- AC-ED23-4 `scripts/verificar_empacotamento.py --wheel` acha os ícones no wheel.
+- AC-ED23-5 Medido: a fileira de barras a 1280 px é uma só; altura das barras ≤ a de hoje.
+
+## ED-24 — Status, código e validação
+
+**Requisitos:** S-11, S-12, S-13.
+
+**Entrega:**
+- Barra de status: campo do caractere sob o cursor (`unicodedata.name`, com o código U+),
+  nos dois modos; zoom com −/%/+; mensagem passageira com prazo de 10 s.
+- Código (`ui/editor/codigo.py`, `calha.py`, `realce.py`): linha atual que esmaece no
+  `<FocusOut>`; clique e arrasto na calha; tag de espaços especiais (U+00A0, U+202F, U+2009,
+  U+2002, U+2003, U+00AD) com sublinhado — o `tk.Text` não tem tracejado (DEC-03), então é
+  fundo tênue + sublinhado simples; "Quebra de linha" no menu de contexto, lembrada por vista;
+  caixa do mal-formado com "Consertar automaticamente" e "Ir ao erro".
+- Validação: `ttk.Treeview` com colunas e ordenação pelo cabeçalho, cor por gravidade de
+  `ui/tema.py`, "Exportar…" em CSV (UTF-8, `newline=""`).
+
+**AC:**
+- AC-ED24-1 `test_status_mostra_o_caractere` (`⩲` → "PLUS SIGN ABOVE EQUALS SIGN U+2A72"; fim do texto →
+  vazio), `test_zoom_da_barra`.
+- AC-ED24-2 `test_linha_atual_esmaece`, `test_calha_seleciona_linha`,
+  `test_espacos_especiais_marcados`, `test_quebra_de_linha_do_codigo`, `test_caixa_do_malformado`.
+- AC-ED24-3 `test_validacao_em_tabela` (ordenar por linha inverte), `test_validacao_exporta_csv`.
+
+## ED-25 — Aparência e atalhos  *(espera a D-2)*
+
+**Requisitos:** S-14, S-15.
+
+**Entrega:**
+- `ui/tema.py`: tokens da janela para claro e escuro; aplicação pelo `ttk.Style` (tema "clam"
+  recolorido, se a D-2 for "sim"); `ui/editor/` passa a pedir as cores da janela ao `tema`.
+- Preferências → Aparência: fonte da interface, tema da janela, borda de foco.
+- Preferências → Atalhos: tabela com filtro, captura, conflito, Atribuir / Remover / Restaurar;
+  gravado por nome de comando; `atalhos.py` passa a montar a tabela com a sobreposição do
+  usuário.
+
+**AC:**
+- AC-ED25-1 `test_tema_escuro_pinta_a_janela` (fundo de cada `ttk.Style` usado = token escuro).
+- AC-ED25-2 `test_contraste_dos_tokens`: texto/fundo ≥ 4,5:1 e foco/fundo ≥ 3:1 nos dois temas.
+- AC-ED25-3 `test_editor_de_atalhos_mostra_conflito`, `test_atalho_do_usuario_sobrevive_ao_reabrir`.
+- AC-ED25-4 O teste que recusa `#RRGGBB` à mão em `ui/*.py` continua verde.
+
+## ED-26 — A primeira impressão  *(espera a D-4)*
+
+**Requisitos:** S-16, S-17, S-18.
+
+**Entrega:**
+- `core/editor/livro_ops.py`: `primeiro_capitulo_de_texto(livro)` (semântica `bodymatter`;
+  sem ela, o primeiro com ≥ 200 caracteres que não é capa nem nav).
+- `ui/editor/propriedades.py`: forma resumida com "Editar parágrafo…"; os campos com valor
+  aparecem sempre.
+- Preferência "Abrir capítulos em" (S-18).
+
+**AC:**
+- AC-ED26-1 `test_abre_no_primeiro_capitulo_de_texto` (com e sem semântica; com sessão, a sessão
+  manda).
+- AC-ED26-2 `test_propriedades_resumidas`.
+- AC-ED26-3 `test_vista_inicial_da_preferencia`.
+- AC-ED26-4 Conferência: o Kasparov abre num capítulo com texto, não no "—" da capa.
+
+---
+
+## Registro de execução
+
+| Fase | Status | Data | Commit(s) | Medido (antes → depois) | O que divergiu da spec |
+|---|---|---|---|---|---|
+| ED-19 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | campos da busca 0 → 221 px (1280×648) e 0 → 349 px (1024×640) | ver "Feito" |
+| ED-20 | não começada | | | código 44% / 20% da janela → | |
+| ED-21 | não começada | | | | |
+| ED-22 | não começada | | | | |
+| ED-23 | espera D-1 | | | | |
+| ED-24 | não começada | | | | |
+| ED-25 | espera D-2 | | | | |
+| ED-26 | espera D-4 | | | | |
