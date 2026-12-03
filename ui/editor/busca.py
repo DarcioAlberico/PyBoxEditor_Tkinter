@@ -174,11 +174,10 @@ class PainelDeBusca(ttk.Frame):
                                          values=[busca_mod.ROTULOS_DOS_ESCOPOS[e] for e in busca_mod.ESCOPOS])
         self.campo_escopo.pack(side="left")
         self.opcoes_fluxo.adicionar(escopo)
-        self.rotulo_resultado = ttk.Label(self, textvariable=self.var_resultado, foreground=tema.TEXTO_SECUNDARIO,
+        self.rotulo_resultado = ttk.Label(self, textvariable=self.var_resultado, foreground=tema.cor("secundario"),
                                           anchor="w")
         self.rotulo_resultado.grid(row=4, column=0, columnspan=3, sticky="ew", padx=(6, 4), pady=(0, 2))
-        estilo = ttk.Style(self)
-        estilo.configure("Erro.TCombobox", foreground=tema.TEXTO_ERRO)
+        self.recolorir()
         self._reorganizar(600)
         self.bind("<Configure>", lambda e: self._reorganizar(e.width), add="+")
         self.campo_texto.bind("<Return>", lambda e: self._executar("localizar_proximo"))
@@ -211,13 +210,18 @@ class PainelDeBusca(ttk.Frame):
         else:
             self.caixa_de_botoes.grid(row=2, column=0, rowspan=1, columnspan=3, sticky="w", padx=(6, 4), pady=(2, 0))
 
+    def recolorir(self) -> None:
+        """As cores do tema da janela em uso (ED-25): ao nascer e depois de trocar o tema."""
+        ttk.Style(self).configure("Erro.TCombobox", foreground=tema.cor("erro"))
+        self.rotulo_resultado.configure(foreground=tema.cor("erro") if self.erro_do_regex else tema.cor("secundario"))
+
     def dizer(self, mensagem: str, erro: bool = False) -> None:
         """O resultado na própria faixa (S-02); some depois de `PRAZO_DO_RESULTADO_MS`, salvo o erro do regex."""
         if self._apagar is not None:
             self.after_cancel(self._apagar)
             self._apagar = None
         self.var_resultado.set(mensagem)
-        self.rotulo_resultado.configure(foreground=tema.TEXTO_ERRO if erro else tema.TEXTO_SECUNDARIO)
+        self.rotulo_resultado.configure(foreground=tema.cor("erro") if erro else tema.cor("secundario"))
         if mensagem and not erro:
             self._apagar = self.after(PRAZO_DO_RESULTADO_MS, self._apagar_resultado)
 

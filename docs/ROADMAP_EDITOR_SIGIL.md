@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: ED-19 a ED-22, ED-24 e ED-26 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
+Estado: ED-19 a ED-22 e ED-24 a ED-26 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -362,6 +362,35 @@ ED-19 ──► ED-20 ──► ED-21
 - AC-ED25-3 `test_editor_de_atalhos_mostra_conflito`, `test_atalho_do_usuario_sobrevive_ao_reabrir`.
 - AC-ED25-4 O teste que recusa `#RRGGBB` à mão em `ui/*.py` continua verde.
 
+**Feito (2026-12-03, decisão D-2 do usuário: escuro na janela inteira):**
+- `ui/tema.py`: `TEMAS_DA_JANELA` (claro e escuro: fundo, campo, texto, secundário, borda, seleção,
+  foco, botão, erro, alerta, ok, andamento), `razao_de_contraste` (WCAG 2), `cor(token)` do tema em
+  uso e `aplicar_tema_da_janela`: o claro volta ao tema nativo do `ttk` (o "vista" no Windows); o
+  escuro usa o "clam" recolorido pelos tokens, com os estilos de texto (`Erro.TLabel`…) nas cores
+  do escuro.
+- `ui/editor/janela.py`: `aplicar_tema` (ao abrir, pela preferência `tema_janela`, e na hora pelas
+  Preferências), que refaz os estilos com nome (N/I/S/T, `Erro.TCombobox`), recolore a gravidade da
+  validação e o resultado da busca (`recolorir`) e os widgets clássicos do Tk com o fundo padrão.
+- Atalhos: `atalhos.sequencia_do_evento`, `rotulo_de_sequencia`, `aplicar_sobreposicao`,
+  `conflitos_com`; `ui/editor/dialogo_atalhos.py` (`EditorDeAtalhos`: filtro, captura do acorde,
+  "Conflita com: …", Atribuir tira o atalho do outro, Remover, Restaurar tudo); Editar → "Atalhos
+  de teclado…"; preferência `atalhos` por nome de comando; a janela liga a tabela com a
+  sobreposição (`tabela_de_atalhos`).
+- `tests/test_editor_aparencia_ed25.py` (8 testes; o contraste dos dois temas passa ≥ 4,5:1 para
+  todo texto e ≥ 3:1 para o foco).
+- **Conferido** na janela (Kasparov, DPI-aware): barras, navegador, abas, busca, Propriedades e
+  barra de status no escuro; o papel do livro continua branco.
+
+**Divergências:**
+- **O atalho novo vale ao reabrir o editor**, não na hora: os acordes são ligados uma vez, na
+  janela e em cada editor, e religar tudo ao vivo mexeria em muitas ligações. O diálogo e a barra
+  de status dizem isso. O texto do acelerador nos menus continua o de fábrica.
+- Ficam claros no escuro: os botões clássicos (`tk.Button`) da paleta de xadrez, que têm relevo
+  próprio, e o menu da barra, que no Windows é nativo e não aceita cor. O papel do livro e a
+  prévia ficam brancos de propósito (é a página).
+- O `ttk` é um só por processo: aberto pela janela principal, o editor escuro escurece também a
+  janela principal.
+
 ## ED-26 — A primeira impressão  *(espera a D-4)*
 
 **Requisitos:** S-16, S-17, S-18.
@@ -415,5 +444,5 @@ ED-19 ──► ED-20 ──► ED-21
 | ED-22 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | navegador pelo título; 11 testes | "Fechar as outras" sem atalho (AltGr+W); D-3 pela proposta |
 | ED-23 | espera D-1 | | | | |
 | ED-24 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | caractere e zoom na barra; validação ordenável e em CSV; 14 testes | caixa Sim/Não do sistema no mal-formado |
-| ED-25 | espera D-2 | | | | |
+| ED-25 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | contraste ≥ 4,5:1 nos dois temas; 8 testes | atalho novo vale ao reabrir; paleta de xadrez clara no escuro |
 | ED-26 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Kasparov abre na p. 5, não no "—" da p. 1; 7 testes | abre na página de direitos (sem semântica no livro) |

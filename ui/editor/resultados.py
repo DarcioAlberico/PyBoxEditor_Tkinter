@@ -82,9 +82,7 @@ class PainelDeResultados(ttk.Frame):
             if coluna in colunas:
                 self.arvore.heading(coluna, text=rotulo, command=lambda c=coluna: self.ordenar(c))
                 self.arvore.column(coluna, width=largura, stretch=estica)
-        self.arvore.tag_configure("erro", foreground=tema.TEXTO_ERRO)
-        self.arvore.tag_configure("aviso", foreground=tema.TEXTO_ALERTA)
-        self.arvore.tag_configure(IID_VAZIO, foreground=tema.TEXTO_SECUNDARIO)
+        self.recolorir()
         self._menu = tk.Menu(self, tearoff=0)
         self._menu.add_command(label="Exportar…", command=self._exportar_pedindo)
         self.arvore.bind("<Button-3>", self._botao_direito, add="+")
@@ -97,6 +95,12 @@ class PainelDeResultados(ttk.Frame):
         self.arvore.bind("<Double-Button-1>", lambda e: self.ativar())
         self.arvore.bind("<Return>", lambda e: self.ativar())
         self.arvore.bind("<KP_Enter>", lambda e: self.ativar())
+
+    def recolorir(self) -> None:
+        """As cores da gravidade no tema da janela em uso (ED-25)."""
+        self.arvore.tag_configure("erro", foreground=tema.cor("erro"))
+        self.arvore.tag_configure("aviso", foreground=tema.cor("alerta"))
+        self.arvore.tag_configure(IID_VAZIO, foreground=tema.cor("secundario"))
 
     def definir(self, itens: Sequence[Resultado], titulo: str | None = None) -> None:
         """Troca a lista inteira; `titulo` (opcional) é o rótulo acima dela."""

@@ -378,5 +378,70 @@ def sequencias_a_ligar(handlers: dict[str, Callable[[Any], str | None]],
     return pares
 
 
+# ----------------------------------------------------------------------
+# Os atalhos do usuário (ED-25, S-15): sobreposição por nome de comando
+# ----------------------------------------------------------------------
+
+#: Os modificadores do `state` de um evento Tk, na ordem em que entram na sequência.
+_MODIFICADORES = (("Control", 0x0004), ("Alt", 0x20000 if sys.platform == "win32" else 0x0008), ("Shift", 0x0001))
+_SO_MODIFICADOR = frozenset({"Control_L", "Control_R", "Shift_L", "Shift_R", "Alt_L", "Alt_R", "Meta_L",
+                             "Meta_R", "Super_L", "Super_R", "Caps_Lock", "ISO_Level3_Shift", "Num_Lock"})
+_ROTULOS_DE_TECLA = {"Prior": "PageUp", "Next": "PageDown", "Return": "Enter", "Escape": "Esc",
+                     "BackSpace": "Backspace", "space": "Espaço", "Delete": "Del"}
+
+
+def sequencia_do_evento(evento: Any) -> str | None:
+    """A sequência Tk do acorde apertado (`<Control-Shift-K>`, `<F5>`); `None` só com modificador."""
+    tecla = str(getattr(evento, "keysym", "") or "")
+    if not tecla or tecla in _SO_MODIFICADOR:
+        return None
+    estado = int(getattr(evento, "state", 0) or 0)
+    mods = [nome for nome, bit in _MODIFICADORES if estado & bit]
+    if len(tecla) == 1 and tecla.isalpha():
+        tecla = tecla.upper() if "Shift" in mods else tecla.lower()
+    return "<" + "-".join(mods + [tecla]) + ">"
+
+
+def rotulo_de_sequencia(sequencia: str) -> str:
+    """O texto de menu e de ajuda de uma sequência: `<Control-Shift-K>` → `Ctrl+Shift+K`."""
+    partes = sequencia.strip("<>").split("-")
+    mods = {"Control": "Ctrl", "Alt": "Alt", "Shift": "Shift"}
+    saida = [mods.get(p, p) for p in partes[:-1]]
+    tecla = partes[-1] if partes else ""
+    tecla = _ROTULOS_DE_TECLA.get(tecla, tecla.upper() if len(tecla) == 1 else tecla)
+    return "+".join(saida + [tecla])
+
+
+def aplicar_sobreposicao(tabela: Sequence[Atalho], sobre: dict[str, str] | None) -> list[Atalho]:
+    """
+    A tabela com os atalhos do usuário: `{comando: sequência}` troca o acorde de cada comando
+    (os modos e o escopo ficam os do primeiro atalho dele); sequência vazia tira o atalho.
+    Comando que a tabela não conhece é ignorado (uma preferência velha não derruba a janela).
+    """
+    sobre = {c: s for c, s in (sobre or {}).items() if isinstance(c, str) and isinstance(s, str)}
+    base = por_comando(tabela)
+    saida = [a for a in tabela if not (a.tipo == "comando" and a.comando in sobre and a.comando in base)]
+    for comando, sequencia in sobre.items():
+        if comando not in base or not sequencia:
+            continue
+        modelo = next((a for a in base[comando] if a.tipo == "comando"), base[comando][0])
+        saida.append(Atalho(rotulo_de_sequencia(sequencia), sequencia, comando, modelo.modos, modelo.rotulo,
+                            modelo.escopo))
+    return saida
+
+
+def conflitos_com(tabela: Sequence[Atalho], sequencia: str, comando: str,
+                  modos: Sequence[str] = AMBOS) -> list[str]:
+    """Os comandos (ou tipos, para os nativos) que já usam `sequencia` num dos `modos`, fora `comando`."""
+    saida: list[str] = []
+    for a in tabela:
+        if a.sequencia == sequencia and a.keycode is None and set(a.modos) & set(modos) and a.comando != comando:
+            nome = a.comando or a.tipo
+            if nome not in saida:
+                saida.append(nome)
+    return saida
+
+
 __all__ = ["Atalho", "TABELA", "AMBOS", "TEXTO", "CODIGO", "NEUTRALIZADAS", "GENERICAS", "ligar", "Ligacao",
-           "sequencias_a_ligar", "verificar_unicidade", "texto_de_ajuda", "acelerador", "por_comando"]
+           "sequencias_a_ligar", "verificar_unicidade", "texto_de_ajuda", "acelerador", "por_comando",
+           "sequencia_do_evento", "rotulo_de_sequencia", "aplicar_sobreposicao", "conflitos_com"]

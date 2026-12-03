@@ -172,6 +172,7 @@ EDITAR = (
     _i("Comentar/descomentar", "comentar", "ED-02", CODIGO),
     SEP,
     _i("Preferências…", "preferencias", "ED-13"),
+    _i("Atalhos de teclado…", "editar_atalhos", "ED-25"),
     # -- fora da §7.3: o "Go to link/style, and back" do Sigil (§9, ED-07) ------------------
     SEP,
     _i("Ir ao alvo do link", "ir_ao_alvo", "ED-02", CODIGO),

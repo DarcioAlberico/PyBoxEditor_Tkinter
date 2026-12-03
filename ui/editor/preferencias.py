@@ -29,6 +29,8 @@ SIM_NAO = ("sim", "não")
 TEMAS_DO_CODIGO = ("claro", "escuro")
 #: Em que vista os capítulos abrem (ED-26, S-18; decisão D-4: Texto por padrão).
 VISTAS_INICIAIS = ("texto", "codigo", "dividido")
+#: O tema da janela inteira (ED-25, S-14; decisão D-2).
+TEMAS_DA_JANELA = ("claro", "escuro")
 MODOS_DE_DIAGRAMA = ("png", "fonte")
 NOTAS = ("rodape", "fim")
 INDICADORES = ("marca", "legenda", "nenhum")
@@ -114,10 +116,12 @@ class Preferencias:
              f"{float(j._preferencia('intervalo_rascunho', 60)):g}"),
             ("previa_ms", "Atraso da prévia (ms):", str(j.operacoes.atraso_da_previa())),
             ("vista_inicial", "Abrir capítulos em:", str(j._preferencia("vista_inicial", "texto") or "texto")),
+            ("tema_janela", "Tema da janela:", str(j._preferencia("tema_janela", "claro") or "claro")),
         ]
         opcoes = {"tema_codigo": TEMAS_DO_CODIGO, "modo_diagrama": MODOS_DE_DIAGRAMA, "notas": NOTAS,
                   "indicador_de_lado": INDICADORES, "figurinas_ao_digitar": SIM_NAO, "ncx": SIM_NAO,
-                  "fonte_diagrama": fontes, "vista_inicial": VISTAS_INICIAIS}
+                  "fonte_diagrama": fontes, "vista_inicial": VISTAS_INICIAIS,
+                  "tema_janela": TEMAS_DA_JANELA}
         return campos, opcoes
 
     def preferencias(self, valores: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -177,6 +181,8 @@ class Preferencias:
             "previa_ms": previa_ms,
             "vista_inicial": escolha("vista_inicial", str(j._preferencia("vista_inicial", "texto") or "texto"),
                                      VISTAS_INICIAIS),
+            "tema_janela": escolha("tema_janela", str(j._preferencia("tema_janela", "claro") or "claro"),
+                                   TEMAS_DA_JANELA),
         }
         for chave, valor in gravar.items():
             j._gravar_preferencia(chave, valor)
@@ -197,6 +203,7 @@ class Preferencias:
             j.variaveis["figurinas_ao_digitar"].set(bool(prefs["figurinas_ao_digitar"]))
         if hasattr(j, "rascunho") and j.rascunho is not None:
             j.rascunho.intervalo_s = float(prefs["intervalo_rascunho"])
+        j.aplicar_tema(prefs["tema_janela"])
         for aba in list(j.abas.abas):                       # a prévia aberta passa a usar o atraso novo
             previa = aba.dados.get("previa")
             if previa is not None:

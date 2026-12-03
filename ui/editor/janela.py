@@ -200,6 +200,9 @@ class JanelaDoEditor(tk.Toplevel):
         self._larguras_das_colunas: dict[str, int] = {}
         self._colunas_pendentes: set[str] = set()
         self._colunas_aplicadas = False
+        # os atalhos de fábrica com os do usuário por cima (ED-25, S-15); valem ao abrir a janela
+        self.tabela_de_atalhos = atalhos_mod.aplicar_sobreposicao(atalhos_mod.TABELA,
+                                                                  self._preferencia("atalhos", {}) or {})
         self.recentes = Recentes(self.settings)
         self.clipes = Clipes.carregar(self.settings)
         self.comandos: dict[str, Callable[..., Any]] = {}
@@ -238,12 +241,13 @@ class JanelaDoEditor(tk.Toplevel):
         self._registrar_comandos_da_ed13()
         self.menus = menus_mod.Menus(self)
         self.configure(menu=self.menus.barra)
-        atalhos_mod.ligar(self, atalhos_mod.TABELA, self._despacho, self.modo_atual, escopos=("janela", "fundo"),
+        atalhos_mod.ligar(self, self.tabela_de_atalhos, self._despacho, self.modo_atual, escopos=("janela", "fundo"),
                           frente=False)
         self.mensagens.instalar(self.log)
         self.protocol("WM_DELETE_WINDOW", self.fechar)
         self._instalar_guarda_no_parent()
         self._restaurar_layout()
+        self.aplicar_tema(str(self._preferencia("tema_janela", "claro") or "claro"))
         self.paned.bind("<Map>", self._aplicar_colunas_no_mapa, add="+")
         self.paned.bind("<Configure>", self._aplicar_colunas_no_mapa, add="+")
         for grupo, coluna in (("esquerda", self.esquerda), ("direita", self.direita)):
@@ -485,7 +489,8 @@ class JanelaDoEditor(tk.Toplevel):
             "checkpoint_comparar": j.checkpoint_comparar, "checkpoint_restaurar": j.checkpoint_restaurar,
             "fechar_aba": j.fechar_aba, "fechar_livro": j.fechar_livro, "exportar": j.exportar, "sair": j.fechar,
             # ED-22: as abas e o navegador como no Sigil
-            "fechar_outras": j.fechar_outras, "aba_seguinte": lambda: j.aba_vizinha(1),
+            "fechar_outras": j.fechar_outras, "editar_atalhos": j.editar_atalhos,
+            "aba_seguinte": lambda: j.aba_vizinha(1),
             "aba_anterior": lambda: j.aba_vizinha(-1), "arquivo_seguinte": lambda: j.arquivo_vizinho(1),
             "arquivo_anterior": lambda: j.arquivo_vizinho(-1),
         }
@@ -1195,7 +1200,7 @@ class JanelaDoEditor(tk.Toplevel):
         widget.texto.bind("<<CursorMoveu>>", lambda e, a=aba: self._cursor_moveu(a), add="+")
         widget.texto.bind("<<FormatoMudou>>", lambda e: self._atualizar_formato(), add="+")
         widget.texto.bind("<Button-3>", self._botao_direito, add="+")
-        atalhos_mod.ligar(widget.texto, atalhos_mod.TABELA, self._despacho, self.modo_atual)
+        atalhos_mod.ligar(widget.texto, self.tabela_de_atalhos, self._despacho, self.modo_atual)
 
     def _estilo_de_tela(self) -> EstiloDeTela:
         tela = EstiloDeTela()
@@ -1827,6 +1832,53 @@ class JanelaDoEditor(tk.Toplevel):
         valor = float(editor.zoom_zero() if sentido == 0 else editor.zoom(sentido))
         self._atualizar_zoom(self.aba_ativa())
         return valor
+
+    def editar_atalhos(self) -> Any:
+        """Editar → Atalhos de teclado…: o editor de atalhos (ED-25); grava em `atalhos` nas preferências."""
+        from ui.editor.dialogo_atalhos import EditorDeAtalhos
+
+        def gravar(sobre: dict[str, str]) -> None:
+            self._gravar_preferencia("atalhos", sobre)
+            self.status("Atalhos gravados — valem ao reabrir o editor.")
+
+        return EditorDeAtalhos(self, self._preferencia("atalhos", {}) or {}, ao_gravar=gravar)
+
+    def aplicar_tema(self, nome: str) -> str:
+        """
+        O tema claro ou escuro da janela (ED-25, S-14): o `ttk` inteiro, o fundo da janela e as
+        cores que os painéis pintam (a gravidade, o resultado da busca). Os estilos com nome
+        (N/I/S/T, o campo de regex com erro) são refeitos, porque o `ttk` os guarda por tema.
+        """
+        from ui import tema as tema_mod
+        from ui.editor.barra import ALTERNAVEIS, _estilo_da_letra
+
+        anterior = getattr(self, "_fundo_do_tema", None)
+        em_uso = tema_mod.aplicar_tema_da_janela(self, nome)
+        fundo = tema_mod.cor("fundo")
+        self.configure(background=fundo)
+        self._recolorir_classicos(self, {anterior, "SystemButtonFace", "#d9d9d9", "#f0f0f0"} - {None}, fundo)
+        self._fundo_do_tema = fundo
+        for comando in ALTERNAVEIS:
+            _estilo_da_letra(self, comando)
+        for painel in (self.busca, self.resultados, self.validacao):
+            painel.recolorir()
+        return em_uso
+
+    @staticmethod
+    def _recolorir_classicos(raiz: tk.Misc, fundos_padrao: set, fundo: str) -> None:
+        """
+        Os widgets clássicos do Tk (Canvas, Frame, Label) que estão com o fundo padrão (ou o do
+        tema anterior) ganham o do tema; o papel do livro, a prévia e a calha têm cor própria e
+        ficam (ED-25).
+        """
+        for filho in raiz.winfo_children():
+            if filho.winfo_class() in ("Canvas", "Frame", "Label") and not isinstance(filho, ttk.Widget):
+                try:
+                    if str(filho.cget("background")) in fundos_padrao:
+                        filho.configure(background=fundo)
+                except tk.TclError:
+                    pass
+            JanelaDoEditor._recolorir_classicos(filho, fundos_padrao, fundo)
 
     def quebra_automatica(self, ligar: bool) -> bool:
         editor = self.editor_ativo()
