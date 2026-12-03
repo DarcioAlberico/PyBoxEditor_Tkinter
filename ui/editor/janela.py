@@ -99,6 +99,7 @@ import os
 import posixpath
 import re
 import time
+import unicodedata
 import tkinter as tk
 import traceback
 import webbrowser
@@ -144,6 +145,8 @@ INTERVALO_DO_RASCUNHO_S = 60.0
 #: A ordem lógica de tabulação da §7.1 — fixa, independente do encaixe.
 #: A versão do layout gravado: abaixo dela, os padrões novos se aplicam uma vez (ED-16: o painel de baixo recolhido).
 VERSAO_DO_LAYOUT = 16
+#: Quanto tempo a mensagem passageira fica na barra de status (ED-24; o Sigil usa 10 s).
+PRAZO_DO_STATUS_MS = 10000
 ORDEM_DOS_PAINEIS = ("navegador", "sumario", "estilos", "editor", "propriedades", "xadrez", "busca", "resultados",
                      "mensagens", "validacao")
 #: (formato, rótulo, fase) — a tabela inteira mora em `ui/editor/conversoes.py` desde a ED-10.
@@ -312,7 +315,8 @@ class JanelaDoEditor(tk.Toplevel):
                                    ao_gravar_historico=lambda itens: self._gravar_preferencia("buscas", itens))
         self.resultados = PainelDeResultados(self.inferior, ao_ativar=self._ativar_resultado)
         self.mensagens = PainelDeMensagens(self.inferior)
-        self.validacao = PainelDeResultados(self.inferior, ao_ativar=self._ativar_resultado)
+        self.validacao = PainelDeResultados(self.inferior, ao_ativar=self._ativar_resultado, gravidade=True,
+                                            vazio="Nenhum problema encontrado.")
         self.inferior.add(self.busca, text="Busca")
         self.inferior.add(self.resultados, text="Resultados")
         self.inferior.add(self.mensagens, text="Mensagens")
@@ -341,11 +345,22 @@ class JanelaDoEditor(tk.Toplevel):
         self.status_bar = ttk.Frame(self, relief="sunken")
         self.status_bar.grid(row=2, column=0, sticky="ew")
         self.campos: dict[str, ttk.Label] = {}
-        for nome in ("capitulo", "posicao", "palavras", "idioma", "modo", "estado"):
+        for nome in ("capitulo", "posicao", "caractere", "palavras", "idioma", "modo", "estado"):
             rotulo = ttk.Label(self.status_bar, text="", padding=(6, 2))
             rotulo.pack(side="left")
             ttk.Separator(self.status_bar, orient="vertical").pack(side="left", fill="y", pady=2)
             self.campos[nome] = rotulo
+        # o zoom na barra, como o do Sigil (ED-24): −, a porcentagem e +
+        self.botoes_de_zoom: dict[str, ttk.Button] = {}
+        for chave, texto, comando in (("mais", "+", "zoom_mais"), ("menos", "−", "zoom_menos")):
+            botao = ttk.Button(self.status_bar, text=texto, width=2, style="Toolbutton", takefocus=0,
+                               command=lambda c=comando: self.executar(c))
+            self.botoes_de_zoom[chave] = botao
+        self.campos["zoom"] = ttk.Label(self.status_bar, text="100%", padding=(2, 2), width=5, anchor="center")
+        self.botoes_de_zoom["mais"].pack(side="right")
+        self.campos["zoom"].pack(side="right")
+        self.botoes_de_zoom["menos"].pack(side="right")
+        self._status_agendado: str | None = None
         self.campos["aviso"] = ttk.Label(self.status_bar, text="", padding=(6, 2), anchor="w")
         self.campos["aviso"].pack(side="left", fill="x", expand=True)
 
@@ -1160,6 +1175,9 @@ class JanelaDoEditor(tk.Toplevel):
                                 abrir_alvo=lambda a, alvo: self._abrir_alvo(aba, a, alvo), tema=self._tema_codigo,
                                 tabulacao=int(self._preferencia("tabulacao", 2)), relogio=self.relogio)
         widget.carregar(texto)
+        quebra = self._preferencia("quebra_codigo")
+        if quebra is not None:
+            widget.quebra_automatica(bool(quebra))
         self._ligar_editor(widget, aba)
         t = widget.texto
         t.bind("<<IrParaLinha>>", lambda e: self.executar("ir_para"), add="+")
@@ -1295,6 +1313,8 @@ class JanelaDoEditor(tk.Toplevel):
                 except ErroDeXhtml as e:
                     erro = e
             if erro is not None:
+                novo, erro = self._oferecer_conserto(aba, cap, erro)
+            if erro is not None:
                 self._relatar_erro_de_xhtml(aba, erro)
                 aba.widget.ir_para(erro.linha, erro.coluna)
                 aba.widget.foco()
@@ -1310,6 +1330,28 @@ class JanelaDoEditor(tk.Toplevel):
         aba.widget.foco()
         self.atualizar()
         return aba.modo
+
+    def _oferecer_conserto(self, aba: Aba, cap: Any, erro: ErroDeXhtml) -> tuple[Any, ErroDeXhtml | None]:
+        """
+        Sair do código com o XHTML mal-formado (ED-24, como o Sigil): a pergunta oferece
+        consertar automaticamente (o `consertar` do código, que entra no desfazer) ou ir ao erro.
+        Devolve o capítulo lido e `None`, ou o erro que ficou.
+        """
+        resposta = self.caixas.pergunta(
+            f"{aba.nome}: o XHTML está mal-formado (linha {erro.linha}, col {erro.coluna}): {erro.mensagem}.\n\n"
+            "Sim — Consertar automaticamente e voltar ao texto.\nNão — Ir ao erro e consertar à mão.",
+            cancelar=False)
+        if not resposta:
+            return None, erro
+        aba.widget.consertar()
+        texto = aba.widget.texto_todo()
+        novo_erro = xhtml.bem_formado(texto)
+        if novo_erro is not None:
+            return None, novo_erro
+        try:
+            return xhtml.ler(texto, cap.arquivo), None
+        except ErroDeXhtml as e:
+            return None, e
 
     def _relatar_erro_de_xhtml(self, aba: Aba, erro: ErroDeXhtml) -> None:
         onde = f"linha {erro.linha}, col {erro.coluna}"
@@ -1771,8 +1813,11 @@ class JanelaDoEditor(tk.Toplevel):
             fator = 1.0 if sentido == 0 else editor.tela.zoom * (1.1 if sentido > 0 else 1 / 1.1)
             valor = editor.zoom(round(fator, 3))
             self._gravar_preferencia("zoom", valor)
+            self._atualizar_zoom(self.aba_ativa())
             return valor
-        return float(editor.zoom_zero() if sentido == 0 else editor.zoom(sentido))
+        valor = float(editor.zoom_zero() if sentido == 0 else editor.zoom(sentido))
+        self._atualizar_zoom(self.aba_ativa())
+        return valor
 
     def quebra_automatica(self, ligar: bool) -> bool:
         editor = self.editor_ativo()
@@ -1782,6 +1827,7 @@ class JanelaDoEditor(tk.Toplevel):
             editor.texto.configure(wrap="word" if ligar else "none")
         else:
             editor.quebra_automatica(ligar)
+            self._gravar_preferencia("quebra_codigo", bool(ligar))     # lembrada nas abas de código (ED-24)
         self.variaveis["quebra_automatica"].set(bool(ligar))
         return bool(ligar)
 
@@ -2967,7 +3013,27 @@ class JanelaDoEditor(tk.Toplevel):
     # ==================================================================
 
     def status(self, texto: str) -> None:
+        """A mensagem passageira da barra; some depois de `PRAZO_DO_STATUS_MS` se ninguém a trocou (ED-24)."""
         self.campos["aviso"].configure(text=texto)
+        if self._status_agendado is not None:
+            try:
+                self.after_cancel(self._status_agendado)
+            except tk.TclError:
+                pass
+            self._status_agendado = None
+        if texto:
+            try:
+                self._status_agendado = self.after(PRAZO_DO_STATUS_MS, lambda t=texto: self._apagar_status(t))
+            except tk.TclError:
+                self._status_agendado = None
+
+    def _apagar_status(self, texto: str) -> None:
+        self._status_agendado = None
+        try:
+            if self.campos["aviso"].cget("text") == texto:
+                self.campos["aviso"].configure(text="")
+        except tk.TclError:
+            pass
 
     def _atualizar_titulo(self) -> None:
         if self.projeto is None:
@@ -2988,6 +3054,8 @@ class JanelaDoEditor(tk.Toplevel):
         self.campos["estado"].configure(text=estado)
 
     def _atualizar_posicao(self, aba: Aba | None) -> None:
+        self._atualizar_caractere(aba)
+        self._atualizar_zoom(aba)
         if aba is None or aba.widget is None:
             self.campos["posicao"].configure(text="")
             return
@@ -2999,6 +3067,32 @@ class JanelaDoEditor(tk.Toplevel):
         else:
             linha, coluna = aba.widget.posicao
             self.campos["posicao"].configure(text=f"linha {linha}, col {coluna}")
+
+    def _atualizar_caractere(self, aba: Aba | None) -> None:
+        """O caractere depois do cursor, com o nome Unicode e o código (ED-24, como o Sigil)."""
+        texto = ""
+        widget = getattr(aba, "widget", None) if aba is not None else None
+        alvo = getattr(widget, "texto", None)
+        if isinstance(widget, TextoRico):
+            alvo = widget.ativo().texto
+        if alvo is not None:
+            try:
+                c = alvo.get("insert")
+            except tk.TclError:
+                c = ""
+            if c and c != "\n":
+                texto = f"{c} {unicodedata.name(c, 'sem nome')} U+{ord(c):04X}"
+        self.campos["caractere"].configure(text=texto)
+
+    def _atualizar_zoom(self, aba: Aba | None) -> None:
+        widget = getattr(aba, "widget", None) if aba is not None else None
+        if isinstance(widget, TextoRico):
+            fator = float(widget.tela.zoom or 1.0)
+        elif isinstance(widget, EditorDeCodigo):
+            fator = widget.corpo / max(1, widget._corpo_base)
+        else:
+            fator = 1.0
+        self.campos["zoom"].configure(text=f"{round(fator * 100)}%")
 
     def _agendar_contagem(self) -> None:
         if self._contagem_id is not None:
@@ -3056,6 +3150,8 @@ class JanelaDoEditor(tk.Toplevel):
         if aba is not None and isinstance(aba.widget, EditorDeCodigo):
             self.variaveis["numeros_de_linha"].set(aba.widget._numeros_de_linha)
             self.variaveis["realce_da_linha"].set(aba.widget._realce_da_linha)
+        if aba is not None and aba.widget is not None:
+            self.variaveis["quebra_automatica"].set(str(aba.widget.texto.cget("wrap")) != "none")
         if aba is not None and isinstance(aba.widget, TextoRico):
             self.variaveis["invisiveis"].set(aba.widget._invisiveis)
             self.painel_de_propriedades.texto_rico = aba.widget

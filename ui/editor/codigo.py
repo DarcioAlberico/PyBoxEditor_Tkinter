@@ -54,7 +54,11 @@ BINDTAG = "EditorAtalhos"
 #: bindtag de classe serviria só o último editor criado — duas abas em código despachariam
 #: para a segunda; ED-04).
 _INSTANCIAS: dict[str, "EditorDeCodigo"] = {}
-TAGS_DE_TELA = ("linha_atual", "casamento", "erro")
+TAGS_DE_TELA = ("linha_atual", "casamento", "erro", "espaco_especial")
+#: Os espaços que não se distinguem do comum na tela e mudam o livro (ED-24, como o Sigil):
+#: inseparável, inseparável estreito, fino, meia-risca, risca e o hífen condicional.
+ESPACOS_ESPECIAIS = "\u00a0\u202f\u2009\u2002\u2003\u00ad"
+_RE_ESPACO_ESPECIAL = re.compile(f"[{ESPACOS_ESPECIAIS}]")
 CORPO_MINIMO, CORPO_MAXIMO = 6, 40
 COALESCENCIA_S = 0.7
 
@@ -141,6 +145,7 @@ class EditorDeCodigo(ttk.Frame):
         self.texto.tag_configure("linha_atual", background=self._tema["linha_atual"])
         self.texto.tag_configure("casamento", background=self._tema["casamento"])
         self.texto.tag_configure("erro", background=self._tema["erro"])
+        self.texto.tag_configure("espaco_especial", underline=True, background=self._tema["casamento"])
         self.texto.tag_raise("sel")
         self.texto.tag_lower("linha_atual")
 
@@ -148,7 +153,12 @@ class EditorDeCodigo(ttk.Frame):
         self._instalar_ligacoes()
         self.calha.bind("<Configure>", lambda e: self._desenhar_calha())
         self.texto.bind("<Configure>", lambda e: self._agendar_pintura())
-        self.texto.bind("<FocusIn>", lambda e: self._cursor_moveu())
+        self.texto.bind("<FocusIn>", lambda e: self._foco_da_linha(True), add="+")
+        self.texto.bind("<FocusOut>", lambda e: self._foco_da_linha(False), add="+")
+        # a calha seleciona linhas: clique escolhe a linha, arrastar estende (ED-24, como o Sigil)
+        self._ancora_da_calha: int | None = None
+        self.calha.bind("<Button-1>", self._clique_na_calha, add="+")
+        self.calha.bind("<B1-Motion>", self._arrasto_na_calha, add="+")
         self.comandos: dict[str, Callable[..., Any]] = {
             "desfazer": self.desfazer, "refazer": self.refazer, "comentar": self.comentar,
             "reformatar": self.reformatar, "completar_tag": self.completar_tag, "sugerir": self.sugerir,
@@ -447,6 +457,10 @@ class EditorDeCodigo(ttk.Frame):
             n = i + 1
             for inicio, fim, tipo in tokens:
                 texto.tag_add(tipo, f"{n}.{inicio}", f"{n}.{fim}")
+        texto.tag_remove("espaco_especial", f"{de}.0", f"{ate}.0")
+        for n in range(de, min(ate, len(linhas) + 1)):
+            for m in _RE_ESPACO_ESPECIAL.finditer(linhas[n - 1]):
+                texto.tag_add("espaco_especial", f"{n}.{m.start()}", f"{n}.{m.end()}")
 
     def _desenhar_calha(self) -> None:
         calha = self.calha
@@ -479,6 +493,35 @@ class EditorDeCodigo(ttk.Frame):
         if self.texto.winfo_ismapped():
             self._desenhar_calha()
         self._avisar("<<CursorMoveu>>")
+
+    def _foco_da_linha(self, com_foco: bool) -> None:
+        """A linha atual esmaece quando o editor perde o foco (ED-24), como a do Sigil."""
+        cor = self._tema["linha_atual"] if com_foco else self._tema["calha_fundo"]
+        self.texto.tag_configure("linha_atual", background=cor)
+        if com_foco:
+            self._cursor_moveu()
+
+    def selecionar_linhas(self, de: int, ate: int) -> None:
+        """Seleciona as linhas inteiras de `de` a `ate` (em qualquer ordem) e põe o cursor no fim."""
+        ini, fim = sorted((int(de), int(ate)))
+        self.texto.tag_remove("sel", "1.0", "end")
+        self.texto.tag_add("sel", f"{ini}.0", f"{fim + 1}.0")
+        self.texto.mark_set("insert", f"{fim + 1}.0" if int(ate) >= int(de) else f"{ini}.0")
+        self._cursor_moveu()
+
+    def _linha_no_y(self, y: int) -> int:
+        return int(self.texto.index(f"@0,{int(y)}").split(".")[0])
+
+    def _clique_na_calha(self, evento: Any) -> str:
+        self._ancora_da_calha = self._linha_no_y(evento.y)
+        self.selecionar_linhas(self._ancora_da_calha, self._ancora_da_calha)
+        self.texto.focus_set()
+        return "break"
+
+    def _arrasto_na_calha(self, evento: Any) -> str:
+        if self._ancora_da_calha is not None:
+            self.selecionar_linhas(self._ancora_da_calha, self._linha_no_y(evento.y))
+        return "break"
 
     def _avisar(self, evento: str) -> None:
         """`<<Mudou>>` e `<<CursorMoveu>>` para a janela (ED-02); num widget destruído, nada."""
@@ -1283,6 +1326,7 @@ class EditorDeCodigo(ttk.Frame):
         for tipo in realce_mod.TIPOS:
             self.texto.tag_configure(tipo, foreground=t[tipo])
         self.texto.tag_configure("linha_atual", background=t["linha_atual"])
+        self.texto.tag_configure("espaco_especial", background=t["casamento"])
         self.texto.tag_configure("casamento", background=t["casamento"])
         self.texto.tag_configure("erro", background=t["erro"])
         self._desenhar_calha()

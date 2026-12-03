@@ -169,6 +169,7 @@ def test_ac5_xhtml_mal_formado_fica_em_codigo_com_linha_e_coluna_e_o_cursor_na_l
         linha = next(k for k, conteudo in enumerate(texto.split("\n"), start=1) if "<p" in conteudo)
         editor.texto.insert(f"{linha}.0", estrago)
         editor.ir_para(1)
+        t.caixas.pergunta_resposta = False            # ED-24: a pergunta oferece consertar; "Não" é ir ao erro
         assert j.executar("alternar_modo") == "codigo"
         assert isinstance(aba.widget, EditorDeCodigo)
         assert len(j.validacao) == 1

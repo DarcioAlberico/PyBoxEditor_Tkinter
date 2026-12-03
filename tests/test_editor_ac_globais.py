@@ -186,6 +186,7 @@ def test_ac004_nenhuma_falha_silenciosa():
             linha = next(k for k, li in enumerate(texto.split("\n"), start=1) if "<p" in li)
             editor.texto.insert(f"{linha}.0", estrago)
             editor.ir_para(1)
+            t.caixas.pergunta_resposta = False        # ED-24: a pergunta oferece consertar; "Não" é ir ao erro
             assert j.executar("alternar_modo") == "codigo" and isinstance(aba.widget, EditorDeCodigo)
             resultado = j.validacao.itens[0]
             assert resultado.onde.startswith("linha ") and "col" in resultado.onde

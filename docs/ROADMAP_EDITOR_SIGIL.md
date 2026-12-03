@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: ED-19 a ED-22 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
+Estado: ED-19 a ED-22 e ED-24 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -314,6 +314,36 @@ ED-19 ──► ED-20 ──► ED-21
   `test_espacos_especiais_marcados`, `test_quebra_de_linha_do_codigo`, `test_caixa_do_malformado`.
 - AC-ED24-3 `test_validacao_em_tabela` (ordenar por linha inverte), `test_validacao_exporta_csv`.
 
+**Feito (2026-12-03):**
+- Barra de status (`ui/editor/janela.py`): campo `caractere` com o caractere depois do cursor, o
+  nome Unicode e o código (nos dois modos; no fim da linha, vazio); `− 100% +` à direita, que
+  acompanha o zoom do modo texto e o do código; a mensagem passageira some em
+  `PRAZO_DO_STATUS_MS` (10 s) se ninguém a trocou.
+- Código (`ui/editor/codigo.py`): a linha atual passa à cor da calha no `<FocusOut>` e volta no
+  `<FocusIn>`; clique na calha seleciona a linha e arrastar estende (`selecionar_linhas`); a tag
+  `espaco_especial` (U+00A0, U+202F, U+2009, U+2002, U+2003, U+00AD) com sublinhado e fundo
+  tênue, na mesma faixa visível que o realce pinta.
+- Quebra de linha: no menu de contexto do código (item marcável) e lembrada na preferência
+  `quebra_codigo`; sem preferência, o Dividido liga a quebra; Exibir → Quebra automática
+  acompanha a aba.
+- Mal-formado ao sair do código: a pergunta oferece "Sim — Consertar automaticamente e voltar ao
+  texto" (o `consertar` do código, que entra no desfazer) e "Não — Ir ao erro".
+- Validação (`ui/editor/resultados.py`): coluna Gravidade (erro/aviso, pela gravidade do
+  epubcheck ou pelo `✖`/`⚠`) com as cores de `ui/tema.py`; clique no cabeçalho ordena (Onde pela
+  linha, como número; de novo, inverte) — em Resultados também; menu de contexto "Exportar…" em
+  CSV; "Nenhum problema encontrado." quando a validação volta vazia (o `limpar` não a mostra).
+- `tests/test_editor_status_codigo_ed24.py` (14 testes). Conferido na janela (Kasparov,
+  1280×648): a barra diz `< LESS-THAN SIGN U+003C` na linha 1 e o código quebra no Dividido.
+
+**Divergências:**
+- A pergunta do mal-formado é a caixa Sim/Não do sistema, com o que cada botão faz escrito no
+  texto: o `messagebox` do Tk não deixa trocar o rótulo dos botões.
+- O espaço especial tem sublinhado reto, não tracejado: o `tk.Text` não desenha tracejado
+  (DEC-03); o fundo tênue completa a marca.
+- **Testes antigos ajustados:** `test_ac5_xhtml_mal_formado_fica_em_codigo…` (ED-02) e
+  `test_ac004_nenhuma_falha_silenciosa` (ED-13) respondiam "Sim" a toda pergunta; agora
+  respondem "Não" à do conserto, que é o caminho "fica no código com o erro" que eles medem.
+
 ## ED-25 — Aparência e atalhos  *(espera a D-2)*
 
 **Requisitos:** S-14, S-15.
@@ -361,6 +391,6 @@ ED-19 ──► ED-20 ──► ED-21
 | ED-21 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com prévia: 455 + 486 px | sem sincronia de cursor no modo texto |
 | ED-22 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | navegador pelo título; 11 testes | "Fechar as outras" sem atalho (AltGr+W); D-3 pela proposta |
 | ED-23 | espera D-1 | | | | |
-| ED-24 | não começada | | | | |
+| ED-24 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | caractere e zoom na barra; validação ordenável e em CSV; 14 testes | caixa Sim/Não do sistema no mal-formado |
 | ED-25 | espera D-2 | | | | |
 | ED-26 | espera D-4 | | | | |

@@ -445,7 +445,8 @@ CONTEXTO = {
               "-", "selecionar_tudo", "selecionar_paragrafo", "-", "negrito", "italico", "sublinhado", "-",
               "seguir_link", "editar_ilha", "propriedades_do_objeto"),
     "codigo": ("desfazer", "refazer", "-", "recortar", "copiar", "colar", "-", "selecionar_tudo", "-",
-               "comentar", "reformatar", "bem_formado", "consertar", "-", "ir_ao_alvo"),
+               "comentar", "reformatar", "bem_formado", "consertar", "-", "ir_ao_alvo", "-",
+               "quebra_automatica"),
 }
 
 
@@ -761,6 +762,13 @@ class Menus:
                 continue
             item = item_de(nome)
             if item is None:
+                continue
+            variavel = getattr(self.janela, "variaveis", {}).get(item.check) if item.tipo == "check" else None
+            if variavel is not None:
+                # um item marcável (a quebra de linha no código, ED-24) entra como no menu da barra
+                menu.add_checkbutton(label=item.rotulo, variable=variavel,
+                                     command=lambda n=nome: self.janela.executar(n),
+                                     state="normal" if self.disponivel(item, modo) else "disabled")
                 continue
             menu.add_command(label=item.rotulo, accelerator=acelerador_no_modo(nome, modo),
                              command=lambda n=nome: self.janela.executar(n),

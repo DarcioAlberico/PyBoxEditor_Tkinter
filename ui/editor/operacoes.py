@@ -1094,6 +1094,8 @@ class OperacoesDoLivro:
                 j.alternar_modo(para="codigo")
             if aba.modo == "codigo" and aba.dados.get("previa") is None:
                 self.previa(ligar=True)
+            if aba.modo == "codigo" and j._preferencia("quebra_codigo") is None:
+                aba.widget.quebra_automatica(True)        # no Dividido o código é estreito: quebra (ED-24)
         else:
             raise ValueError(f"vista desconhecida: {nome!r}")
         j.atualizar()
