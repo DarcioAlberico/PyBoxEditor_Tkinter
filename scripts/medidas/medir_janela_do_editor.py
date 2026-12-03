@@ -45,6 +45,21 @@ def _medida(widget) -> list[int] | None:
         return None
 
 
+def _coluna(janela, coluna) -> list[int] | None:
+    """
+    A largura de uma coluna lateral pelas divisórias da janela (a largura na tela). O
+    `winfo_width` do widget pode ficar com o tamanho de antes de a divisória mudar — medido:
+    361 px com a divisória em 285 —, e a captura mostra a da divisória.
+    """
+    panes = list(janela.paned.panes())
+    if str(coluna) not in panes or len(panes) < 2:
+        return None
+    altura = janela.paned.winfo_height()
+    if panes.index(str(coluna)) == 0:
+        return [int(janela.paned.sashpos(0)), altura]
+    return [int(janela.paned.winfo_width() - janela.paned.sashpos(len(panes) - 2)), altura]
+
+
 def _procurar(raiz, classe: str):
     """O primeiro widget mapeado da classe Python `classe` debaixo de `raiz`."""
     pilha = [raiz]
@@ -57,18 +72,21 @@ def _procurar(raiz, classe: str):
 
 
 def medir(janela) -> dict:
-    """As medidas da vista que está na tela agora."""
-    janela.update()
+    """As medidas da vista que está na tela agora (depois de o Tk assentar as divisórias)."""
+    for _ in range(3):
+        janela.update()
+        janela.after(100)
     janela.update_idletasks()
     editor = janela.editor_ativo()
     return {
         "janela": _medida(janela),
-        "navegador": _medida(janela.esquerda),
-        "coluna_direita": _medida(janela.direita),
+        "navegador": _coluna(janela, janela.esquerda),
+        "coluna_direita": _coluna(janela, janela.direita),
         "editor": _medida(getattr(editor, "texto", None)),
         "previa": _medida(_procurar(janela, "Previa")),
         "campo_localizar": _medida(janela.busca.campo_texto),
         "campo_substituir": _medida(janela.busca.campo_substituto),
+        "divisorias": [int(janela.paned.sashpos(k)) for k in range(len(janela.paned.panes()) - 1)],
     }
 
 
@@ -88,6 +106,13 @@ def _capturar(janela, pasta: str, nome: str) -> None:
         return
     from PIL import ImageGrab
 
+    # A captura é da tela, não da janela: o editor vai por cima de tudo antes, senão o PNG
+    # pega a janela que o usuário estiver usando na frente dele.
+    janela.attributes("-topmost", True)
+    janela.lift()
+    janela.update()
+    janela.after(150)
+    janela.update()
     x, y = janela.winfo_rootx(), janela.winfo_rooty()
     largura, altura = janela.winfo_width(), janela.winfo_height()
     ImageGrab.grab(bbox=(x, y, x + largura, y + altura), all_screens=True).save(os.path.join(pasta, nome + ".png"))

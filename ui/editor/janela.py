@@ -193,6 +193,10 @@ class JanelaDoEditor(tk.Toplevel):
         self.log = logger()
         self.projeto: Projeto | None = None
         self.rascunho: Rascunho | None = None
+        # as larguras das colunas laterais (ED-20): lembradas ao sair da tela, gravadas no layout
+        self._larguras_das_colunas: dict[str, int] = {}
+        self._colunas_pendentes: set[str] = set()
+        self._colunas_aplicadas = False
         self.recentes = Recentes(self.settings)
         self.clipes = Clipes.carregar(self.settings)
         self.comandos: dict[str, Callable[..., Any]] = {}
@@ -237,6 +241,10 @@ class JanelaDoEditor(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self.fechar)
         self._instalar_guarda_no_parent()
         self._restaurar_layout()
+        self.paned.bind("<Map>", self._aplicar_colunas_no_mapa, add="+")
+        self.paned.bind("<Configure>", self._aplicar_colunas_no_mapa, add="+")
+        for grupo, coluna in (("esquerda", self.esquerda), ("direita", self.direita)):
+            coluna.bind("<Configure>", lambda e, g=grupo: self._largura_pendente(g), add="+")
         self.bind("<Configure>", lambda e: self._reavaliar_fileira() if e.widget is self else None, add="+")
         if projeto is not None:
             self._instalar_projeto(projeto)
@@ -2496,14 +2504,121 @@ class JanelaDoEditor(tk.Toplevel):
         return painel.visivel
 
     def _ajustar_laterais(self) -> None:
-        """Uma lateral sem painel visível some da janela; volta quando um deles reaparece."""
+        """
+        Uma lateral sem painel visível some da janela; volta quando um deles reaparece. A da
+        direita (Propriedades e Xadrez, ferramentas do modo texto) também some nas vistas Código
+        e Dividido (ED-20, S-03), sem mudar a escolha do usuário; quando volta, volta com a
+        largura que tinha.
+        """
         for grupo, paned, posicao in (("esquerda", self.esquerda, 0), ("direita", self.direita, 2)):
-            algum = any(p.visivel for p in self.paineis.values() if p.grupo == grupo)
+            algum = any(self._painel_a_vista(p) for p in self.paineis.values() if p.grupo == grupo)
             presente = str(paned) in self.paned.panes()
+            outro = "direita" if grupo == "esquerda" else "esquerda"
             if algum and not presente:
+                self._lembrar_largura(outro)        # a outra coluna não cede nem ganha largura (ED-20)
                 _por_em(self.paned, posicao, paned)
+                self._repor_largura(grupo)
+                self._repor_largura(outro)
             elif not algum and presente:
+                self._lembrar_largura(grupo)
+                self._lembrar_largura(outro)
                 self.paned.forget(paned)
+                self._repor_largura(outro)
+
+    def _coluna_direita_na_vista(self) -> bool:
+        """A coluna da direita é da vista Texto (e da janela sem aba)."""
+        abas = getattr(self, "abas", None)
+        aba = self.aba_ativa() if abas is not None else None
+        return aba is None or aba.modo != "codigo"
+
+    def _painel_a_vista(self, painel: Any) -> bool:
+        """O painel está na tela: o usuário o quer e a vista o comporta."""
+        return painel.visivel and (painel.grupo != "direita" or self._coluna_direita_na_vista())
+
+    # -- as larguras das colunas laterais (ED-20, S-04) ------------------------------------
+
+    #: A faixa aceita para uma coluna lateral: fora dela (a janela encolheu, o arquivo foi
+    #: editado à mão), vale a largura padrão.
+    COLUNA_MINIMA, COLUNA_MAXIMA = 120, 0.45
+
+    def _medir_coluna(self, grupo: str) -> int | None:
+        """A largura da coluna na tela: a esquerda pela 1ª divisória; a direita, da última à borda."""
+        widget = self.esquerda if grupo == "esquerda" else self.direita
+        panes = list(self.paned.panes())
+        total = self.paned.winfo_width()
+        if str(widget) not in panes or total <= 1 or len(panes) < 2:
+            return None
+        try:
+            if grupo == "esquerda":
+                return int(self.paned.sashpos(0))
+            return int(total - self.paned.sashpos(len(panes) - 2))
+        except tk.TclError:
+            return None
+
+    def _lembrar_largura(self, grupo: str) -> None:
+        largura = self._medir_coluna(grupo)
+        if largura is not None and largura > 1:
+            self._larguras_das_colunas[grupo] = largura
+        if grupo == "direita" and len(self.direita.panes()) >= 2:
+            # a divisória Propriedades | Xadrez também: o `PanedWindow` redistribui as alturas quando a
+            # coluna volta (medido: 352 → 362 px numa ida e volta pelo código)
+            try:
+                self._sash_interno_da_direita = int(self.direita.sashpos(0))
+            except tk.TclError:
+                self._sash_interno_da_direita = None
+
+    def _repor_largura(self, grupo: str) -> None:
+        """
+        A coluna que volta à tela volta com a largura lembrada — no próximo `<Configure>` dela:
+        logo depois do `insert` o `PanedWindow` ainda não redistribuiu a largura, e a divisória
+        posta ali era deslocada (medido: 430 px viravam 408).
+        """
+        if grupo in self._larguras_das_colunas:
+            self._colunas_pendentes.add(grupo)
+
+    def _largura_pendente(self, grupo: str) -> None:
+        if grupo in self._colunas_pendentes and self._colunas_aplicadas:
+            self._colunas_pendentes.discard(grupo)
+            self._por_largura(grupo)
+            interno = getattr(self, "_sash_interno_da_direita", None)
+            if grupo == "direita" and interno is not None and len(self.direita.panes()) >= 2:
+                self._sash_interno_da_direita = None
+                try:
+                    self.direita.sashpos(0, interno)
+                except tk.TclError:
+                    pass
+
+    def _por_largura(self, grupo: str) -> bool:
+        """A coluna na largura lembrada, se a janela já tem geometria e a largura está na faixa."""
+        largura = self._larguras_das_colunas.get(grupo)
+        widget = self.esquerda if grupo == "esquerda" else self.direita
+        panes = list(self.paned.panes())
+        total = self.paned.winfo_width()
+        if largura is None or total <= 1 or str(widget) not in panes or len(panes) < 2:
+            return False
+        if not self.COLUNA_MINIMA <= largura <= self.COLUNA_MAXIMA * total:
+            self._larguras_das_colunas.pop(grupo, None)          # fora da faixa: vale o padrão
+            return False
+        try:
+            if grupo == "esquerda":
+                self.paned.sashpos(0, largura)
+            else:
+                self.paned.sashpos(len(panes) - 2, total - largura)
+        except tk.TclError:
+            return False
+        return True
+
+    def _aplicar_colunas_no_mapa(self, _evento: Any = None) -> None:
+        """
+        As larguras gravadas só se aplicam com a janela desenhada (a lição do `restoreState`
+        adiado do Sigil: antes do mapa os painéis não têm geometria e a divisória cai em
+        qualquer lugar).
+        """
+        if self._colunas_aplicadas or self.paned.winfo_width() <= 1:
+            return
+        self._colunas_aplicadas = True
+        for grupo in ("esquerda", "direita"):
+            self._por_largura(grupo)
 
     def _painel_pela_variavel(self, nome: str) -> bool:
         return self.mostrar_painel(nome, self.variaveis[nome].get())
@@ -2561,6 +2676,8 @@ class JanelaDoEditor(tk.Toplevel):
     def _ajustar_propriedades(self) -> None:
         if not self.winfo_exists() or not (self.paineis["propriedades"].visivel and self.paineis["xadrez"].visivel):
             return
+        if str(self.direita) not in self.paned.panes():
+            return              # a coluna está fora da tela (vista Código, ED-20): a altura dela fica como estava
         altura = self.direita.winfo_height()
         if altura <= 1:
             return
@@ -2627,7 +2744,7 @@ class JanelaDoEditor(tk.Toplevel):
 
     def painel_vizinho(self, passo: int) -> str:
         """F6 / Shift+F6: o próximo painel visível na ordem lógica da §7.1."""
-        visiveis = [n for n in ORDEM_DOS_PAINEIS if self.paineis[n].visivel]
+        visiveis = [n for n in ORDEM_DOS_PAINEIS if self._painel_a_vista(self.paineis[n])]
         if not visiveis:
             return ""
         atual = self._painel_com_foco()
@@ -2841,6 +2958,7 @@ class JanelaDoEditor(tk.Toplevel):
         for barra in (self.barra_de_arquivo, self.barra_de_formatacao, self.barra_de_codigo):
             barra.atualizar(self.comandos, modo, self.modos_do_comando)
         self._empilhar_barras()
+        self._ajustar_laterais()                    # a coluna da direita é da vista Texto (ED-20)
         self._atualizar_titulo()
         self.abas.rotular()
         if self.projeto is not None:
@@ -2891,7 +3009,18 @@ class JanelaDoEditor(tk.Toplevel):
         return {"versao": VERSAO_DO_LAYOUT, "geometria": self.geometry() if self.winfo_exists() else "",
                 "paineis": {n: p.visivel for n, p in self.paineis.items() if n != "editor"},
                 "barras": {"formatacao": self.variaveis["barra_de_formatacao"].get(),
-                           "xadrez": self.variaveis["barra_de_xadrez"].get()}}
+                           "xadrez": self.variaveis["barra_de_xadrez"].get()},
+                "colunas": self._colunas_para_gravar()}
+
+    def _colunas_para_gravar(self) -> dict[str, int]:
+        """A largura de cada coluna lateral: a da tela, ou a lembrada quando ela está fora (ED-20)."""
+        colunas = dict(self._larguras_das_colunas)
+        if self._colunas_aplicadas or not colunas:
+            for grupo in ("esquerda", "direita"):
+                largura = self._medir_coluna(grupo)
+                if largura is not None and largura > 1:
+                    colunas[grupo] = largura
+        return colunas
 
     def _gravar_layout(self) -> None:
         if not self.winfo_exists():
@@ -2918,6 +3047,12 @@ class JanelaDoEditor(tk.Toplevel):
             for nome, visivel in barras.items():
                 if nome in ("formatacao", "xadrez") and not visivel:
                     self.mostrar_barra(nome, False)
+        colunas = layout.get("colunas", {})
+        if isinstance(colunas, dict):
+            for grupo in ("esquerda", "direita"):
+                valor = colunas.get(grupo)
+                if isinstance(valor, int) and not isinstance(valor, bool):
+                    self._larguras_das_colunas[grupo] = valor
         if int(layout.get("versao", 0) or 0) < VERSAO_DO_LAYOUT:
             # ED-16: o painel de baixo nasce recolhido — também para quem já tinha um layout
             # gravado, uma vez; depois vale o que o usuário escolher (Ctrl+F e os relatórios o abrem).

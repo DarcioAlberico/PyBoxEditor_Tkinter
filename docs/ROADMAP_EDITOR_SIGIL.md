@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: **nenhuma fase começada**
+Estado: ED-19 e ED-20 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -128,6 +128,48 @@ ED-19 ──► ED-20 ──► ED-21
   Dividido (hoje 20%); prévia ≥ 30% no Dividido; texto igual a hoje no modo texto.
 - AC-ED20-5 Os testes de foco (`F6`) e de layout das ED-13/16/16b continuam verdes; o que
   mudar de propósito é listado no registro.
+
+**Feito (2026-12-03):**
+- `ui/editor/janela.py`: `_painel_a_vista` (o painel da direita só está na tela na vista
+  Texto, ou sem aba) decide `_ajustar_laterais` e o `F6`; `atualizar` chama `_ajustar_laterais`,
+  então a coluna sai e volta com a troca de vista e de aba. A escolha do usuário
+  (`paineis[...].visivel`, o menu Exibir, o layout gravado) não muda.
+- Larguras: `_lembrar_largura`/`_repor_largura` guardam a coluna que sai e a repõem no próximo
+  `<Configure>` dela; a outra coluna fica com a largura que tinha (o `ttk` dava a sobra também
+  ao navegador: 285 → 361 px); a divisória Propriedades | Xadrez também volta ao lugar.
+- Layout: chave `colunas` (`esquerda`, `direita`, em px) no layout gravado, aplicada no primeiro
+  `<Map>`/`<Configure>` com largura (S-04); fora de 120 px … 45% da janela, descartada.
+- `tests/test_editor_vistas_ed20.py` (6 testes).
+- **Medido** (Kasparov, `pagina-0021.xhtml`, DPI-aware; colunas pelas divisórias):
+
+  | 1280×648 | Texto | Código | Dividido |
+  |---|---|---|---|
+  | navegador | 285 | 285 | 285 |
+  | coluna da direita | 378 | — (era 373) | — (era 373) |
+  | editor (área de texto) | 569 (44%) | **939 (73%)**, era 561 (44%) | **446 (35%)**, era 257 (20%) |
+  | prévia | — | — | **487 (38%)**, era 298 (23%) |
+
+  A 1024×640: código 726 px (71%), Dividido 339 + prévia 381 (33% + 37%).
+
+**Divergências:**
+- **A prévia não foi para a coluna da direita como widget**: ela continua na divisória da aba
+  (ED-14), que agora vai até a borda da janela — na tela é o mesmo arranjo do Sigil (código à
+  esquerda, prévia à direita). Mover o widget pediria uma prévia por janela em vez de uma por
+  aba e refaria a ED-14 e a ED-18 (três painéis em terços) sem ganho visível.
+- **Dividido: 35% para o texto do código, não os 40% do AC-ED20-4.** A metade do código na
+  divisória (0,5, `previa_fracao`) tem ~490 px, mas a calha dos números de linha come ~40; a
+  fração arrastada pelo usuário continua lembrada. Não mudei o padrão para bater o número.
+- Sem `VERSAO_DO_LAYOUT` 19: a chave `colunas` é opcional (ausente = padrão), não há o que
+  migrar.
+- "Coluna da direita no código: Sumário" (preferência opcional da S-03) não entrou.
+- O script de medida passou a medir as colunas laterais pelas divisórias: o `winfo_width` do
+  navegador ficava com o tamanho de antes da divisória mudar (361 com ela em 285). Por isso o
+  navegador e a coluna da direita da spec §2 (277 e 369) aparecem aqui como 285 e 373–378.
+- A captura do script agora põe o editor por cima de tudo antes de fotografar a tela: sem
+  isso, uma janela do usuário na frente saía no PNG.
+- **Teste antigo ajustado:** `test_propriedades_vazias_encolhem_e_devolvem_a_altura`
+  (ED-16b) usava o modo código como gatilho de "nada sob o cursor"; agora provoca o vazio no
+  modo texto e confere também que a ida e volta pelo código não muda a altura.
 
 ## ED-21 — A prévia como painel
 
@@ -259,7 +301,7 @@ ED-19 ──► ED-20 ──► ED-21
 | Fase | Status | Data | Commit(s) | Medido (antes → depois) | O que divergiu da spec |
 |---|---|---|---|---|---|
 | ED-19 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | campos da busca 0 → 221 px (1280×648) e 0 → 349 px (1024×640) | ver "Feito" |
-| ED-20 | não começada | | | código 44% / 20% da janela → | |
+| ED-20 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | código 44% → 73% (Código) e 20% → 35% (Dividido) | prévia fica na divisória da aba; Dividido 35%, não 40% |
 | ED-21 | não começada | | | | |
 | ED-22 | não começada | | | | |
 | ED-23 | espera D-1 | | | | |

@@ -76,14 +76,24 @@ def test_propriedades_vazias_encolhem_e_devolvem_a_altura():
         assert painel.vazio is False and painel.titulo.cget("text")
         antes = j.direita.sashpos(0)
         assert antes > j.ALTURA_DAS_PROPRIEDADES_VAZIAS + 8
-        j.executar("alternar_modo")                 # no código não há nada sob o cursor do texto
+        # Nada sob o cursor. Até a ED-20 o gatilho era o modo código; desde ela a coluna da
+        # direita nem fica na tela no código, e o vazio que sobra é o do modo texto.
+        painel.texto_rico = None
+        painel.atualizar()
         j.update()
         assert painel.vazio is True and painel.titulo.cget("text") == "" and not painel.rodape.winfo_ismapped()
         assert j.direita.sashpos(0) == j.ALTURA_DAS_PROPRIEDADES_VAZIAS
-        j.executar("alternar_modo")
+        j.atualizar()                               # o cursor volta ao texto da aba
         j.update()
         assert painel.vazio is False and painel.rodape.winfo_ismapped()
         assert j.direita.sashpos(0) == antes
+        # ida e volta pelo código (a coluna sai e volta) não muda a altura
+        j.executar("alternar_modo")
+        j.update()
+        assert str(j.direita) not in j.paned.panes()
+        j.executar("alternar_modo")
+        j.update()
+        assert painel.vazio is False and j.direita.sashpos(0) == antes
         j.withdraw()
 
 
