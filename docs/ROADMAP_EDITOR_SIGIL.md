@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: ED-19, ED-20 e ED-21 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
+Estado: ED-19 a ED-22 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -243,6 +243,35 @@ ED-19 ──► ED-20 ──► ED-21
 - AC-ED22-4 Conferência: o Kasparov mostra os títulos das páginas, não "pagina-NNNN.xhtml —
   Página N" repetido.
 
+**Feito (2026-12-03):**
+- `core/editor/livro_ops.py`: `rotulos_do_navegador` (título; `título (arquivo)` quando o
+  título se repete; o arquivo sozinho sem título; `[semântica]`) e `juntar_varios` (os
+  escolhidos entram no primeiro deles na ordem da espinha; os de longe são trazidos para
+  junto antes, pelo `mover`, e cada um entra pelo `juntar` de sempre).
+- `ui/editor/navegador.py`: `selectmode="extended"`, `selecionados()`, `elidir` (meio a meio,
+  refeito no `<Configure>` da árvore), `dica_de` e a dica ao parar o mouse (600 ms), arrasto do
+  bloco escolhido. Os grupos que não são Texto já nasciam recolhidos (ED-08).
+- `ui/editor/operacoes.py`: `juntar_selecionados` (Livro → "Juntar os escolhidos no navegador" e
+  o menu do navegador; confirma e cria um ponto de verificação antes, como a limpeza da ED-15),
+  `excluir` com vários (uma pergunta, com a contagem e a lista; recusa excluir todos os
+  capítulos), `vincular_folhas` nos escolhidos; `busca.marcar_arquivo` marca (ou desmarca) todos.
+- `ui/editor/abas.py`: menu de contexto da aba (Fechar, Fechar as outras, Mostrar no navegador).
+  `ui/editor/janela.py`: `fechar_outras`, `aba_vizinha` (com volta), `arquivo_vizinho`;
+  `disponivel` desliga os três de aba com uma aba só.
+- Atalhos (decisão D-3 pela proposta da spec): `Ctrl+Shift+PgDn/PgUp` = aba seguinte/anterior,
+  `Alt+PgDn/PgUp` = arquivo seguinte/anterior do navegador; `Ctrl+PgDn/PgUp` continua o capítulo.
+- `tests/test_editor_navegador_ed22.py` (11 testes). Conferência: o Kasparov mostra "Página 1",
+  "Página 2"…, e o nome `pagina-NNNN.xhtml` vai para a dica.
+
+**Divergências:**
+- **"Fechar as outras" sem atalho.** O do Sigil é `Ctrl+Alt+W`, mas no Windows o Tk lê o AltGr
+  como Ctrl+Alt, e AltGr+W é o "?" do teclado ABNT2 — o atalho roubaria o "?" das anotações de
+  lance. Fica no menu Arquivo e no menu da aba.
+- A decisão D-3 não foi respondida pelo usuário: segui a proposta da spec, que não muda nenhuma
+  tecla que já existia. Trocar depois é uma linha em `atalhos.py`.
+- Arrastar com vários escolhidos move o bloco, mas o clique que começa o arrasto deixa só um
+  escolhido na árvore (é a ligação de classe do `Treeview`); a ordem nova vale para todos.
+
 ## ED-23 — Barras de ícones  *(espera a D-1)*
 
 **Requisitos:** S-10.
@@ -330,7 +359,7 @@ ED-19 ──► ED-20 ──► ED-21
 | ED-19 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | campos da busca 0 → 221 px (1280×648) e 0 → 349 px (1024×640) | ver "Feito" |
 | ED-20 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | código 44% → 73% (Código) e 20% → 35% (Dividido) | prévia fica na divisória da aba; Dividido 35%, não 40% |
 | ED-21 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com prévia: 455 + 486 px | sem sincronia de cursor no modo texto |
-| ED-22 | não começada | | | | |
+| ED-22 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | navegador pelo título; 11 testes | "Fechar as outras" sem atalho (AltGr+W); D-3 pela proposta |
 | ED-23 | espera D-1 | | | | |
 | ED-24 | não começada | | | | |
 | ED-25 | espera D-2 | | | | |

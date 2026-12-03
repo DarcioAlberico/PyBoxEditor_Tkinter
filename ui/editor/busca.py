@@ -853,6 +853,17 @@ class Buscador:
     def marcar_arquivo(self, arquivo: str | None = None) -> bool:
         """Alterna a marca do arquivo focado no navegador (ou da aba ativa) para o escopo "arquivos marcados"."""
         j = self.j
+        if arquivo is None and len(j.painel_navegador.selecionados()) > 1:
+            # vários escolhidos no navegador (ED-22): marca todos; se todos já estavam, desmarca
+            escolhidos = j.painel_navegador.selecionados()
+            marcar = not all(h in j.arquivos_marcados for h in escolhidos)
+            for h in escolhidos:
+                (j.arquivos_marcados.add if marcar else j.arquivos_marcados.discard)(h)
+            j.atualizar_navegador()
+            j.navegador.selection_set(escolhidos)
+            self._dizer(f"{len(escolhidos)} arquivo(s) {'marcados' if marcar else 'desmarcados'} para a busca "
+                        f"({len(j.arquivos_marcados)} marcado(s))")
+            return marcar
         if arquivo is None:
             iid = j.navegador.focus()
             if iid and not iid.startswith("grupo:"):

@@ -164,6 +164,11 @@ TABELA: tuple[Atalho, ...] = (
     _a("Shift+F4", "<Shift-F4>", "suspeita_anterior", AMBOS, "suspeita anterior", "janela"),
     _a("Ctrl+PageDown", "<Control-Next>", "capitulo_seguinte", AMBOS, "capítulo seguinte", "janela"),
     _a("Ctrl+PageUp", "<Control-Prior>", "capitulo_anterior", AMBOS, "capítulo anterior", "janela"),
+    # ED-22: abas e arquivos como no Sigil; o Ctrl+PgUp/PgDn de sempre fica com o capítulo (decisão D-3)
+    _a("Ctrl+Shift+PageDown", "<Control-Shift-Next>", "aba_seguinte", AMBOS, "aba seguinte (com volta)", "janela"),
+    _a("Ctrl+Shift+PageUp", "<Control-Shift-Prior>", "aba_anterior", AMBOS, "aba anterior (com volta)", "janela"),
+    _a("Alt+PageDown", "<Alt-Next>", "arquivo_seguinte", AMBOS, "arquivo seguinte do navegador", "janela"),
+    _a("Alt+PageUp", "<Alt-Prior>", "arquivo_anterior", AMBOS, "arquivo anterior do navegador", "janela"),
     _a("Ctrl+Tab", "<Control-Tab>", "foco_seguinte", AMBOS, "sair do editor (nativo do Text)", tipo="nativo"),
     _a("Ctrl+Shift+Tab", "<Control-Shift-Tab>", "foco_anterior", AMBOS, "sair do editor, para trás (nativo)",
        tipo="nativo"),

@@ -303,6 +303,9 @@ class JanelaDoEditor(tk.Toplevel):
 
         # Centro: abas e o caderno de baixo
         self.abas = Abas(self.centro, ao_trocar=self._trocou_de_aba)
+        self.abas.acoes = {"fechar": lambda aba: self.executar("fechar_aba", aba),
+                           "fechar_outras": lambda aba: self.executar("fechar_outras", aba),
+                           "mostrar": self._mostrar_no_navegador}
         self.inferior = ttk.Notebook(self.centro)
         self.busca = PainelDeBusca(self.inferior, ao_executar=self.executar,
                                    historico=self._preferencia("buscas", []) or [],
@@ -425,8 +428,13 @@ class JanelaDoEditor(tk.Toplevel):
             else:
                 self.modos_do_comando.pop(nome, None)
 
+    #: Os comandos que só fazem sentido com mais de uma aba aberta (ED-22).
+    PEDEM_DUAS_ABAS = frozenset({"fechar_outras", "aba_seguinte", "aba_anterior"})
+
     def disponivel(self, nome: str, modo: str | None = None) -> bool:
         if nome not in self.comandos:
+            return False
+        if nome in self.PEDEM_DUAS_ABAS and len(getattr(self, "abas", ())) < 2:
             return False
         modos = self.modos_do_comando.get(nome)
         return modos is None or (modo or self.modo_atual()) in modos
@@ -461,6 +469,10 @@ class JanelaDoEditor(tk.Toplevel):
             "salvar_como": j.salvar_como, "reverter": j.reverter, "checkpoint_criar": j.checkpoint_criar,
             "checkpoint_comparar": j.checkpoint_comparar, "checkpoint_restaurar": j.checkpoint_restaurar,
             "fechar_aba": j.fechar_aba, "fechar_livro": j.fechar_livro, "exportar": j.exportar, "sair": j.fechar,
+            # ED-22: as abas e o navegador como no Sigil
+            "fechar_outras": j.fechar_outras, "aba_seguinte": lambda: j.aba_vizinha(1),
+            "aba_anterior": lambda: j.aba_vizinha(-1), "arquivo_seguinte": lambda: j.arquivo_vizinho(1),
+            "arquivo_anterior": lambda: j.arquivo_vizinho(-1),
         }
         editar = {
             "desfazer": lambda: j._no_editor("desfazer"), "refazer": lambda: j._no_editor("refazer"),
@@ -1317,6 +1329,57 @@ class JanelaDoEditor(tk.Toplevel):
         self.abas.fechar(aba)
         self.atualizar()
         return True
+
+    def fechar_outras(self, aba: Aba | None = None) -> int:
+        """Fecha todas as abas menos `aba` (a ativa); devolve quantas fechou (ED-22)."""
+        aba = aba or self.aba_ativa()
+        if aba is None:
+            raise ValueError("Nenhuma aba aberta.")
+        outras = [a for a in self.abas.abas if a is not aba]
+        if not outras:
+            raise ValueError("só há uma aba aberta")
+        for outra in outras:
+            self.fechar_aba(outra)
+        self.abas.selecionar(aba)
+        self._trocou_de_aba(aba)
+        self.status(f"{len(outras)} aba(s) fechada(s).")
+        return len(outras)
+
+    def aba_vizinha(self, passo: int) -> Aba:
+        """A aba seguinte (ou anterior), com volta do fim ao começo, como no Sigil (ED-22)."""
+        abas = self.abas.abas
+        if len(abas) < 2:
+            raise ValueError("só há uma aba aberta")
+        atual = self.aba_ativa()
+        indice = abas.index(atual) if atual in abas else 0
+        alvo = abas[(indice + passo) % len(abas)]
+        self.abas.selecionar(alvo)
+        self._trocou_de_aba(alvo)
+        return alvo
+
+    def arquivo_vizinho(self, passo: int) -> Aba | None:
+        """`Alt+PgDn`/`Alt+PgUp`: o arquivo seguinte (ou anterior) do navegador, aberto (ED-22)."""
+        self._exigir_projeto()
+        arvore = self.navegador
+        ordem = [iid for grupo in arvore.get_children() for iid in arvore.get_children(grupo)]
+        if not ordem:
+            raise ValueError("o navegador está vazio")
+        atual = self.painel_navegador.selecionado()
+        if atual is None:
+            aba = self.aba_ativa()
+            atual = aba.arquivo if aba is not None else None
+        indice = ordem.index(atual) if atual in ordem else (-1 if passo > 0 else len(ordem))
+        alvo = indice + passo
+        if not 0 <= alvo < len(ordem):
+            self.status("Já é o " + ("último" if passo > 0 else "primeiro") + " arquivo.")
+            return None
+        self.painel_navegador.selecionar(ordem[alvo])
+        return self.operacoes.abrir_do_navegador(ordem[alvo])
+
+    def _mostrar_no_navegador(self, aba: Aba) -> None:
+        if not self.paineis["navegador"].visivel:
+            self.mostrar_painel("navegador", True)
+        self.painel_navegador.selecionar(aba.arquivo)
 
     def capitulo_vizinho(self, passo: int) -> Aba | None:
         projeto = self._exigir_projeto()

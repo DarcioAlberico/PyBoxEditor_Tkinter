@@ -639,6 +639,57 @@ def sintetizar_marcas_de_pagina(livro: Livro) -> int:
     return n_marcas
 
 
+def juntar_varios(livro: Livro, hrefs: Sequence[str]) -> str:
+    """
+    Junta os capítulos `hrefs` no primeiro deles **na ordem da espinha** e devolve o href do
+    resultado (ED-22, o "Merge" do Sigil sobre a seleção do navegador). Os que não estão logo
+    depois dele são trazidos para lá antes, na ordem da espinha; cada um entra pelo `juntar`.
+    """
+    ordem = [c.arquivo for c in livro.capitulos]
+    escolhidos = sorted(dict.fromkeys(hrefs), key=lambda h: ordem.index(h) if h in ordem else -1)
+    faltam = [h for h in escolhidos if h not in ordem]
+    if faltam:
+        raise ValueError(f"não é capítulo: {', '.join(faltam)}")
+    if len(escolhidos) < 2:
+        raise ValueError("escolha pelo menos dois capítulos para juntar")
+    alvo = escolhidos[0]
+    for href in escolhidos[1:]:
+        mover(livro, href, _indice(livro, alvo) + 1)
+        alvo = juntar(livro, href)
+    return alvo
+
+
+def rotulos_do_navegador(livro: Livro) -> dict[str, str]:
+    """
+    O rótulo de cada capítulo no navegador (ED-22, S-07): o título; o nome do arquivo entre
+    parênteses quando o título se repete, e sozinho quando não há título; a semântica entre
+    colchetes. O nome inteiro do arquivo fica na dica.
+    """
+    titulos: dict[str, str] = {}
+    for cap in livro.capitulos:
+        nome = posixpath.basename(cap.arquivo)
+        titulo = cap.titulo_efetivo.strip()
+        titulos[cap.arquivo] = "" if titulo == nome else titulo
+    contagem: dict[str, int] = {}
+    for titulo in titulos.values():
+        if titulo:
+            contagem[titulo] = contagem.get(titulo, 0) + 1
+    rotulos: dict[str, str] = {}
+    for cap in livro.capitulos:
+        nome = posixpath.basename(cap.arquivo)
+        titulo = titulos[cap.arquivo]
+        if not titulo:
+            rotulo = nome
+        elif contagem[titulo] > 1:
+            rotulo = f"{titulo} ({nome})"
+        else:
+            rotulo = titulo
+        if cap.semantica:
+            rotulo += f" [{cap.semantica}]"
+        rotulos[cap.arquivo] = rotulo
+    return rotulos
+
+
 def juntar_por_titulo(livro: Livro, nivel: int = 1) -> list[str]:
     """
     Das páginas do impresso aos capítulos: a fronteira de cada arquivo vira marca de

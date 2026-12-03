@@ -49,8 +49,54 @@ class Abas(ttk.Notebook):
         super().__init__(master, **kw)
         self.ao_trocar = ao_trocar
         self._abas: list[Aba] = []
+        #: As ações do menu de contexto da aba (ED-22), postas pela janela: "fechar",
+        #: "fechar_outras", "mostrar" — cada uma recebe a `Aba`.
+        self.acoes: dict[str, Callable[[Aba], Any]] = {}
+        self._menu: tk.Menu | None = None
         self.bind("<<NotebookTabChanged>>", self._trocou)
+        self.bind("<Button-3>", self._botao_direito, add="+")
         self.enable_traversal()
+
+    # -- o menu da aba (ED-22, como o do Sigil) -------------------------------------
+
+    ITENS_DO_MENU = (("Fechar", "fechar"), ("Fechar as outras", "fechar_outras"),
+                     ("Mostrar no navegador", "mostrar"))
+
+    def menu_da_aba(self, aba: Aba) -> tk.Menu:
+        if self._menu is not None:
+            try:
+                self._menu.destroy()
+            except tk.TclError:
+                pass
+        menu = tk.Menu(self, tearoff=0)
+        for rotulo, chave in self.ITENS_DO_MENU:
+            acao = self.acoes.get(chave)
+            estado = "normal" if acao is not None and (chave != "fechar_outras" or len(self._abas) > 1) else "disabled"
+            menu.add_command(label=rotulo, state=estado,
+                             command=(lambda a=acao: a(aba)) if acao is not None else None)
+        self._menu = menu
+        return menu
+
+    def _botao_direito(self, evento: Any) -> str | None:
+        try:
+            indice = self.index(f"@{evento.x},{evento.y}")
+        except tk.TclError:
+            return None                        # fora das orelhas: o menu do editor cuida
+        if not isinstance(indice, int) or not 0 <= indice < len(self._abas):
+            return None
+        frame = self.tabs()[indice]
+        aba = next((a for a in self._abas if str(a.frame) == str(frame)), None)
+        if aba is None:
+            return None
+        menu = self.menu_da_aba(aba)
+        try:
+            menu.tk_popup(evento.x_root, evento.y_root)
+        finally:
+            try:
+                menu.grab_release()
+            except tk.TclError:
+                pass
+        return "break"
 
     # -- consultas -------------------------------------------------------------
 

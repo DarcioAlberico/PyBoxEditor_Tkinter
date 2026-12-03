@@ -70,6 +70,7 @@ class OperacoesDoLivro:
             "adicionar_arquivo": j.adicionar_arquivo, "adicionar_copia": j.adicionar_copia,
             "novo_capitulo": j.novo_capitulo, "nova_folha": j.nova_folha, "renomear": j.renomear,
             "renomear_varios": j.renomear_varios, "excluir": j.excluir,
+            "juntar_selecionados": j.juntar_selecionados,
             "mover_para_cima": lambda: j.mover(-1), "mover_para_baixo": lambda: j.mover(1),
             "ordenar_por_nome": j.ordenar_por_nome, "abrir_com": j.abrir_com, "metadados": j.metadados,
             "folhas_de_estilo": j.folhas_de_estilo, "validar_epub": j.validar_epub,
@@ -97,6 +98,45 @@ class OperacoesDoLivro:
         if so_capitulo and projeto.livro.capitulo(href) is None:
             raise ValueError(f"{href} não é um capítulo")
         return href
+
+    def selecionados(self) -> list[str]:
+        """Os hrefs escolhidos no navegador (seleção múltipla, ED-22); vazio sem navegador."""
+        painel = getattr(self.j, "painel_navegador", None)
+        return painel.selecionados() if painel is not None else []
+
+    def juntar_selecionados(self, hrefs: Sequence[str] | None = None) -> str:
+        """
+        Livro → Juntar os escolhidos no navegador (o "Merge" do Sigil, ED-22): os capítulos
+        escolhidos entram no primeiro deles na ordem da espinha. Confirma, porque não se desfaz.
+        """
+        j = self.j
+        projeto = j._exigir_projeto()
+        livro = projeto.livro
+        hrefs = list(hrefs) if hrefs is not None else [h for h in self.selecionados() if livro.capitulo(h)]
+        if len(hrefs) < 2:
+            raise ValueError("escolha dois ou mais capítulos no navegador (Ctrl+clique) para juntar")
+        if not j.caixas.pergunta(f"Juntar {len(hrefs)} capítulos no primeiro deles?\n"
+                                 "(Isto não se desfaz com Ctrl+Z; um ponto de verificação guarda o antes.)",
+                                 cancelar=False):
+            return ""
+        j._sincronizar_tudo()
+        self._ponto_antes("antes de juntar capítulos")
+        for href in hrefs[1:]:
+            aba = j.abas.por_arquivo(href)
+            if aba is not None:
+                j.abas.fechar(aba)
+        alvo = livro_ops.juntar_varios(livro, hrefs)
+        self._depois(alvo)
+        j.log.info("Juntados %d capítulos em %s.", len(hrefs), alvo)
+        j.status(f"{len(hrefs)} capítulos juntados em {alvo}.")
+        return alvo
+
+    def _ponto_antes(self, motivo: str) -> None:
+        """Um ponto de verificação antes de uma operação de livro que não se desfaz (como a limpeza da ED-15)."""
+        try:
+            self.j.checkpoint_criar(motivo)
+        except Exception as erro:      # noqa: BLE001 — sem ponto (livro nunca salvo), segue avisando (como a ED-15)
+            self.j.log.warning("ponto de verificação não criado (%s): %s", motivo, erro)
 
     def _depois(self, *arquivos: str, sumario: bool = True) -> None:
         """O que toda operação faz no fim: sujo, navegador, sumário, as abas do que mudou, a barra."""
@@ -295,10 +335,14 @@ class OperacoesDoLivro:
         if capitulos == "todos":
             capitulos = None
         elif capitulos is None:
-            try:
-                capitulos = [self.alvo(so_capitulo=True)]
-            except ValueError:
-                capitulos = None
+            escolhidos = [h for h in self.selecionados() if livro.capitulo(h) is not None]
+            if len(escolhidos) > 1:
+                capitulos = escolhidos                 # a seleção múltipla do navegador (ED-22)
+            else:
+                try:
+                    capitulos = [self.alvo(so_capitulo=True)]
+                except ValueError:
+                    capitulos = None
         if folhas is None:
             cap = livro.capitulo(capitulos[0]) if capitulos else None
             marcadas = [k for k, c in enumerate(css) if cap is not None and c in cap.folhas]
@@ -478,6 +522,8 @@ class OperacoesDoLivro:
         """Livro → Excluir: tira o arquivo e lista em Resultados quem apontava para ele."""
         j = self.j
         projeto = j._exigir_projeto()
+        if href is None and len(self.selecionados()) > 1:
+            return self._excluir_varios(self.selecionados(), confirmar)
         href = href or self.alvo()
         livro = projeto.livro
         if href in (livro.nav, livro.ncx, livro.opf):
@@ -510,6 +556,26 @@ class OperacoesDoLivro:
         if not j.abas.abas and livro.capitulos:
             j.abrir_capitulo(livro.capitulos[0].arquivo)
         j.status(f"Excluído: {href}")
+        return apontavam
+
+    def _excluir_varios(self, hrefs: Sequence[str], confirmar: bool = True) -> list[str]:
+        """Excluir com vários escolhidos no navegador (ED-22): uma pergunta, com a contagem."""
+        j = self.j
+        livro = j._exigir_projeto().livro
+        regenerados = [h for h in hrefs if h in (livro.nav, livro.ncx, livro.opf)]
+        if regenerados:
+            raise ValueError(f"{', '.join(regenerados)}: regenerado(s) ao salvar, não se exclui")
+        capitulos = [h for h in hrefs if livro.capitulo(h) is not None]
+        if capitulos and len(capitulos) >= len(livro.capitulos):
+            raise ValueError("o livro precisa de pelo menos um capítulo")
+        lista = "\n".join(f"  {h}" for h in hrefs[:12]) + ("\n  …" if len(hrefs) > 12 else "")
+        if confirmar and not j.caixas.pergunta(f"Excluir {len(hrefs)} arquivos do livro?\n{lista}\n"
+                                                 "(Nada é gravado até você salvar.)", cancelar=False):
+            return []
+        apontavam: list[str] = []
+        for href in hrefs:
+            apontavam += self.excluir(href, confirmar=False)
+        j.status(f"{len(hrefs)} arquivos excluídos.")
         return apontavam
 
     def mover(self, passo: int, href: str | None = None) -> int:
