@@ -859,8 +859,9 @@ class JanelaDoEditor(tk.Toplevel):
         self.atualizar_sumario()
         self._atualizar_painel_de_estilos()
         if projeto.livro.capitulos:
-            primeiro = projeto.livro.capitulos[0]
-            self.abrir_capitulo(primeiro.arquivo)
+            # o primeiro capítulo de texto, não a capa (ED-26, S-16)
+            self.abrir_capitulo(livro_ops.primeiro_capitulo_de_texto(projeto.livro)
+                                or projeto.livro.capitulos[0].arquivo)
         if projeto.relatorio is not None and projeto.relatorio.avisos:
             for aviso in projeto.relatorio.avisos[:50]:
                 self.log.warning("%s", aviso)
@@ -1067,7 +1068,8 @@ class JanelaDoEditor(tk.Toplevel):
             if aba is not None:
                 self.abas.selecionar(aba)
         if not self.abas.abas and livro.capitulos:
-            self.abrir_capitulo(livro.capitulos[0].arquivo)
+            # sem sessão, o primeiro capítulo de texto, não a capa (ED-26, S-16)
+            self.abrir_capitulo(livro_ops.primeiro_capitulo_de_texto(livro) or livro.capitulos[0].arquivo)
 
     def checkpoint_criar(self, rotulo: str | None = None) -> Any:
         projeto = self._exigir_projeto()
@@ -1220,8 +1222,13 @@ class JanelaDoEditor(tk.Toplevel):
             else:
                 self._trocou_de_aba(existente)      # sem esperar o <<NotebookTabChanged>> do laco de eventos
             return existente
+        vista_inicial = None
         if modo is None:
             modo = "codigo" if cap.texto_cru is not None else "texto"
+            # a vista em que os capítulos abrem é preferência do usuário (ED-26, S-18)
+            vista_inicial = str(self._preferencia("vista_inicial", "texto") or "texto")
+            if vista_inicial in ("codigo", "dividido"):
+                modo = "codigo"
         if modo == "texto" and cap.texto_cru is not None:
             erro = xhtml.bem_formado(cap.texto_cru)
             if erro is not None:
@@ -1238,6 +1245,8 @@ class JanelaDoEditor(tk.Toplevel):
         aba = self.abas.abrir(arquivo, "capitulo", modo, criar)
         if aba.modo == "texto" and hasattr(self, "operacoes"):
             self.operacoes.avisar_ilhas(cap)       # ED-15: a saída de um capítulo cheio de ilhas
+        if vista_inicial == "dividido" and aba.modo == "codigo" and hasattr(self, "operacoes"):
+            self.operacoes.previa(ligar=True)
         self.atualizar()
         return aba
 

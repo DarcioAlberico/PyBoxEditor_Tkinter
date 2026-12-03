@@ -659,6 +659,36 @@ def juntar_varios(livro: Livro, hrefs: Sequence[str]) -> str:
     return alvo
 
 
+#: As semânticas que não são "o texto" para abrir o livro (ED-26).
+NAO_SAO_TEXTO = frozenset({"cover", "titlepage", "toc", "copyright-page"})
+#: Quanto texto um capítulo precisa ter para ser "o primeiro de texto" quando não há semântica.
+TEXTO_MINIMO = 200
+_RE_MARCACAO = re.compile(r"<[^>]*>")
+
+
+def primeiro_capitulo_de_texto(livro: Livro) -> str | None:
+    """
+    O capítulo em que o livro abre sem sessão gravada (ED-26, S-16): o marcado `bodymatter`;
+    senão o primeiro da espinha que não é capa, folha de rosto, sumário nem direitos e tem
+    pelo menos `TEXTO_MINIMO` caracteres; senão o primeiro. `None` sem capítulo.
+    """
+    if not livro.capitulos:
+        return None
+    for cap in livro.capitulos:
+        if cap.semantica == "bodymatter":
+            return cap.arquivo
+    for cap in livro.capitulos:
+        if not cap.linear or cap.semantica in NAO_SAO_TEXTO or cap.arquivo == livro.nav:
+            continue
+        if cap.texto_cru is not None:
+            tamanho = len(_RE_MARCACAO.sub("", cap.texto_cru).strip())
+        else:
+            tamanho = sum(len(modelo.texto_de(b)) for b in cap.blocos)
+        if tamanho >= TEXTO_MINIMO:
+            return cap.arquivo
+    return livro.capitulos[0].arquivo
+
+
 def rotulos_do_navegador(livro: Livro) -> dict[str, str]:
     """
     O rótulo de cada capítulo no navegador (ED-22, S-07): o título; o nome do arquivo entre

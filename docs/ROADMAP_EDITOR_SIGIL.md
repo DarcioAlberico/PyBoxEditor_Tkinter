@@ -2,7 +2,7 @@
 
 Versão: 0.1 (rascunho para o usuário aprovar)
 Data: 2026-12-03
-Estado: ED-19 a ED-22 e ED-24 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
+Estado: ED-19 a ED-22, ED-24 e ED-26 commitadas; ED-23, ED-25 e ED-26 esperam as decisões D-1, D-2 e D-4
 Base: `master` em `69d599f`
 Spec: [SPEC_EDITOR_SIGIL.md](SPEC_EDITOR_SIGIL.md) (requisitos `S-nn`; decisões D-1 a D-4 na §8)
 
@@ -380,6 +380,29 @@ ED-19 ──► ED-20 ──► ED-21
 - AC-ED26-3 `test_vista_inicial_da_preferencia`.
 - AC-ED26-4 Conferência: o Kasparov abre num capítulo com texto, não no "—" da capa.
 
+**Feito (2026-12-03, decisão D-4 do usuário: Texto por padrão):**
+- `core/editor/livro_ops.py`: `primeiro_capitulo_de_texto` (`bodymatter`; senão o primeiro linear
+  que não é capa, rosto, sumário nem direitos e tem ≥ 200 caracteres; senão o primeiro). A janela
+  o usa ao abrir o projeto e quando a sessão não deixa aba.
+- `ui/editor/propriedades.py`: o parágrafo sem formatação direta mostra o Estilo, "Sem formatação
+  direta." e o botão "Mais propriedades…" (`expandir`); com qualquer campo com valor, o
+  formulário inteiro; `definir` num campo escondido expande. O botão de ação do objeto ou da
+  suspeita ("Marcar como revisto") continua sendo o `botao_acao`.
+- Preferências → "Abrir capítulos em:" texto / codigo / dividido (`vista_inicial`), aplicada em
+  `abrir_capitulo` quando o modo não é dado.
+- `tests/test_editor_primeira_impressao_ed26.py` (7 testes).
+- **Conferido:** o Kasparov abre na `pagina-0005.xhtml` (88 palavras), não no "—" da
+  `pagina-0001.xhtml`.
+
+**Divergências:**
+- A página em que o Kasparov abre é a de direitos autorais: o livro não marca semântica, e a de
+  direitos é a primeira com 200 caracteres. Sem a semântica, não há como saber.
+- **Achado na conferência:** a janela abria o projeto por um segundo caminho (`capitulos[0]`
+  direto, em `_abrir_projeto`); o primeiro teste não pegou porque no livro de teste o primeiro
+  capítulo já é de texto. O teste agora abre um EPUB que começa pela capa.
+- **Teste antigo ajustado:** `test_ac8_o_painel_so_grava_em_aplicar_e_o_foco_e_visivel` (ED-04) lê
+  o formulário inteiro do parágrafo; agora chama `expandir()` antes.
+
 ---
 
 ## Registro de execução
@@ -393,4 +416,4 @@ ED-19 ──► ED-20 ──► ED-21
 | ED-23 | espera D-1 | | | | |
 | ED-24 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | caractere e zoom na barra; validação ordenável e em CSV; 14 testes | caixa Sim/Não do sistema no mal-formado |
 | ED-25 | espera D-2 | | | | |
-| ED-26 | espera D-4 | | | | |
+| ED-26 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Kasparov abre na p. 5, não no "—" da p. 1; 7 testes | abre na página de direitos (sem semântica no livro) |

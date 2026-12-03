@@ -27,6 +27,8 @@ from ui.editor.texto_rico import TextoRico
 
 SIM_NAO = ("sim", "não")
 TEMAS_DO_CODIGO = ("claro", "escuro")
+#: Em que vista os capítulos abrem (ED-26, S-18; decisão D-4: Texto por padrão).
+VISTAS_INICIAIS = ("texto", "codigo", "dividido")
 MODOS_DE_DIAGRAMA = ("png", "fonte")
 NOTAS = ("rodape", "fim")
 INDICADORES = ("marca", "legenda", "nenhum")
@@ -111,10 +113,11 @@ class Preferencias:
             ("intervalo_rascunho", "Intervalo do rascunho (s):",
              f"{float(j._preferencia('intervalo_rascunho', 60)):g}"),
             ("previa_ms", "Atraso da prévia (ms):", str(j.operacoes.atraso_da_previa())),
+            ("vista_inicial", "Abrir capítulos em:", str(j._preferencia("vista_inicial", "texto") or "texto")),
         ]
         opcoes = {"tema_codigo": TEMAS_DO_CODIGO, "modo_diagrama": MODOS_DE_DIAGRAMA, "notas": NOTAS,
                   "indicador_de_lado": INDICADORES, "figurinas_ao_digitar": SIM_NAO, "ncx": SIM_NAO,
-                  "fonte_diagrama": fontes}
+                  "fonte_diagrama": fontes, "vista_inicial": VISTAS_INICIAIS}
         return campos, opcoes
 
     def preferencias(self, valores: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -172,6 +175,8 @@ class Preferencias:
             "figurinas_ao_digitar": sim("figurinas_ao_digitar", True), "ncx": sim("ncx", True),
             "notas": escolha("notas", "rodape", NOTAS), "intervalo_rascunho": intervalo,
             "previa_ms": previa_ms,
+            "vista_inicial": escolha("vista_inicial", str(j._preferencia("vista_inicial", "texto") or "texto"),
+                                     VISTAS_INICIAIS),
         }
         for chave, valor in gravar.items():
             j._gravar_preferencia(chave, valor)

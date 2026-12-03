@@ -52,6 +52,7 @@ def test_ac8_o_painel_so_grava_em_aplicar_e_o_foco_e_visivel():
         w.ir_para(t.t.cap.blocos[0].id, 3)
         alvo = painel.atualizar()
         assert alvo["tipo"] == "paragrafo" and painel.titulo.cget("text") == "Parágrafo"
+        painel.expandir()            # ED-26: sem formatação direta o painel nasce resumido (só o estilo)
         assert set(painel.variaveis) >= {"estilo", "alinhamento", "recuo_esquerda_em", "id", "classe",
                                          "manter_com_proximo"}
         painel.definir("alinhamento", "centro")

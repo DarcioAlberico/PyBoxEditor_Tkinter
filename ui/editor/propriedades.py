@@ -62,6 +62,10 @@ class PainelDePropriedades(ttk.Frame):
         self.entradas: dict[str, tk.Widget] = {}
         self.caixas_de_texto: dict[str, tk.Text] = {}
         self._chave = None
+        #: O parágrafo sem formatação direta mostra só o estilo (ED-26, S-17); `expandir` mostra tudo.
+        self.resumido = False
+        self._expandido_em: Any = None
+        self.botao_expandir: ttk.Button | None = None
         self.titulo = ttk.Label(self, text="Propriedades", font=("Segoe UI", 9, "bold"))
         self.titulo.grid(row=0, column=0, sticky="w", padx=4, pady=(4, 2))
         self.corpo = ttk.Frame(self)
@@ -110,6 +114,7 @@ class PainelDePropriedades(ttk.Frame):
             anel.destroy()
         self.aneis_de_acao.clear()
         self.botao_acao = None
+        self.botao_expandir = None
         self.aviso.configure(text="")
 
     def _montar(self) -> None:
@@ -117,7 +122,20 @@ class PainelDePropriedades(ttk.Frame):
         tipo, campos = self.alvo["tipo"], dict(self.alvo["campos"])
         self.titulo.configure(text=TITULOS.get(tipo, tipo.capitalize() or "Propriedades"))
         linha = self._origem_e_suspeita(0)          # a proveniência e a suspeita primeiro: é o que se quer ver
-        if tipo == "paragrafo":
+        self.resumido = (tipo == "paragrafo" and not _tem_formatacao_direta(campos)
+                         and self._expandido_em != self._chave)
+        if self.resumido:
+            linha = self._combo("estilo", "Estilo:", campos.get("estilo", "corpo"), ESTILOS, linha)
+            ttk.Label(self.corpo, text="Sem formatação direta.", foreground="#555555").grid(
+                row=linha, column=0, columnspan=2, sticky="w", pady=(2, 0))
+            linha += 1
+            # o botão de expandir não é o "botao_acao" (o do objeto ou da suspeita continua sendo)
+            anel = AnelDeFoco(self.rodape, lambda pai: ttk.Button(pai, text="Mais propriedades…",
+                                                                  command=self.expandir))
+            anel.pack(side="left")
+            self.aneis_de_acao.append(anel)
+            self.botao_expandir = anel.widget
+        elif tipo == "paragrafo":
             linha = self._combo("estilo", "Estilo:", campos.get("estilo", "corpo"), ESTILOS, linha)
             linha = self._combo("alinhamento", "Alinhamento:", campos.get("alinhamento") or "", ALINHAMENTOS, linha)
             for chave, rotulo in (("recuo_primeira_em", "Recuo 1ª linha (em):"),
@@ -322,9 +340,16 @@ class PainelDePropriedades(ttk.Frame):
             self.caixas_de_texto[chave].delete("1.0", "end")
             self.caixas_de_texto[chave].insert("1.0", str(valor))
             return
+        if chave not in self.variaveis and self.resumido:
+            self.expandir()                       # quem digita num campo escondido o vê aparecer
         if chave not in self.variaveis:
             raise KeyError(chave)
         self.variaveis[chave].set(valor)
+
+    def expandir(self) -> None:
+        """O formulário inteiro do parágrafo resumido (ED-26), até o cursor ir a outro bloco."""
+        self._expandido_em = self._chave
+        self._montar()
 
     def aplicar(self) -> bool:
         """"Aplicar": grava no modelo o que está nos campos — é o único momento em que o painel grava."""
@@ -337,6 +362,9 @@ class PainelDePropriedades(ttk.Frame):
         return mudou
 
     def acao(self, nome: str) -> Any:
+        if nome == "expandir":
+            self.expandir()
+            return None
         if self.ao_acao is not None:
             return self.ao_acao(nome, dict(self.alvo))
         return None
@@ -349,6 +377,15 @@ class PainelDePropriedades(ttk.Frame):
             except tk.TclError:
                 continue
         self.botao_aplicar.focus_set()
+
+
+#: Os campos do parágrafo que, com valor, tiram o painel do resumo (ED-26).
+CAMPOS_DIRETOS = ("alinhamento", "recuo_primeira_em", "recuo_esquerda_em", "recuo_direita_em", "antes_em",
+                  "depois_em", "entrelinha", "manter_com_proximo", "manter_linhas", "id", "classe")
+
+
+def _tem_formatacao_direta(campos: dict[str, Any]) -> bool:
+    return any(campos.get(c) not in (None, "", False, 0) for c in CAMPOS_DIRETOS)
 
 
 def _numero(valor: Any) -> str:
