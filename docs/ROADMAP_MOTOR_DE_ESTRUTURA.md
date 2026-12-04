@@ -1,0 +1,712 @@
+# Roadmap — Os motores de leitura revistos, e o motor de estrutura
+
+Versão: 2.0 (11 rodadas de um crítico e 10 rodadas de três críticos especialistas; a 21ª aprovou com ressalvas, e as ressalvas entraram)
+Data: 2026-12-04
+Estado: **planejado — nenhuma fase começou; espera a aprovação do usuário**
+Base: `master` em `1869944`
+Spec: [SPEC_MOTOR_DE_ESTRUTURA.md](SPEC_MOTOR_DE_ESTRUTURA.md) (requisitos `M-nn`, limiares `L-nn`,
+decisões `D-n`; o registro do crítico na §11)
+
+As fases se chamam `ME-nn` (com letra quando uma fase foi partida). Se o usuário já tiver usado um
+desses números, o dele fica e o nosso vai para o próximo livre, conferido na hora do commit. A
+linha **Requisitos** de cada fase é a fonte da matriz requisito × fase, e a tabela "As
+dependências" é a fonte do grafo, que `tests/test_spec_motor_de_estrutura.py` (M-47) confere: cada
+`M-nn` em exatamente uma fase, e toda dependência antes na ordem.
+
+## A ordem
+
+1. **A régua mínima, e os defeitos vivos, primeiro** (Onda 0: ME-00a, ME-00b, ME-00c, ME-00e). A régua que
+   prova identidade e "sem piora" (ME-00a) vem antes de tudo; logo depois, os **consertos** de
+   defeitos que hoje estragam a saída em silêncio (o corretor de prosa, o `"?"` do `predict`, a
+   SkakNew, o rei inventado), que não precisam da régua de ganho.
+2. **Ao lado do núcleo, os gabaritos** (ME-01, que espera o usuário; ME-02a e ME-02b, o corpus por
+   construção). São `scripts/` e `benchmarks/`: correm em paralelo com a Onda 1.
+3. **O núcleo puro** (Onda 1: ME-03, ME-03b, ME-04a, ME-04b, ME-04c): a migração do que o editor já faz,
+   com paridade; a correção dos defeitos de xadrez herdados (o editor que o usuário usa hoje
+   melhora aqui: `Cf3` deixa de virar `f3`, o diagrama deixa de ser "brancas, lance 1"); a árvore,
+   a âncora e a integração — sem mudar o texto lido.
+4. **Os sinais de xadrez e a entrega** (Ondas 2 e 3: ME-05a, ME-05b, ME-06, ME-09, ME-08a, ME-08b): ligação,
+   funções e exercícios, PGN (sobe para logo depois da ME-06: é defeito vivo do editor), o editor e a
+   janela principal.
+5. **Os consertos e as melhorias dos motores existentes** (Onda 4) (ME-15, ME-16, ME-11a, ME-12, ME-11b,
+   ME-13, ME-14, ME-10), pela ordem do valor para o leitor — o diagrama errado estraga o exercício
+   inteiro, o lance errado quebra a linha e o PGN, e o erro de prosa o leitor corrige de cabeça —, em
+   série, cada uma com L-01 e L-03, e cada uma pode terminar "recusada".
+6. **O fecho** (ME-18).
+
+**Ordem topológica:** ME-00a → ME-00b → ME-00c → ME-00e → ME-03 → ME-03b → ME-04a → ME-04b →
+ME-04c → ME-05a → ME-05b → ME-06 → ME-09 → ME-08a → ME-08b → ME-15 → ME-16 → ME-11a → ME-12 →
+ME-11b → ME-13 → ME-14 → ME-10 → ME-06b → ME-18; em paralelo, ME-01 depois da ME-00a, e ME-02a → ME-02b depois da
+ME-00e.
+
+## As dependências
+
+"Duro" = a fase não começa sem a outra num estado `fechada*` (`fechada` ou `fechada: recusada`: a
+ME-14 começa mesmo com a ME-13 recusada, usando o léxico de produção que estiver valendo). "Usa se houver" = a fase fecha sem ela, e a parte que
+dependia dela fica "pendente de" (não é estado da fase; é uma linha do registro).
+
+| Fase | Depende de (duro) | Usa se houver |
+|---|---|---|
+| ME-00a | — | — |
+| ME-00b | ME-00a | — |
+| ME-00c | ME-00a | D-1 (o `.json` dos 2 FEN da M-06) |
+| ME-00e | ME-00c (a contagem da M-53) | — |
+| ME-01 | ME-00a | D-1, D-2 (só as páginas do usuário), D-6 |
+| ME-02a | ME-00e | — |
+| ME-02b | ME-02a | — |
+| ME-03 | ME-00a, ME-01 (o gabarito do agente congelado por SHA, M-75) | — |
+| ME-03b | ME-03, ME-00e (a régua M-27 e a base de estrutura) | D-1 (a página anotada da M-12) |
+| ME-04a | ME-03b | — |
+| ME-04b | ME-04a | — |
+| ME-04c | ME-04b | — |
+| ME-05a | ME-04c | os 346 da F8.4, se na máquina |
+| ME-05b | ME-05a | os 346 da F8.4, se na máquina |
+| ME-06 | ME-05b | — |
+| ME-09 | ME-06 (M-16), ME-04a (M-49) | — |
+| ME-08a | ME-09 | — |
+| ME-08b | ME-08a | — |
+| ME-15 | ME-08b, ME-00e, ME-02b (M-60) | os 346; D-7 |
+| ME-16 | ME-15, ME-02b (M-60) | D-7 |
+| ME-11a | ME-16, ME-03b, ME-02b | D-7 |
+| ME-12 | ME-11a, ME-02b (M-51, o portão M-34) | D-7 |
+| ME-11b | ME-12 (o crivo e a família medidos sobre o peso que fica) | — |
+| ME-13 | ME-11b, ME-00b | — |
+| ME-14 | ME-13 (o léxico da M-32), ME-02a | D-1 (o estrato "trama" da M-62); D-8 (a variante `best`) |
+| ME-10 | ME-14, ME-08b (o diário), ME-05b (M-58), ME-02a (L-09, L-10) | ME-01 conferido (parte real do L-06), D-3 |
+| ME-06b | ME-06, ME-10 | ME-01 conferido pelo usuário (D-1): sem ele, `transferida: PD-nn` |
+| ME-18 | todas | D-4 |
+
+## Paralelismo
+
+Duas fases só correm em paralelo (worktrees próprios) quando não tocam o mesmo arquivo e não
+trocam a base de medida uma da outra: todo merge que muda a leitura troca o "antes" das outras
+(item 5 da revisão geral 2) e invalida o depósito da M-69 (chaveado pelo hash dos arquivos da
+leitura).
+
+| Arquivo | Fases que o tocam |
+|---|---|
+| `core/livro.py` | ME-00b, ME-04c, ME-05a, ME-11a, ME-11b, ME-14, ME-16 |
+| `core/pdf_nativo.py` | ME-00e, ME-04b, ME-05a, ME-06, ME-16 |
+| `core/diagrama.py`, `core/pagina.py` | ME-00e, ME-05a, ME-15, ME-16 |
+| `core/editor/xadrez.py`, `core/editor/pgn_io.py` | ME-03, ME-03b, ME-06, ME-09 |
+| `core/editor/importar_ir.py`, `ui/editor/` | ME-08a |
+| `core/editorial_*`, `ui/exportacao.py` | ME-04c, ME-08b |
+| `core/notacao.py` | ME-03, ME-03b, ME-11a |
+| `scripts/`, `benchmarks/` | ME-00a, ME-00c, ME-01, ME-02a, ME-02b |
+| `custom_model.pth`, `model_meta.json` (o peso da rede de glifos) | ME-12 |
+
+Por isso: **em paralelo** só a ME-01 e a ME-02a/02b ao lado das fases do núcleo; o resto, em série,
+na ordem topológica. Fase que muda a leitura (ME-00b, ME-00e e toda a Onda 4) refaz o "antes" das
+seguintes depois do merge.
+
+## Defeitos vivos e onde se consertam
+
+Defeitos que a análise **provou** na saída de hoje (§3 e §11 da spec):
+
+| Defeito | Onde aparece hoje | Fase |
+|---|---|---|
+| O corretor de prosa troca palavra certa e destrói captura (21 de 21 trocas erradas no Dvoretsky) | leitura de produção | ME-00b (M-61) |
+| `predict` devolve `"?"` (um NAG) sem modelo | leitura | ME-00b (M-56) |
+| A `SkakNew-Figurine` sai `12.♘f3 f` no lugar de `⩲`, calada | camada | ME-00e (M-54) |
+| O árbitro inventa rei (invariante 7) | diagrama do OCR | ME-00e (M-70) |
+| `Cf3` vira `f3`, `R` torre × rei, sem aviso | "Validar" e PGN do editor | ME-03b (M-12) |
+| Todo diagrama vira "brancas, sem roque, lance 1" | editor, PGN | ME-04a (M-49) |
+| A `Linha` joga pelo lado errado depois de uma falha | editor | ME-04a (M-20) |
+| PGN com o comentário no nó errado e o NAG perdido | PGN do editor | ME-09 (M-41) |
+| "Validar" do livro inteiro na thread do Tk | editor | ME-08a (M-67) |
+| Livro em português lido com o léxico inglês | leitura | ME-13 (M-30) |
+
+## Se a D-1 não vier
+
+O usuário pode nunca anotar nada. Sem a D-1, a série ainda entrega: a régua (ME-00a, ME-00c); os
+consertos (ME-00b, ME-00e); o corpus por construção (ME-02a, ME-02b); o núcleo, a árvore e a âncora
+(ME-03 a ME-04c); a ligação medida pela camada (ME-05a, ME-05b, L-05); as funções sem a medida de função
+(ME-06); os exercícios (ME-06); o editor, a fila e o PGN (ME-08a, ME-08b, ME-09); e a Onda 4 pelo
+corpus por construção. Fica sem: a medida de função e de árvore contra gabarito (M-28, L-08); a parte
+real do L-06 (a ME-10 fica em `propor`); o estrato "trama" da M-62; o `.json` dos 2 FEN reais; a
+página descritiva anotada da M-12. A D-6 (PGN público) daria a árvore da linha principal sem a D-1.
+
+## Como uma fase fecha
+
+Vale, inteira, a seção "Como uma fase fecha" do
+[ROADMAP_REVISAO_GERAL_2.md](ROADMAP_REVISAO_GERAL_2.md) (itens 1 a 10: teste que falha primeiro;
+a menor mudança; gate; medida antes da primeira edição e no commit com os PDFs do manifesto; portão
+da rodada contra duas rodadas; o que fazer se piora; worktree com os três pesos copiados; o diff do
+usuário em `core/livro.py` montado à mão no índice; a suíte do AbbyChessCraft contra a fase). O que
+esta série muda ou acrescenta:
+
+1. **Limiar antes da medida.** O registro da fase escreve o limiar (`L-nn` da spec, com o valor da
+   base quando ele depende dela) e a métrica primária **antes** de rodar o "depois": é o **primeiro
+   commit** do worktree da fase, antes de qualquer edição de código, e leva a suíte da base
+   (`Suíte: N passed (base)`); o hash dele entra no commit de fecho (um commit não contém o próprio
+   hash). Que ele é ancestral do `commit` gravado no JSON do "depois" (M-25) se confere [local], fora
+   da M-47, porque a exportação limpa não tem `.git`. Limiar escrito depois do resultado invalida a
+   fase.
+2. **Fase sem mudança de texto prova identidade, com o fecho do tamanho dela.** Se o
+   `git diff --name-only` da fase não toca nenhum "arquivo da leitura" (o mesmo conjunto que a M-69
+   hasheia), a L-02 vale por construção e o registro só lista os arquivos do diff. Senão: ME-03,
+   ME-03b, ME-04a, ME-04b, ME-04c, ME-05a, ME-05b e ME-06 não mudam o texto lido de nenhuma página nem de
+   nenhum bloco do IR: L-02 sobre as predições da rodada (`--gravar-predicoes`) e do A/B nas quatro
+   páginas do corpus. O Dvoretsky inteiro pela camada (o fecho pesado) só nas fases que tocam a
+   leitura da camada ou o adapter — ME-04b, ME-04c, ME-05a, ME-05b, ME-06; nas outras, as quatro páginas e os
+   testes bastam.
+3. **Fase que muda saída sem mudar leitura** escreve, antes, **o que o usuário vê**, e prova que o
+   resto é idêntico (L-02): a ME-03b (o "Validar" do editor acusa o que antes deixava passar), a
+   ME-04a (o FEN e o PGN do diagrama no editor), a ME-08a (a classe dos parágrafos de notação no EPUB
+   do editor), a ME-08b (as entradas novas da fila e do relatório), a ME-09 (o PGN).
+4. **Fase que muda leitura** fecha numa das saídas abaixo, escrita no registro. **Conserto** (ME-00b,
+   ME-00e) entra por teste, controle negativo, L-01 e L-02 fora do que ela toca, sem L-03.
+   **Conserto** também é a ME-15 (M-37), a M-79 da ME-11a e a M-62, a M-77 e a M-85 da ME-14. **Melhoria**
+   (ME-10, ME-11a pela M-52, ME-11b, ME-12, ME-13, ME-14 pela M-31 e a M-32, ME-16) entra por L-01 no real (a linha de melhoria: o
+   total não sobe) e L-03 na métrica primária da
+   §6.5 da spec; sem L-03, é recusada (inclui "sem efeito mensurável" e "a régua não decide", quando
+   a ME-02a não passa L-09 e L-10).
+5. **Teste pulado não fecha requisito.** Verificação [local] é medida: o JSON vai ao registro com o
+   SHA-256 do livro e as versões (M-25).
+6. **O núcleo é puro** (M-29).
+7. **O AbbyChessCraft.** Ele usa (conferido na rodada 8 nos testes de contrato e no código dele):
+   `Paragrafo`, `Figura`, `PaginaExtraida` (monta por posição só os três primeiros campos de
+   `Figura`); `pdf_nativo.extrair`, `_juntar_entre_paginas`, `lados_pelos_lances`, `trocar_lado`,
+   `amostrar` e os mapas de fonte; `core.diagrama` (`ler`, `ler_rotulos`, `ler_titulo`,
+   `confiavel`); `notacao.e_token_de_notacao`, `normalizar_saida`, `FIGURINAS`;
+   `_predictor.predict`/`predict_topk`; `OCRService`; `BoxService.sort_boxes_reading_order`; e o
+   `BoxEntry`, que **ninguém toca** (ele recusa página com `BoxEntry` de outro tamanho). A ME-00a
+   tira a contagem de base da suíte dele. Toda fase que muda algum desses — ME-00b, ME-00c (mapas de
+   fonte), ME-00e, ME-03b,
+   ME-03 (move `FIGURINAS`), ME-04a, ME-04b, ME-04c, ME-05a, ME-05b, ME-06, ME-11a, ME-12 (peso novo), ME-15,
+   ME-16 — roda a suíte dele contra o
+   worktree antes do merge (item 10 da revisão geral 2), com a contagem antes e depois no registro,
+   e o campo novo entra por último e com padrão. **A base dele é o conjunto de testes que já falham**
+   (a de 2026-11-20 tinha 6 falhas, `ROADMAP_REVISAO_GERAL_2.md:576-580`): a ME-00a grava os nodeids
+   que falham, o commit dele e o `core.__file__`, rodando contra a exportação limpa do `HEAD` (cwd
+   em `C:\Python-Chess2\AbbyChessCraft`, `$env:PYTHONPATH` apontando a exportação, o `.venv` dele,
+   `pytest -q -n 4 -p no:cacheprovider`); **"verde" passa a ser "o mesmo conjunto de falhas"**.
+   **A suíte dele não passa por todo caminho** (o `addopts` dele tira o `livro_real`,
+   `pyproject.toml:39`; a caracterização roda com `ocr=None` e a rede falsa): cada fase lista os testes
+   dele que de fato passam pelo nome tocado; a ME-15 e a ME-16 rodam também `ABBY_PORTAO=1 pytest -m
+   livro_real` (o `test_diagramas.py:298-313` é o único que passa por `diagrama.ler`/`confiavel` numa
+   página real); a ME-12 e a ME-14 registram "a suíte dele não passa por este caminho; o programa dele
+   muda quando o peso for promovido", e o usuário é avisado. **Mudança de leitura de propósito** que
+   altera o golden dele segue a **D-7** (propaga com as falhas declaradas, ou só no PyBoxEditor por
+   parâmetro). **Suíte dele vermelha** (falha nova não declarada): a fase não faz merge e não
+   grava nada no outro repositório; o registro escreve a diferença (qual golden, qual nome) e o
+   usuário decide lá. Golden dele nunca se regrava daqui. O motor **não** entra em `livro.extrair`,
+   `pdf_nativo.extrair` nem `passadas_de_livro`.
+8. **Os livros.** Os PDFs ficam fora do git; os caminhos saem do manifesto
+   (`config.paths.manifesto_do_corpus()` para o corpus real; o manifesto versionado do por
+   construção, M-26), e medida de livro inteiro registra o nome do arquivo e o SHA-256 dele.
+9. **A spec acompanha.** Fase que muda um requisito, um limiar ou um nome atualiza a spec no mesmo
+   commit, e `tests/test_spec_motor_de_estrutura.py` continua verde.
+10. **Arquivo fora do git.** Prova que depende de arquivo que não está no git (as páginas de `Box/`,
+    as fontes soltas de `fonts/`, o `model_meta_2026-11-09_recusado.json`) é [local], com o SHA no
+    registro, e esses arquivos **nunca** entram num `git add`.
+11. **A base muda no meio.** Se o usuário commita em `core/livro.py` ou troca o peso durante uma
+    fase, o "antes" se refaz sobre a base nova depois do `rebase`, e o depósito da M-69 se invalida
+    (molde do item 5 da revisão geral 2).
+
+## Desfazer uma fase
+
+Vale a seção "Desfazer uma fase" da revisão geral 2 (`git revert` do commit da fase, suíte, e a
+rodada de volta à base), com três casos desta série:
+
+- **ME-08b e ME-10 gravam no diário do usuário** (eventos com `metadata.estrutura_dispensadas`;
+  eventos do autor `motor`). O código revertido os ignora, e as decisões somem calado da exportação.
+  Antes de reverter: avisar o usuário e copiar o diário; reverter a ME-10 antes da ME-08b.
+- **ME-04b e ME-04c gravam chaves novas no IR** (`style.chess_role`, `metadata.estrutura`,
+  `style.junctions`). Documentos salvos com elas têm de abrir no código revertido: é pronto da ME-04c,
+  com teste (o leitor velho ignora `style` e `metadata` desconhecidos; a perda é aceitável porque a
+  estrutura é derivada, invariante 24). A chave `motor_de_estrutura` no `settings.json` é inofensiva.
+- **ME-03** (a função única): quase tudo depende dela; depois que a ME-03b fechar, conserta-se para a
+  frente, não se reverte.
+
+## Riscos
+
+| Risco | Prob. | Impacto | Mitigação |
+|---|---|---|---|
+| O por construção não passa L-09/L-10, e as melhorias não decidem | média | alto | a fumaça do L-10 abre a ME-02a (15 páginas, M-69); os consertos não dependem disso |
+| Suíte do AbbyChessCraft vermelha | média | alto (13 fases a tocam; a ME-04a está no caminho crítico) | contagem de base na ME-00a; regra de parada (abaixo); nada se grava lá |
+| O usuário commita em `livro.py` ou troca o peso no meio | alta | médio | item 11 do "Como uma fase fecha" |
+| A D-1 nunca vem | alta | médio | "Se a D-1 não vier" |
+| O diff do `dazzling-fermat` em `importar_ir.py` | média | baixo | conferido no começo da ME-08a |
+| O custo da ME-02a e da ME-02b | alta | médio | M-69 (depósito, paralelo, fumaça, amostra) |
+| L-02 só vale numa máquina (o Tesseract da CI é outro) | certa | baixo | as versões gravadas (M-25); identidade só na máquina de medida |
+
+**Regra de parada.** Duas fases seguidas paradas pelo mesmo motivo (o AbbyChessCraft vermelho, a régua
+que não decide, a mesma decisão do usuário) param a série; o motivo vai ao usuário, e as fases
+afetadas viram `transferida: PD-nn`.
+
+---
+
+## Onda 0 — A régua mínima e os consertos
+
+### ME-00a. A régua de identidade e de "sem piora"
+
+**Requisitos:** M-01, M-25, M-47, M-78.
+
+**Entrega:** `scripts/rodada_do_corpus.py` e `scripts/ab_ocr_livro.py` com `--com-lexico` (léxico
+congelado), `--camada {nunca,auto}`, `--gravar-predicoes` (com as versões, M-25) e `--livro` (M-78),
+cada script com `construir_parser()`; `config.paths.pasta_das_rodadas()`; a L-01 em contagem em
+`core/rodada.py` (`pioras_em_contagem`), com `--comparar-com` (`action="append"`) para as duas bases,
+`--linha {conserto,melhoria}` e `--paginas`; `config.paths.repositorio_do_abbychesscraft()`, que lê
+`PYBOXEDITOR_ABBY_DIR` (o caminho do outro app deixa de estar escrito à mão); `tests/test_spec_motor_de_estrutura.py` (M-47), cujo commit escreve a linha `em andamento` da ME-00a no
+registro. O registro escreve: duas
+execuções no `HEAD` com `--gravar-predicoes` (determinismo, L-02), com e sem léxico; se a
+`2026-11-25-1815` reproduz as contagens (informativo); a M-78 no Dvoretsky, duas vezes, para a
+identidade dele; o conjunto de falhas da suíte do AbbyChessCraft; a **recontagem da L-18 (b)**: os
+erros **de notação** que a fila de hoje deixa passar, e quantos deles o motor pode alcançar (o teto).
+**A base de texto da série é o
+`HEAD` desta fase** (47 erros de caractere, medidos na rodada 13).
+
+**Pronto quando:** os testes de M-01, M-25, M-47 e M-78 passam; as duas execuções no `HEAD` saem iguais; o
+registro tem as versões e a contagem do AbbyChessCraft.
+
+### ME-00b. Os consertos da leitura: o corretor de prosa e o `"?"`
+
+**Requisitos:** M-56, M-61.
+
+O corretor (A-6) faz 21 trocas erradas em 132.679 palavras certas do Dvoretsky, inclusive capturas
+destruídas, e roda depois da fusão: viria antes de qualquer variante de prosa de qualquer jeito. No
+corpus real, a parte lexical dele faz zero trocas, e o ganho está nas normalizações (rodada 13).
+
+**Entrega:** o `lex` por palavra-chave **até `_ler_linha`** (a chamada de `livro.py:4039`, a única com
+a busca aproximada ligada, está lá), e o `fuzzy=` passa a exigir `lex`; o controle negativo em
+`scripts/medidas/controle_do_corretor.py`, com a lista dos PDFs da PD-20 (nome e SHA) no registro.
+
+**Pronto quando:** os testes passam; zero trocas da parte lexical no controle negativo (os PDFs da
+PD-20, só as páginas que a camada aceita); L-01 nas duas configurações da rodada; suíte do
+AbbyChessCraft (M-56 toca `_predictor`). **Saídas:** entra (conserto); se a parte lexical não passa,
+**ela** sai (as normalizações ficam: tirar o corretor inteiro custa +2 erros na Nunn p237, medido na
+rodada 13), e o registro dá os números das opções.
+
+### ME-00c. A régua de estrutura, de símbolo e de diagrama
+
+**Requisitos:** M-02, M-05, M-06, M-08, M-27, M-53, M-84.
+
+**Entrega:** na rodada, a fração da cadeia em caracteres (M-02), o NAG-F1 sem dobra (M-05), o FEN
+casado por IoU com `--diagramas {recorte,render}` (M-06; corrige o metadado do `corpus_v2.json`), a
+contagem de glifos sem tradução (M-53); `scripts/medidas/tokens_da_regua.py` (M-27), congelado antes
+de medir a base, e `scripts/medidas/medir_estrutura.py` (M-08) sobre o **leitor e o editor de hoje**
+(`notacao.analisar` sobre o texto, com o adaptador texto → `BoxEntry` do instrumento para a camada;
+a base pelo **replay estrito** do instrumento, com o `segmentos` só para delimitar, spec §5). O
+registro escreve a contagem da M-53 e prova os instrumentos num livro; **a base de estrutura sai no
+fecho da ME-00e**, que muda justamente a camada do Dvoretsky (M-54) e os FEN do OCR (M-70).
+
+**Pronto quando:** os testes de M-02, M-05, M-06, M-08, M-27, M-53 e M-84 passam (`VariantesDeLeitura` com o
+padrão de hoje: a rodada sai idêntica); os instrumentos provados
+num livro, com o SHA-256 dele. O `.json` dos 2 FEN reais fica **pendente de D-1**.
+
+### ME-00e. Os consertos da camada e do árbitro
+
+**Requisitos:** M-54, M-70.
+
+**Pronto quando:** os testes passam (a SkakNew provada pela fixture `fonts/SkakNew.pdf`: nenhum PDF da
+base a usa); o Dvoretsky e o corpus saem idênticos fora dos diagramas tocados pela M-70 (L-02, pela
+M-78); zero violações da conta de promoção no Dvoretsky; L-01; suíte do AbbyChessCraft (mapas de
+fonte, `core.diagrama`). **No fecho, a base de estrutura da série**: os estratos e os baldes,
+cobertura, legalidade, os controles (A) e (B) da spec §5 e ligação em Dvoretsky (camada), Yusupov CE1 e Nunn (OCR), com a
+divisão recomeça / começa acima / continua das figuras do Dvoretsky e o conjunto de lados versionado
+(M-24) recontado; preenche os valores de L-04 e L-05. **Saídas:** entra (conserto).
+
+---
+
+## Os gabaritos (em paralelo com a Onda 1)
+
+### ME-01. O gabarito de estrutura
+
+**Requisitos:** M-07, M-74, M-75.
+
+**Entrega:**
+- O formato (`benchmarks/estrutura/<livro>-p<NNN>.json`): `paragrafos` (função, profundidade,
+  partida, prefixo do texto e hash), `diagramas` (caixa, FEN, lado, orientação, lance de ancoragem
+  ou `null`), `partidas` (PGN com variantes), `exercicios` (número, página da solução),
+  `"conferido": true|false`.
+- `scripts/validar_gabarito_estrutura.py`: FEN legal (`chess.Board.is_valid()`), PGN que reabre,
+  funções do vocabulário, âncora que existe na referência de texto.
+- Rascunho gerado pelo programa para as 4 páginas do corpus, `"conferido": false`. O instrumento
+  **não conta** página não conferida.
+- Quando o usuário conferir (D-1): mais 10 a 15 páginas com diagrama, de pelo menos 4 livros, 2
+  idiomas e 3 famílias de fonte de peça; com a D-6, a linha principal das partidas com PGN público.
+
+- O gabarito do agente (M-74): 20 **exemplos** da camada do Dvoretsky, sorteados por semente entre
+  capítulos, anotados pelo manual da spec §4.6c e pelo protocolo da M-75 (duas anotações cegas e
+  independentes, κ ≥ 0,8, divergências ao usuário), no formato sem texto de livro (prefixo, SHA,
+  caixa: não espera a D-2), com `"conferido_por": "agente"`, contados à parte, **congelados por SHA
+  antes da ME-03**. Os 10 trancados são anotados por uma **sessão anotadora** distinta da que
+  implementa, num worktree sem commit; no repositório fica só `trancadas.json` (os SHA e a lista de
+  páginas com sal, o sal com o usuário). O usuário confere ≥ 4 exemplos.
+
+**Pronto quando:** o validador e o teste dele passam nas 4 e nas 20 do agente; o registro diz quantas
+o usuário conferiu. Com zero conferidas pelo usuário, a fase fecha com "gabarito do usuário
+**pendente de D-1**" no registro, e as fases seguintes medem função e árvore no gabarito do agente,
+à parte.
+
+### ME-02a. O corpus por construção e a validade dele
+
+**Requisitos:** M-03, M-04, M-09, M-26, M-69.
+
+**Entrega:** os níveis N0–N4 pela tabela fechada da M-03 (com binarização: o corpus real é 1 bit),
+calibrados nas 13 páginas rotuladas de `Box/`; depois a **fumaça do L-10** (15 páginas, M-69): o par
+recusado contra o de produção, e o controle A/A — se não saem como devem nem em pequeno, a fase fecha
+cedo "o por construção não decide". Depois
+`scripts/medidas/medir_simbolos.py` e `scripts/medidas/medir_por_construcao.py`: as páginas do
+Dvoretsky (e de qualquer PDF aceito inteiro pela camada e com fonte de figurina no mapa) rasterizadas
+a 300 dpi, degradadas em níveis fixos com semente (incluindo trama e "nativo 150"), lidas pelo OCR de
+produção, e comparadas à verdade da camada (spans crus por linha, antes das passadas): CER, NAG-F1,
+recall e precisão por classe, estratificados por "fonte vista no treino". Saída em
+`benchmarks/por_construcao/` (números, sem imagem nem texto do livro); o manifesto versionado ali.
+
+**Pronto quando:** os testes de M-03, M-09, M-26 e M-69 passam; a auditoria de 20 páginas passa o
+L-11; o conjunto (N ≥ 150, os cinco níveis N0–N4, `dev`/`teste` por capítulo, semente) está fixado, com o
+contador `consultas_ao_teste` zerado e m = 6 consultas declarado (L-03 1b), com o selo em
+`pasta_das_rodadas()/selado/` e os capítulos do `teste` com sal; as três medidas da M-09
+(reconhecimento, ordem, fim a fim) separadas;
+o **pareto por causa** dos erros do corpus real e do `dev` no registro (é ele que ordena as variantes
+da Onda 4); L-09 e L-10
+medidos — se não passam, a fase fecha "o por construção não decide", e as melhorias da Onda 4 fecham
+"recusada: a régua não decide"; o tempo de parede de cada braço no registro; a tabela da rede atual
+(`6b613d…`) por nível e por "fonte vista no treino".
+
+### ME-02b. O renderizado, os diagramas por construção e o portão por classe
+
+**Requisitos:** M-34, M-51, M-60.
+
+**Pronto quando:** os testes passam; o n mínimo por classe do L-07, calculado com α/K e o erro de base
+de cada classe, no registro; cada par (fonte, classe) do renderizado classificado `vista`,
+`nao_vista` ou `desconhecida` por medida (M-51), e só os `nao_vista` usados; o gabarito renderizado
+com L-13 conferido classe a classe, e a lista do L-07 dizendo a régua de cada classe; os diagramas
+por construção por **estrato de peças** (≤ 8, 9–16, 17–24, 25–32), com as cotas da M-60 e os
+estratos altos tirados do replay do Kasparov, com o FEN exato da produção por estrato no registro e
+a L-20 conferida; o portão por classe recusa o par
+sintético, e o par de 11-09 continua recusado.
+
+---
+
+## Onda 1 — O núcleo puro
+
+### ME-03. A função única
+
+**Requisitos:** M-29, M-46, M-63.
+
+**Entrega:**
+- `tests/test_estrutura_paridade.py` **primeiro**: `core.editor.xadrez` (`tokens`, `Linha`,
+  `segmentos`, `posicao_apos`, `validar`, `custo_da_troca`, `melhor_lance_legal`, `marcar_nags`,
+  `sugerir_jogadores_e_aberturas`) sobre os casos dos testes atuais e sobre o Kasparov (EPUB) inteiro,
+  gravados como tabela esperada.
+- Só as **primitivas de texto** vão ao núcleo (spec §4.2, primeiro tempo); `segmentos`,
+  `posicao_apos`, `validar` e `sugerir` ficam no editor sobre elas, e a regra do número que retrocede
+  fica no `notacao` até a ME-04a.
+- `core/estrutura/` (`itens` com a `Ancora`, `tokens`, `replay`, `cabecalho`) e
+  `core/editor/estrutura_do_livro.py`;
+  o editor e `core/notacao.py` passam a chamar o núcleo, com os nomes de hoje reexportados (`Linha` =
+  `LinhaDeJogo`); `core.estrutura` no `packages` do wheel.
+
+**Os passos**, cada um um commit com a suíte verde (~6 commits): (1) a paridade, só acrescentando
+arquivos (`gravar_paridade.py` e a `paridade.jsonl`, no `HEAD` de antes); (2) `tokens.py`, junto com
+`core.estrutura` no `packages` e na conferência do wheel (M-63) — o `xadrez` e o `notacao` reexportam,
+e o `pgn_io` e a `paleta` passam a usar `codigo_nag` (o nome `codigo_do_simbolo` já é público na
+paleta); (3) `cabecalho.py`; (4) `replay.py`, com
+`Linha = LinhaDeJogo` e o `desempate_por_prefixo` obrigatório; (5) `itens.py` e `estrutura_do_livro.py`,
+com o `test_estrutura_pura`; (6) o fecho.
+
+**Pronto quando:** os testes de M-29 e M-63 passam (o wheel instalado importa `core.estrutura`);
+paridade verde — a tabela grava o comportamento de hoje, **com** os defeitos que a ME-03b e a ME-04a
+vão corrigir; L-02 no A/B, na rodada e no EPUB do editor salvo sem edição; "Validar" dá os mesmos
+problemas de antes no Kasparov.
+
+### ME-03b. Os tokens corrigidos
+
+**Requisitos:** M-10, M-11, M-12, M-50, M-80.
+
+**Antes:** o registro escreve o que o usuário vê, com a contagem de antes: no editor, o "Validar", o
+"Marcar lances", a conversão letras ↔ figurinas, o PGN e a paleta passam a ler `Cf3` e `Dxd4` num livro
+em português, `+–`, `Rxe4+-`, `(D)` e a algébrica longa; na janela principal, o PGN e o "Validar
+notação" (pela expansão de ligadura no `analisar`), com a contagem de lances do `analisar` nas quatro
+páginas antes e depois. O texto lido **não** muda (o `č\t` foi para a ME-11a, M-79).
+
+**Entrega:** os 25 desvios da lista fechada (spec §4.2), cada um marcando a sua linha na
+`paridade.jsonl` como `desvio: M-nn`, com o teste que o prova; a régua dos tokens (M-80), medida antes
+da primeira edição; ~8 a 9 commits (o `formas.json`; a M-10; a M-11; a M-12 em quatro partes — peça
+bruta e mapas, notação longa e número das negras, promoção e `e.p.`, e a descritiva por último, à
+espera da D-1; a M-50); `tests/dados/estrutura/formas.json`
+(as formas reais da Nunn p237 e da Aagaard p30, e a lista de grafias).
+
+**Pronto quando:** os testes passam; a tabela de paridade só difere nas linhas marcadas; a M-80 nas
+quatro regras e na tokenização, nenhuma página abaixo da base; L-02 no texto das páginas; no Kasparov, o "Validar" muda só pelas linhas marcadas (diff no registro); L-12
+**por token** (a parte da ME-03b: ≥ 95% dos tokens descritivos anotados e ≤ 1% de marcador de
+descritiva nos três algébricos; a página descritiva anotada, **pendente de D-1**); o resíduo `{R, B}` sai
+`idioma_indeciso` com o `MAPA_EN`; suíte do
+AbbyChessCraft (`normalizar_saida`, `FIGURINAS`).
+
+### ME-04a. O replay
+
+**Requisitos:** M-13, M-20, M-21, M-49, M-66, M-73, M-82.
+
+**Antes:** o registro escreve o que o usuário vê: no editor, o diagrama passa a ter o lado, o roque e
+o número de lance do livro, e a linha deixa de jogar pelo lado errado depois de uma falha.
+
+**Entrega:** `core/estrutura/modelo.py` e o replay (`LinhaDeJogo` com o número conferido,
+`posicao_de_partida`, a regra do número que retrocede em dicionário, que sai de `core/notacao.py`
+aqui, com a tabela de paridade dela); o segundo tempo da função única — `segmentos`,
+`posicao_apos`, `validar` e `sugerir` viram o adaptador do editor sobre o núcleo; o relatório de estrutura
+(M-73) — **a primeira vez que o usuário vê a estrutura reconhecida** num livro real (PGN com
+variantes e a árvore de cada partida do Dvoretsky e do Yusupov CE1), e o que ele apontar de errado
+vira caso de teste. A invariante 21 no `CONTEXT.md`.
+
+**Pronto quando:** os testes passam, com cada desvio de paridade marcado; L-16 do replay no Dvoretsky
+e no Yusupov (tempo, memória, taxa de falha e empates no registro); `medir_estrutura.py` mostra L-04
+— **o rendimento** não cai e o **falso jogado** não sobe nos três livros, com os controles (A) e (B), e
+a fração `nao_ancorado` ÷ A abaixo do teto escrito com a base; o Dvoretsky é **censo**, e decide por
+comparação exata —; a parte da partida da L-12 (nenhuma `lance_ilegal` no Xadrez Básico, ≤ 1% de
+`descritiva` nos três algébricos, **pendente de D-1**); o título com lance ancorado no tronco (o teste
+da Najdorf);
+**a árvore conferida**: a árvore exata e a distância em lances nos 10 exemplos **não trancados** da
+M-74, a ligação do instrumento (M-08) aplicada à árvore do motor sem nenhuma figura que a base dá
+`confere` virar `difere` (no Dvoretsky o FEN e o texto são exatos: os diagramas são pontos de
+controle), e o falso jogado nas 4 páginas; o relatório da M-73 com a amostra julgada e o intervalo; o
+p95 da M-82 no editor; L-02 no texto; suíte do AbbyChessCraft.
+
+### ME-04b. A âncora
+
+**Requisitos:** M-19, M-44.
+
+**Pronto quando:** os testes passam (junção, intervalo, contexto local, determinismo entre
+processos); L-02 no texto, e o IR em `desligado` difere do `HEAD` só na `style.junctions`; o p95 da
+M-82; suíte do AbbyChessCraft (`_juntar_entre_paginas` é do contrato dele: o texto `fim + " " +
+começo` e o `seguinte.blocos[0] is primeiro` não mudam).
+
+### ME-04c. O motor na fachada, em modo `marcar`
+
+**Requisitos:** M-18, M-39, M-65, M-81.
+
+**Entrega:** `estruturar(itens, idioma, modo, cancelar, progresso)`, `da_pagina.py`; a chave
+`motor_de_estrutura`; a fachada editorial chama `estruturar` sobre a lista inteira quando o modo não é
+`desligado` e grava `metadata.estrutura` (com `versao`), a projeção `style.chess_role` e
+`style.junctions`. Invariantes 22 e 24 e os termos "Estrutura do livro" e "Marca de estrutura" no
+`CONTEXT.md`.
+
+**Pronto quando:** os testes passam; L-02 (texto) no corpus e no Dvoretsky, e o IR difere só nas
+chaves da M-18, pelo diff estrutural; `estrutura_do_documento` medida no L-16; o p95 da M-82; um documento salvo com as chaves novas abre no código de antes (teste, para o
+desfazer); L-16 com o motor inteiro; suíte do AbbyChessCraft.
+
+---
+
+## Ondas 2 e 3 — Os sinais de xadrez (ME-05a, ME-05b, ME-06) e a entrega (ME-09, ME-08a, ME-08b)
+
+### ME-05a. A leitura candidata do diagrama
+
+**Requisitos:** M-57.
+
+Muda o contrato da `Figura` (o leitor, o adapter, o IR e a suíte do AbbyChessCraft), por isso sozinha.
+
+**Pronto quando:** os testes passam; a cobertura das top-2 nas casas erradas dos 346 da F8.4 no
+registro (se na máquina); a candidata vai e volta pelo IR; L-02 no texto e nos FEN aceitos (a
+candidata só se acrescenta); `None` em `desligado`; o p95 da M-82; suíte do AbbyChessCraft.
+
+### ME-05b. Diagrama ↔ lance, orientação e lado pelo replay
+
+**Requisitos:** M-22, M-23, M-24, M-58.
+
+**Antes:** a contagem, no Yusupov, dos diagramas barrados pelo porteiro que cumprem a condição da
+M-58; com ≤ 1, a M-58 fecha `transferida` sem implementar.
+
+**Entrega:** `core/estrutura/ligacao.py`; `benchmarks/estrutura/lados_yusupov.json` (os 6 diagramas:
+página e figura); o termo "Ligação de diagrama" no `CONTEXT.md`.
+
+**Pronto quando:** os testes passam; L-05 no Dvoretsky, com o oráculo e o piso (`confere` ≥ 95% do conjunto recontado na ME-00e); a paridade de lado com o
+conjunto versionado; o motor não escreve na `Figura` (teste); L-16 com a ligação ligada; o p95 da M-82;
+os 1.273 girados com zero sugestões falsas (com o teto 3/N); a amostra de 20 `difere` do Yusupov
+classificada (com "erro do livro"); a injeção ♗↔♘ sem confirmação falsa (M-58); L-02 no texto.
+
+### ME-06. Funções pela tipografia da camada, cabeçalho de partida e exercícios
+
+**Requisitos:** M-14, M-15, M-16, M-17, M-45.
+
+**Ordem:** a M-14 é o primeiro commit (o contrato do `Paragrafo` e o `style["typography"]`); os
+limiares da M-15 se calibram nos 10 exemplos não trancados da M-74 e se congelam por SHA antes de
+abrir os trancados.
+
+**Pronto quando:** os testes passam; o p95 da M-82; a amostra da M-73, com as âncoras congeladas na
+ME-04a, julgada às cegas — "não piora" (os discordantes com Wilson); a L-19 nos 10 exemplos
+trancados da M-74 (o macro-F1 > −0,05 contra o da ME-04a); no Yusupov CE1, precisão e recall
+dos pares exercício ↔ solução sobre a população toda, com o intervalo; L-02; nenhum campo de cabeçalho
+sem âncora no Dvoretsky inteiro; suíte do AbbyChessCraft (M-14). Invariante 23 (a parte da âncora) no
+`CONTEXT.md`.
+
+### ME-09. O PGN do livro inteiro
+
+**Requisitos:** M-41.
+
+**Antes:** o registro escreve o que o usuário vê: o item de menu novo "Exportar PGN do livro…"; o PGN
+com o `[FEN]` certo, uma partida por exercício, as sete tags, o comentário de variante no lugar dela,
+o NAG antes do primeiro lance preservado, e a partida parcial avisada no próprio PGN. Ela reescreve o
+`_Escritor._lances` do `pgn_io` e já nasce no `j.task` do editor (a ME-09 vem antes da ME-08a).
+
+**Pronto quando:** os testes passam; o PGN do Dvoretsky e do Yusupov reabre em `chess.pgn` com a
+mesma árvore, e a árvore do PGN relido confere com os exemplos da M-07 e da M-74; no Dvoretsky, os
+lances da camada presentes no PGN ÷ A no registro; nenhum cabeçalho de OCR sem confirmação (antes da fila da ME-08b, o nome do OCR só vai
+como comentário); o PGN de hoje (`core/pgn.py`) segue igual. Invariante 23 (a parte do PGN) no
+`CONTEXT.md`.
+
+### ME-08a. O editor recebe a estrutura
+
+**Requisitos:** M-40, M-64, M-67.
+
+**Antes:** o registro escreve o que muda — a classe dos parágrafos de notação no EPUB do editor e o
+campo `Origem.leitura` (`camada` ou `ocr`) que o `importar_ir` passa a preencher para a M-41 — e
+nada mais. **Trabalho do usuário:** o worktree `dazzling-fermat` tinha, em 2026-12-04, 22 linhas sem
+commit em `core/editor/importar_ir.py`, o arquivo da M-40; a fase confere `git worktree list` e o
+diff dele antes de começar, e se ainda houver, pergunta ao usuário (molde do item 9 da revisão geral
+2).
+
+**Pronto quando:** os testes passam; o p95 da M-67 medido; `test_aceitacao_formatos.py` verde; HTML,
+TXT e PDF pesquisável idênticos (L-02); o diff do EPUB do editor contém só a mudança anunciada (a
+classe dos parágrafos de notação e as classes `solucao`, `enunciado`, `regra` pela `Bloco.classe`,
+sem estilo novo); a introdução e o índice do Dvoretsky dão zero problemas e zero partidas.
+
+### ME-08b. A fila, o relatório e o "Exportar → Livro"
+
+**Requisitos:** M-42, M-43, M-48, M-71, M-83.
+
+**Antes:** o registro escreve as entradas novas da fila e do relatório. A UI da fila é a maior parte
+da fase (a coluna de código, "Dispensar" com tecla conferida no X11, os dois tabuleiros do
+`diagrama_difere`; ~250 a 400 linhas).
+
+**Pronto quando:** os testes passam; EPUB e DOCX do "Exportar → Livro" idênticos em `propor`; os
+itens de hoje com a ordem relativa de antes (τ = 1); a posição do primeiro erro real e a precisão@20
+sem piora; os códigos do motor fora do gate de release; o **L-18** medido por caminho e por código
+(M-83, julgamento cego da M-75), com o (b) relativo ao teto recontado na ME-00a (descritivo se o teto
+fica abaixo de 3). **No fecho, a D-4 vai ao usuário** com o L-18 código a código e o
+relatório da M-73: os códigos que passam podem sair ligados em `propor`; os que não passam ficam só no
+relatório.
+
+---
+
+## Onda 4 — Os consertos e as melhorias dos motores existentes (em série)
+
+Ordem pelo valor para o leitor. As fases de **conserto** (ME-15; a M-79 da ME-11a; a M-62, a M-77 e a
+M-85 da ME-14) entram por teste, controle negativo, L-01 e L-02 fora do que tocam; as de **melhoria**,
+por L-01 no real e L-03 na métrica primária, com α/m (m = 6) e a triagem 5c; "sem efeito mensurável"
+e "a régua não decide" são recusas. Cada variante existe como campo de `VariantesDeLeitura` (M-84),
+com o padrão de hoje até o fecho que a aceita.
+
+### ME-15. O árbitro com legalidade
+
+**Requisitos:** M-37.
+**Conserto** (veto, nunca arbitragem nova). **Pronto quando:** zero falso positivo nos 1.273 FEN do
+Dvoretsky e nos 346 da F8.4 (se na máquina; senão "346 não medidos"); nenhum certo perdido além dos 8
+de hoje; a injeção de 1 casa errada com a detecção por tipo de troca no registro; L-01; suíte do
+AbbyChessCraft com `ABBY_PORTAO=1 -m livro_real`, e a D-7 se o golden dele muda.
+
+### ME-16. Homografia e a figura única
+
+**Requisitos:** M-38, M-59.
+**Métrica primária:** posição exata entre 4° e 10° na varredura sintética, no `teste` do M-60, com a
+não inferioridade de 0° a 3° pela L-19 (Δ > −1 ponto). **Ordem:** M-59 primeiro (`core/figura_do_tabuleiro.py`, com paridade), o giro real dos livros
+medido, depois M-38 — só se o p95 do giro real for ≥ 3°; senão a M-38 fecha `transferida` sem
+implementar. O Khenkin é descritivo. Suíte do AbbyChessCraft com `-m livro_real`; o lado por
+legalidade no `pdf_nativo.extrair` vai à D-7.
+
+### ME-11a. Uma gramática, e o `č\t`
+
+**Requisitos:** M-52, M-79.
+**Ordem:** a M-79 primeiro (conserto); o congelamento do domínio da régua (M-52, primeira metade); a
+gramática nova convive com a velha (`VariantesDeLeitura.gramatica`), medida pela NAG-F1 no por
+construção; aceita, os outros cinco consumidores de `e_token_de_notacao` trocam, com o diff listado.
+**Pronto quando** também: os seis consumidores conferidos e a suíte do AbbyChessCraft (`busca.py:81-85`
+dele), com a D-7.
+
+### ME-12. O retreino aumentado da rede de glifos
+
+**Requisitos:** M-76.
+**Métrica primária:** o erro somado das classes de símbolo no por construção (L-03; o renderizado
+nunca entra no L-03, só no portão), com o portão por classe (L-07, com `a–h` e `1–8`, só recusa), o
+portão de não desaprender (L-21: ≥ 99,5% de acordo nas 13 páginas rotuladas fora dos símbolos) e o L-01 na linha de melhoria (o total não sobe). É **ajuste fino**
+do `6b613d…` (só a `fc2`, com rehearsal de 75%), não treino do zero — o molde que a PD-16 recusou não
+se repete. As fontes do treino são disjuntas das da M-51 pelo SHA do arquivo, e a base aumentada mora
+em `pasta_de_treino_aumentado()`. **Custo:** ~9,5 min por época sem o cache de recortes e ~7 s com ele
+(`neural_trainer.py:261-263`); o treino é reproduzível e uma época rodada duas vezes dá o mesmo
+`state_dict`. **Saídas:** entra (o `_candidato` vira o de produção com o veredito `PROMOVIDO`, e o
+anterior fica guardado com data); recusada (`_recusado`, molde da PD-16); **sem medida** é recusada.
+O programa do AbbyChessCraft muda quando o peso for promovido: aviso ao usuário, e a D-7.
+
+### ME-11b. O crivo e a confiança por família, sobre o peso que ficou
+
+**Requisitos:** M-35, M-55.
+**Métrica primária:** NAG-F1 no por construção (no real o teto é 0: nenhum erro de hoje é sufixo NAG).
+Duas variantes, crivo e família, k = 2, Holm, nessa ordem, medidas sobre o peso que a ME-12 deixou; uma consulta ao `teste` (o
+retreino muda o top-k e a temperatura, que é o que elas usam).
+
+### ME-13. Léxico por idioma
+
+**Requisitos:** M-30.
+**Métrica primária:** palavras erradas na régua externa em português (as 3 páginas `manual` do
+Seirawan e a `pg003` do Xadrez Básico, n ≈ 500 palavras), pelo L-17 (McNemar exato, α próprio); não
+depende da ME-02a nem consulta o `teste`. A M-30 é uma fábrica em `core.lexico`, que não importa
+`core.editor`; a assinatura de `lexico.carregar` não muda.
+
+### ME-14. O Tesseract, a fusão e a trama
+
+**Requisitos:** M-31, M-32, M-62, M-77, M-85.
+**Ordem:** os consertos primeiro — M-85 (a linha só de pontuação), M-62 (`core/trama.py`, o gatilho
+por densidade, com o estrato "trama" reportado à parte — **pendente de D-1** sem o estrato) e M-77 (o
+negativo na página) —; depois as melhorias, por `scripts/medidas/medir_tesseract.py --variante`: a
+M-31 (dpi e `best` — este **pendente de D-8**) e a M-32 numa **consulta só** ao `teste` (Holm k = 3;
+o Sauvola na trama e o user-words, que pediriam uma segunda, vão a uma PD), na ordem do pareto por causa da ME-02a, com a régua secundária real (L-15), a triagem no `dev` (só
+palavras de prosa) e o Holm sobre as que sobrarem; o ganho de prosa se repete em ≥ 2 livros de fonte
+diferente (spec §7, 5b); `disjuntor_disparou` invalida o par; o p95 por página do `best` antes do
+Holm. Cada variante entra ou é recusada por si. A suíte do AbbyChessCraft não passa por este caminho:
+aviso ao usuário.
+
+### ME-10. A correção por legalidade em `aplicar`
+
+**Requisitos:** M-33, M-72.
+**Métrica primária:** precisão da troca **por classe** (L-06: A sufixo, B peça, C casa, com
+Bonferroni, com o redesenho da L-14 na mesma família: 4 hipóteses, 121 casos sem erro); o redesenho é
+**esperado em `propor`** (o teto da M-58 é 8 em 346). **Saídas:** cada classe entra (L-06 e L-01) ou fica em `propor`; a
+parte real do L-06 **pendente de D-1** (sem os 10 casos reais por classe); com D-3 "não",
+`fechada: recusada` pelo usuário. Os eventos do motor ficam fora do treino, da pilha de desfazer do
+usuário e do gate.
+
+---
+
+### ME-06b. A medida de função e de árvore contra o gabarito do usuário
+
+**Requisitos:** M-28.
+
+Espera o gabarito conferido pelo usuário (D-1). O gabarito do agente (M-74) já mede função e árvore à
+parte, desde a ME-04a; esta fase é a medida contra o do usuário, com o L-08. **Saídas:** fechada (L-08
+medido); sem a D-1, `transferida: PD-nn` — teste pulado não fecha requisito.
+
+---
+
+## ME-18. O fecho
+
+**Requisitos:** nenhum novo; confere os da série.
+
+`CONTEXT.md` (o que ainda não tiver entrado nas fases), `docs/ARCHITECTURE.md` (o motor no caminho
+de produção), o `README.md`; a decisão D-4, perguntada na ME-08b (sem resposta, `desligado` e uma PD); as linhas "pendente
+de" do registro, a D-5 e as candidatas da spec §9 passadas à `ROADMAP_PENDENCIAS.md`; o selo do
+`teste` aberto, com os hashes conferidos contra os SHA do registro.
+
+**A série fecha** quando toda fase está em `fechada`, `fechada: recusada` ou `transferida: PD-nn`; a
+suíte passa numa exportação limpa do `HEAD`; a suíte do AbbyChessCraft está verde contra o `master`; e
+`tests/test_spec_motor_de_estrutura.py` está verde.
+
+## Riscos aceitos
+
+Os sete da spec §8b — um livro só no corpus por construção, o `teste` reusado em série (erro da série
+~0,10), pouco poder ("recusada" pode ser "não detectado"), anotações do agente correlacionadas, o
+portão cego às classes raras, a identidade numa máquina só e 58% da base de treino sem proveniência —
+ficam aceitos; nenhuma fase os resolve, e o registro de cada uma não os repete.
+
+## Registro de execução
+
+Estados: `em andamento`, `fechada`, `fechada: recusada`, `transferida: PD-nn`, `parada: motivo`.
+"Pendente de" não é estado: é a parte de uma fase fechada que espera dado ou decisão. A tabela é um
+**índice** de uma linha por fase; o que cada fase mediu e decidiu vai numa subseção "Registro da
+ME-nn" abaixo dela, em prosa, no molde da revisão geral 2 (o worktree, as medidas antes e depois,
+os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
+
+| Fase | Estado | Base | Limiar (commit) | Commits | AbbyChessCraft (falhas antes → depois) | Pendente de |
+|---|---|---|---|---|---|---|
+| — | — | — | — | — | — | — |
