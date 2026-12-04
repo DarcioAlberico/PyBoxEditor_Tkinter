@@ -530,6 +530,38 @@ Propriedades de hoje — para ver a página e editar o texto ao mesmo tempo.
 
 ---
 
+## ED-29 — A página segue o cursor na vista Código  *(pedido do usuário, 2026-12-03)*
+
+**Pedido:** "a página do PDF poderia seguir o cursor no modo código também".
+
+**O que havia:** a ED-27 já fazia a página seguir a linha do código, mas só com a página à frente
+(`F9`). Quem deixava as Propriedades à frente no texto (o layout do usuário tinha
+`pagina_do_pdf: false`) passava ao Código e via a coluna da direita sumir (ED-20: as
+Propriedades são da vista Texto). E o código abre com o cursor na linha 1, antes de qualquer
+bloco: a página ficaria cinza, como a marca de página ficava no texto antes do 12f35d5.
+
+**Feito (2026-12-03):**
+- `ui/editor/original.py`: na vista Código (capítulo, sem a prévia), a página aparece sozinha
+  quando o livro tem PDF — `Original.no_codigo`, ligado de saída. O `F9` nessa vista alterna só
+  essa escolha; a do texto (`ligado`) fica como estava. A vista Dividido segue a escolha do texto
+  (a prévia já ocupa o lado). A aba da página só existe com o PDF no disco (`co.existe`).
+- `core/editor/original.py`: `origem_na_linha(..., vizinha=True)` dá ao cabeçalho e à marca de
+  página a página do bloco seguinte, sem caixa; a página sem bloco do PDF fica sem página. A
+  regra sem `vizinha` (a do "Reler" e do `F4`) não muda.
+- O layout guarda `pagina_no_codigo`.
+- `tests/test_editor_original.py`: `test_origem_vizinha_na_linha_do_codigo`,
+  `test_a_vista_codigo_mostra_a_pagina_sem_o_f9_e_segue_o_cursor`, e o teste do `F9` refeito
+  (o `F9` no código não muda a aba do texto).
+- **Medido** (Karpov, layout com as Propriedades à frente, DPI-aware): ao passar ao Código a
+  coluna fica, com a aba "Página do PDF" à frente; linha 1 e linha 9 (a marca) → página 9 sem
+  caixa (antes: coluna fora da tela, e sem página na linha 1); linhas 10, 40, 120, 264 → páginas
+  9, 11, 18, 29 com a caixa do bloco.
+
+**Divergências:**
+- O `F9` passa a ter uma escolha por vista (texto e código), em vez de uma só.
+
+---
+
 ## Registro de execução
 
 | Fase | Status | Data | Commit(s) | Medido (antes → depois) | O que divergiu da spec |
@@ -544,3 +576,4 @@ Propriedades de hoje — para ver a página e editar o texto ao mesmo tempo.
 | ED-26 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Kasparov abre na p. 5, não no "—" da p. 1; 7 testes | abre na página de direitos (sem semântica no livro) |
 | ED-27 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com a página aberta 324 → 645 px; página 301 → 366 px | a página fica também no modo Código |
 | ED-28 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Karpov p. 9: 72 % na largura, 144 % a 2×, ponto do mouse parado | zoom relativo à largura do painel |
+| ED-29 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Karpov no Código: coluna fica, linha 1 → p. 9 (antes, sem coluna) | uma escolha do F9 por vista |

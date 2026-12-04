@@ -2717,7 +2717,8 @@ class JanelaDoEditor(tk.Toplevel):
         Uma lateral sem painel visível some da janela; volta quando um deles reaparece. A da
         direita (Propriedades e Xadrez, ferramentas do modo texto) também some nas vistas Código
         e Dividido (ED-20, S-03), sem mudar a escolha do usuário; quando volta, volta com a
-        largura que tinha. Com a página do PDF à frente (ED-27), a coluna fica em toda vista.
+        largura que tinha. Com a página do PDF à frente (ED-27), a coluna fica em toda vista;
+        na vista Código, a página aparece sozinha quando o livro tem PDF (ED-29).
         """
         for grupo, paned, posicao in (("esquerda", self.esquerda, 0), ("direita", self.coluna_direita, 2)):
             algum = any(self._painel_a_vista(p) for p in self.paineis.values() if p.grupo == grupo)
@@ -3275,7 +3276,8 @@ class JanelaDoEditor(tk.Toplevel):
                            "xadrez": self.variaveis["barra_de_xadrez"].get()},
                 "colunas": self._colunas_para_gravar(),
                 "pagina_do_pdf": bool(getattr(getattr(self, "original", None), "ligado", False)),
-                "zoom_do_pdf": getattr(getattr(self, "original", None), "zoom", "largura")}
+                "zoom_do_pdf": getattr(getattr(self, "original", None), "zoom", "largura"),
+                "pagina_no_codigo": bool(getattr(getattr(self, "original", None), "no_codigo", True))}
 
     def _colunas_para_gravar(self) -> dict[str, int]:
         """A largura de cada coluna lateral: a da tela, ou a lembrada quando ela está fora (ED-20)."""
@@ -3325,6 +3327,8 @@ class JanelaDoEditor(tk.Toplevel):
             from core.editor.original import ajuste_do_zoom
 
             self.original.zoom = ajuste_do_zoom(layout.get("zoom_do_pdf", "largura"))
+            # e a página na vista Código, que aparece sozinha até o F9 a tirar (ED-29)
+            self.original.no_codigo = layout.get("pagina_no_codigo", True) is not False
         if int(layout.get("versao", 0) or 0) < VERSAO_DO_LAYOUT:
             # ED-16: o painel de baixo nasce recolhido — também para quem já tinha um layout
             # gravado, uma vez; depois vale o que o usuário escolher (Ctrl+F e os relatórios o abrem).

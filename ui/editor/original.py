@@ -14,6 +14,9 @@ Desde a ED-27 a página mora numa aba da coluna da direita ("Página do PDF" | "
 e não mais numa divisória ao lado do editor de cada aba: o texto fica com a largura dele e a
 página fica onde as Propriedades estavam, uma aba ao lado delas. A ED-28 deu zoom à página:
 `−`/`+`, "Largura" e "Página" na barra dela, Ctrl+roda em volta do mouse; o zoom vai no layout.
+Na ED-29 a vista Código mostra a página sozinha (as Propriedades não servem lá): o `F9` nela
+liga e desliga só essa escolha (`no_codigo`), e a linha antes do primeiro bloco — o cabeçalho, a
+marca de página — fica com a página do bloco seguinte.
 
 A conta da caixa (pixels da leitura → pontos → tela) e a navegação moram em
 `core/editor/original.py`, sem Tk.
@@ -342,6 +345,9 @@ class Original:
     frente —, e vale de um livro para o outro (vai no layout); a aba só aparece quando o livro
     veio de um PDF. Fora da vista Texto, a aba Propriedades fica desabilitada e a coluna só
     aparece com a página ligada: a página serve também ao código.
+
+    Na vista Código (sem a prévia), quem manda é `no_codigo` (ED-29), ligado de saída: a página
+    aparece sem o `F9`, e o `F9` ali a tira e a põe de volta sem mexer na escolha do texto.
     """
 
     def __init__(self, janela: Any):
@@ -349,6 +355,8 @@ class Original:
         self._agendado: str | None = None
         #: A aba da página à frente na coluna da direita (a escolha do usuário; F9 alterna).
         self.ligado = False
+        #: A página na vista Código (ED-29): de saída, sim; o F9 nessa vista alterna. Vai no layout.
+        self.no_codigo = True
         self.painel: PainelOriginal | None = None
         #: O zoom da página (ED-28): "largura", "pagina" ou vezes a largura; vai no layout.
         self.zoom: str | float = "largura"
@@ -377,12 +385,22 @@ class Original:
         return pdf
 
     def disponivel(self) -> bool:
-        """O livro aberto veio de um PDF: a aba da página existe."""
-        return bool(self.pdf_do_projeto())
+        """O livro aberto veio de um PDF, e o PDF está lá: a aba da página existe."""
+        return co.existe(self.pdf_do_projeto())
+
+    def vista_de_codigo(self) -> bool:
+        """A aba ativa é um capítulo na vista Código (sem a prévia): a página vale por `no_codigo`."""
+        j = self.j
+        if getattr(j, "abas", None) is None:
+            return False
+        aba = j.aba_ativa()
+        return (aba is not None and aba.tipo == "capitulo" and aba.modo == "codigo"
+                and aba.dados.get("previa") is None)
 
     def a_vista(self) -> bool:
-        """A página está na tela: o usuário a quer e o livro tem PDF."""
-        return self.ligado and self.disponivel()
+        """A página está na tela: o usuário a quer nesta vista e o livro tem PDF."""
+        quer = self.no_codigo if self.vista_de_codigo() else self.ligado
+        return quer and self.disponivel()
 
     def garantir_painel(self) -> PainelOriginal:
         """O painel da aba, (re)feito quando o livro ou o PDF mudam."""
@@ -463,16 +481,23 @@ class Original:
     def alternar(self, ligar: bool | None = None, aba: Any = None) -> Any:
         """`F9`: a página do PDF à frente na coluna da direita, ou de volta às Propriedades."""
         j = self.j
+        codigo = self.vista_de_codigo()
         if ligar is None:
             ligar = not self.a_vista()
         if not ligar:
-            self.ligado = False
-            j.status("Página do PDF fechada.")
+            if codigo:
+                self.no_codigo = False
+            else:
+                self.ligado = False
+            j.status("Página do PDF fechada" + (" na vista Código (F9 a traz de volta)." if codigo else "."))
             j.atualizar()
             j._gravar_layout()
             return None
         self._pdf()
-        self.ligado = True
+        if codigo:
+            self.no_codigo = True
+        else:
+            self.ligado = True
         j.atualizar()
         painel = self.garantir_painel()
         self.reabrir(aba or j.aba_ativa())
@@ -515,7 +540,7 @@ class Original:
 
         widget = aba.widget
         if isinstance(widget, EditorDeCodigo):
-            return co.origem_na_linha(widget.texto_todo(), widget.posicao[0]), None
+            return co.origem_na_linha(widget.texto_todo(), widget.posicao[0], vizinha=vizinha), None
         bloco_id = widget.bloco_atual() if widget is not None else None
         projeto = self.j._exigir_projeto()
         cap = projeto.livro.capitulo(aba.arquivo)

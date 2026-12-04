@@ -2,8 +2,8 @@
 Testes da ED-18: `core/editor/original.py` (a caixa em pontos, a origem na linha do código,
 o bloco no ponto da página, a navegação pelas suspeitas, a troca dos blocos de uma página
 relida) e, na janela, a aba "Página do PDF" da coluna da direita (`F9`, ED-27) que segue o
-cursor nos dois modos e leva ao bloco pelo clique, o zoom dela (ED-28), o `F4`, e "Reler a
-página do PDF…" com um leitor de mentira.
+cursor nos dois modos e leva ao bloco pelo clique, o zoom dela (ED-28), a página sozinha na
+vista Código (ED-29), o `F4`, e "Reler a página do PDF…" com um leitor de mentira.
 
 Rodar sem pytest:      python tests/test_editor_original.py
 """
@@ -49,6 +49,24 @@ def test_origem_na_linha_do_codigo():
     origem = co.origem_na_linha(texto, 3)                 # a linha sem origem fica com a de cima
     assert origem.bloco_id == "b1" and origem.pagina == 1 and origem.caixa == (1, 2, 3, 4)
     assert co.origem_na_linha(texto, 4).bloco_id == "b2" and co.origem_na_linha(texto, 99).pagina == 2
+
+
+def test_origem_vizinha_na_linha_do_codigo():
+    texto = ('<body>\n<hr class="pagina" data-pagina="9" epub:type="pagebreak" role="doc-pagebreak"/>\n'
+             '<p data-origem-bloco="b1" data-origem-pagina="doc-p0009" data-origem-caixa="1,2,3,4">a</p>\n'
+             '<hr class="pagina" data-pagina="10" epub:type="pagebreak"/>\n'
+             '<hr class="pagina" data-pagina="11" epub:type="pagebreak"/>\n'
+             '<p data-origem-bloco="b2" data-origem-pagina="doc-p0011" data-origem-caixa="5,6,7,8">b</p>\n</body>')
+    def em(linha):
+        origem = co.origem_na_linha(texto, linha, vizinha=True)
+        return origem and (origem.pagina, origem.bloco_id, origem.caixa)
+
+    assert co.origem_na_linha(texto, 1) is None                      # sem vizinha, como antes
+    assert em(1) == em(2) == (8, "b1", None)                         # o cabeçalho e a marca: o bloco seguinte
+    assert em(3) == (8, "b1", (1, 2, 3, 4))
+    assert em(4) is None                                             # a página 10 não tem bloco do PDF
+    assert em(5) == (10, "b2", None) and em(6) == em(7) == (10, "b2", (5, 6, 7, 8))
+    assert co.origem_na_linha("<body>\n<p>à mão</p>\n</body>", 2, vizinha=True) is None
 
 
 def test_origem_vizinha_da_marca_e_do_texto_escrito_a_mao():
@@ -223,12 +241,58 @@ def test_f9_mostra_a_pagina_na_coluna_da_direita_e_segue_o_cursor_nos_dois_modos
         editor.ir_para(linha)
         j.original.seguir(aba)
         assert painel.pagina == 0 and painel.caixa == (0, 100, 800, 140)
-        # F9 de novo: a página sai da frente e, no código, a coluna sai da tela (ED-20)
+        # F9 no código tira a página só da vista Código: a coluna sai da tela (ED-20), e o texto
+        # continua com a página à frente (ED-29)
         j.executar("painel_original")
-        assert not j.original.ligado and not _coluna_na_tela(j)
+        assert not j.original.no_codigo and j.original.ligado and not _coluna_na_tela(j)
+        assert j.layout()["pagina_no_codigo"] is False
         j.executar("alternar_modo")
         assert aba.modo == "texto" and _coluna_na_tela(j)
+        assert _abas_da_coluna(j)[1] == "Página do PDF"
+        j.executar("painel_original")
         assert _abas_da_coluna(j)[1] == "Propriedades"
+
+
+def test_a_vista_codigo_mostra_a_pagina_sem_o_f9_e_segue_o_cursor(tmp_path):
+    from ui.editor.janela import VERSAO_DO_LAYOUT
+
+    with _Livro(tmp_path) as t:
+        j = t.j
+        aba = j.aba_ativa()
+        assert not j.original.ligado and j.original.no_codigo      # as Propriedades à frente no texto
+        j.executar("alternar_modo")
+        j.update()
+        # no código a página aparece sozinha, e o cursor na linha 1 (o cabeçalho) já tem página
+        assert aba.modo == "codigo" and _coluna_na_tela(j) and _abas_da_coluna(j)[1] == "Página do PDF"
+        painel = j.original.painel
+        assert painel is not None and painel.pagina == 0 and painel.caixa is None
+        # o cursor anda: a página segue pelo <<CursorMoveu>> do editor de código
+        editor = aba.widget
+        linha = int(editor.texto.search("Texto com", "1.0").split(".")[0])
+        editor.ir_para(linha)
+        j.update()
+        time.sleep(co_atraso())
+        j.update()
+        assert painel.caixa == (0, 100, 800, 140)
+        # a vista Dividido (código com a prévia) segue a escolha do texto: sem a página
+        j.executar("modo_dividido")
+        assert not j.original.a_vista()
+        j.executar("modo_codigo")
+        assert j.original.a_vista()
+        # de volta ao texto, as Propriedades continuam à frente
+        j.executar("alternar_modo")
+        assert aba.modo == "texto" and _abas_da_coluna(j)[1] == "Propriedades"
+        # quem tirou a página do código com o F9 a encontra tirada ao reabrir
+        j._gravar_preferencia("layout", {"versao": VERSAO_DO_LAYOUT, "pagina_no_codigo": False})
+        j._restaurar_layout()
+        j.executar("alternar_modo")
+        assert not j.original.a_vista() and not _coluna_na_tela(j)
+
+
+def co_atraso():
+    from ui.editor.original import ATRASO_MS
+
+    return ATRASO_MS / 1000 + 0.05
 
 
 def test_o_clique_na_aba_escolhe_e_a_escolha_fica_no_layout(tmp_path):

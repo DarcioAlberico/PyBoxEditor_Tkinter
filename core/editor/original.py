@@ -37,6 +37,8 @@ from core.editor.modelo import Capitulo, Livro, MarcaDePagina, Origem
 DPI_PADRAO = 300
 _RE_TAG_COM_ORIGEM = re.compile(r"<[a-zA-Z][\w:-]*\b[^>]*\bdata-origem-bloco\s*=[^>]*>")
 _RE_ATRIBUTO = re.compile(r"""([\w:-]+)\s*=\s*(["'])(.*?)\2""", re.S)
+#: A marca de página do código (`<hr class="pagina" epub:type="pagebreak" …/>`).
+_RE_MARCA_DE_PAGINA = re.compile(r"""<[a-zA-Z][^>]*\b(?:epub:type|role)\s*=\s*["'](?:doc-)?pagebreak["'][^>]*>""")
 
 
 def pdf_do_livro(livro: Livro, documento: Any = None) -> str:
@@ -100,20 +102,47 @@ def escala_da_pagina(ajuste: str | float, largura: float, altura: float, largura
     return min(escala, LARGURA_MAXIMA_PX / max(1.0, largura_pt))
 
 
-def origem_na_linha(texto: str, linha: int) -> Origem | None:
-    """A origem do bloco do código na `linha` (1-based): a última tag com `data-origem-*` que começa em ≤ linha."""
-    escolhida = None
-    linha_da_tag = 1
-    ultimo = 0
-    for achado in _RE_TAG_COM_ORIGEM.finditer(texto):
-        linha_da_tag += texto.count("\n", ultimo, achado.start())
-        ultimo = achado.start()
-        if linha_da_tag > linha:
-            break
-        escolhida = achado.group(0)
-    if escolhida is None:
+def _inicio_da_linha(texto: str, linha: int) -> int:
+    """O deslocamento do começo da `linha` (1-based) no texto; depois do fim, o tamanho dele."""
+    pos = 0
+    for _ in range(max(0, linha - 1)):
+        pos = texto.find("\n", pos)
+        if pos < 0:
+            return len(texto)
+        pos += 1
+    return pos
+
+
+def origem_na_linha(texto: str, linha: int, vizinha: bool = False) -> Origem | None:
+    """
+    A origem do bloco do código na `linha` (1-based): a última tag com `data-origem-*` que
+    começa em ≤ linha. Com `vizinha` (a página que se mostra, ED-29), a linha antes do primeiro
+    bloco — o cabeçalho, a marca de página — fica com a página do bloco seguinte, sem caixa,
+    como a marca no modo texto (`origem_vizinha`).
+    """
+    limite = _inicio_da_linha(texto, linha + 1)
+    tags = list(_RE_TAG_COM_ORIGEM.finditer(texto))
+    antes = [m for m in tags if m.start() < limite]
+    escolhida = antes[-1] if antes else None
+    if not vizinha:
+        return _origem_da_tag(escolhida)
+    marcas = [m.start() for m in _RE_MARCA_DE_PAGINA.finditer(texto)]
+    marca = max((p for p in marcas if p < limite), default=None)
+    if escolhida is not None and (marca is None or marca < escolhida.start()):
+        return _origem_da_tag(escolhida)
+    seguinte = next((m for m in tags if m.start() >= limite), None)
+    if seguinte is None:
         return None
-    attrs = {m.group(1): m.group(3) for m in _RE_ATRIBUTO.finditer(escolhida)}
+    if marca is not None and any(limite <= p < seguinte.start() for p in marcas):
+        return None                     # a página da marca não tem bloco do PDF: o seguinte é de outra
+    origem = _origem_da_tag(seguinte)
+    return replace(origem, caixa=None, fundidas=[]) if origem is not None else None
+
+
+def _origem_da_tag(achado: Any) -> Origem | None:
+    if achado is None:
+        return None
+    attrs = {m.group(1): m.group(3) for m in _RE_ATRIBUTO.finditer(achado.group(0))}
     return dialeto.origem_de_atributos(attrs)
 
 
