@@ -709,22 +709,63 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 
 | Fase | Estado | Base | Limiar (commit) | Commits | AbbyChessCraft (falhas antes → depois) | Pendente de |
 |---|---|---|---|---|---|---|
-| ME-00a | em andamento | `1869944` (a de texto da série: o `HEAD` desta fase) | — | — | a contar | — |
+| ME-00a | fechada | `facfaf8`: 47 erros de caractere (16/0/9/22), CER 0,91% | L-02 (`facfaf8`) | `facfaf8`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 
 ### Registro da ME-00a
 
-**2026-12-04, em andamento.** O commit que cria `tests/test_spec_motor_de_estrutura.py` (M-47)
-escreve esta linha. Entregues: os leitores da rodada e do A/B montados por
+**Fechada em 2026-12-04.** O código entrou em `facfaf8` (que escreveu a linha `em andamento`, como a
+M-47 pede); este registro a fecha. Entregues: os leitores da rodada e do A/B montados por
 `ExtratorDeLivro._leitores()` e `OpcoesDeLeitura.kwargs()`, com o padrão de antes preservado (um
-espião compara os argumentos de `livro.extrair` com os da exportação); `--com-lexico` (o léxico
-congelado, `lexico.carregar(caminho_usuario=None)`, com o SHA dos dois arquivos, e a prova visual do
-reparo, como a janela com o dicionário), `--camada {nunca,auto}`, `--gravar-predicoes` (o
-`<rodada>.predicoes.jsonl` fora do git pelo `*.predicoes.jsonl` do `.gitignore`, o SHA-256 e as versões
-no JSON), `--livro` com `--paginas` e `--idioma` (M-78, em `<rodadas>/livros/`, fora do glob da última
-rodada), `--linha {conserto,melhoria}` com `--comparar-com` repetível (a L-01 por
-`pioras_em_contagem`, e a base de outra configuração recusada), `construir_parser()` nos dois
-scripts; `config.paths.pasta_das_rodadas()` (`PYBOXEDITOR_RODADAS_DIR`, reapontada pelo
-`tests/conftest.py`) e `repositorio_do_abbychesscraft()` (`PYBOXEDITOR_ABBY_DIR`); o nome da rodada
-com segundos, e a rodada recusa sobrescrever. O que falta para fechar: as duas execuções no `HEAD`
-com `--gravar-predicoes`, com e sem léxico (L-02); a M-78 no Dvoretsky, duas vezes; a contagem de
-falhas da suíte do AbbyChessCraft; e a recontagem da L-18 (b).
+espião compara os argumentos de `livro.extrair` com os da exportação, e a rodada sem opção pede o
+que sempre pediu); `--com-lexico` (o léxico congelado, `lexico.carregar(caminho_usuario=None)`, com o
+SHA dos dois arquivos, e a prova visual do reparo, como a janela com o dicionário), `--camada
+{nunca,auto}`, `--gravar-predicoes` (o `<rodada>.predicoes.jsonl` fora do git pelo
+`*.predicoes.jsonl` do `.gitignore`, o SHA-256 e as versões no JSON), `--livro` com `--paginas` e
+`--idioma` (M-78, em `<rodadas>/livros/`, fora do glob da última rodada), `--linha
+{conserto,melhoria}` com `--comparar-com` repetível (a L-01 por `pioras_em_contagem`; a base de outra
+configuração — léxico, camada, dpi, geometria, ensemble, interpretador — é recusada só nessa linha,
+e o portão de CER de antes segue como era), `construir_parser()` nos dois scripts;
+`config.paths.pasta_das_rodadas()` (`PYBOXEDITOR_RODADAS_DIR`, reapontada pelo `tests/conftest.py`)
+e `repositorio_do_abbychesscraft()` (`PYBOXEDITOR_ABBY_DIR`); o nome da rodada com segundos, e a
+rodada recusa sobrescrever. Testes: `tests/test_rodada_motor.py` (14) e
+`tests/test_spec_motor_de_estrutura.py` (18; a colisão com o AbbyChessCraft roda nesta máquina e pula
+na CI).
+
+**Medidas** (no `HEAD` `facfaf8`, árvore sem mudança rastreada, `.venv` com Python 3.13.2, torch
+2.10.0+cpu em 6 threads, PyMuPDF 1.27.1, Tesseract 5.5.0.20241111 com o `eng` do `tessdata_fast`
+— SHA `7d4322bd2a77…` —, pesos `6b613d07…` / `efc8b3c5…` / `1b4631f1…`, gravados em cada JSON):
+
+- **Identidade do corpus (L-02).** Quatro rodadas com `--gravar-predicoes`, duas sem e duas com
+  `--com-lexico` (`benchmarks/rodadas/2026-12-04-200114`, `-200149`, `-200223`, `-200256`): as quatro
+  `.predicoes.jsonl` têm o mesmo SHA-256, `730dbcf656b1…`; as versões gravadas são iguais; nenhuma
+  `falha`. Os números: **47 erros de caractere** (Aagaard p30 16, Nunn p237 0, Yusupov p34 9, p47 22),
+  CER 0,91%, os mesmos da `2026-11-25-1815` (informativo). **O léxico congelado não muda um byte do
+  corpus** — o que a rodada 13 da revisão da spec mediu para a parte lexical do corretor (zero trocas
+  no corpus real), agora também para o reparo com a prova visual. A base de texto da série é esta: 47.
+- **Identidade de um livro sem referência (M-78).** O Dvoretsky inteiro com `--livro --camada auto
+  --gravar-predicoes`, duas vezes (`benchmarks/rodadas/livros/…-2026-12-04-200332`, `-200446`): 816
+  páginas, 815 pela camada (a página 1 é recusada: "sem camada de texto"), nenhuma falha, 72 s cada;
+  as predições iguais byte a byte (`16268c652afc…`).
+- **AbbyChessCraft** (`91a4576`, `.venv` dele, `pytest -q -n 4 -p no:cacheprovider`, `PYTHONPATH` na
+  exportação limpa, `core.__file__` conferido): contra `1869944`, 6 falhas, 2.914 passam, 4 pulados;
+  contra `facfaf8`, **as mesmas 6**. Elas são a base dele para a série:
+  `test_editar_boxes.py::test_dividir_empilhados_de_verdade_continua_no_eixo_do_core`,
+  `test_espaco.py::test_os_editores_cabem_no_inspetor_de_296_px[palavra]`,
+  `test_espaco.py::test_o_cartao_saude_cabe_na_gaveta_de_150`,
+  `test_espaco.py::test_f9_em_1366_abre_a_gaveta_de_150_sem_estreitar_a_imagem`,
+  `test_espaco.py::test_abrir_e_fechar_a_gaveta_nao_deixa_os_tamanhos_derivarem`,
+  `test_estilo.py::test_o_tema_escuro_pinta_os_controles_pelo_fusion`.
+- **A recontagem da L-18 (b)** (`scripts/fila_de_suspeitas.py --limite 0`, as quatro páginas contra
+  as referências de `preview_ocr/referencia/`): a fila de hoje deixa passar **7** linhas erradas
+  (eram 11 em `REVISAO_MODOS_OCR.md:323-335`): Aagaard p30 3, Nunn p237 0, Yusupov p34 2, p47 2. **De
+  notação, 2**, as duas na p30: o `⩲` lido no lugar do `±` (`26.♘g3⩲`) e o `♕c1` no lugar do `♕e1`
+  (`58...♕c1!`). O resto é prosa (`Bur`), cisco (`Solutions f7`, `33`) e tipografia (`🗸`, `—`).
+  **O teto do motor é no máximo 1**: o `⩲`/`±` é um NAG válido dos dois jeitos, e o replay não o vê;
+  o `♕c1` só se ele deixar o lance ilegal ou quebrar o seguinte. Com teto abaixo de 3, **o (b) da L-18
+  é descritivo** (a regra da spec §7). De passagem: a Nunn p237 tem hoje 2 falsos positivos na fila
+  (4 linhas suspeitas certas, 2 não), que em setembro não tinha — fica para a ME-08b, que mede a fila.
+
+**Comandos.** `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico]`;
+`scripts/rodada_do_corpus.py --livro "PDF/Dvoretsky…/….pdf" --camada auto --gravar-predicoes`; a suíte
+do AbbyChessCraft como acima; `scripts/fila_de_suspeitas.py <pdf> --paginas N --referencia <pasta>
+--limite 0`. **Saída:** entra (é régua; não muda leitura).
