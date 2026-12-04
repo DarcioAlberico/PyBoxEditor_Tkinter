@@ -23,7 +23,7 @@ def test_a_chave_do_idioma(escrito, chave):
 def test_o_portugues_e_o_mesmo_em_toda_parte(escrito):
     assert alfabeto.permitido("ç", escrito) and not alfabeto.permitido("Š", escrito)
     assert OCRService._idioma_tesseract(escrito) == "por"
-    assert livro._corrigir_prosa_contextual("TIBD; 2. TIC+, RIT; 3.", escrito, fuzzy=False) \
+    assert livro._corrigir_prosa_contextual("TIBD; 2. TIC+, RIT; 3.", escrito) \
         == "T1BD; 2. T1C+, R1T; 3."
 
 
@@ -31,8 +31,8 @@ def test_o_portugues_e_o_mesmo_em_toda_parte(escrito):
 def test_o_ingles_tambem(escrito):
     assert not alfabeto.permitido("ç", escrito)
     assert OCRService._idioma_tesseract(escrito) == "eng"
-    assert livro._corrigir_prosa_contextual("Blackhasto play arc", escrito, fuzzy=False) \
-        == "Black has to play are"
+    assert livro._corrigir_prosa_contextual("Blackhasto play buc", escrito) \
+        == "Black has to play but"
 
 
 def test_o_idioma_que_o_projeto_nao_conhece_passa_como_veio():
@@ -42,7 +42,7 @@ def test_o_idioma_que_o_projeto_nao_conhece_passa_como_veio():
 
 @pytest.mark.parametrize("linha", ["tu andas bem", "o arc de triunfo", "a zame", "chen Ping"])
 def test_o_portugues_nao_recebe_remendo_do_ingles(linha):
-    assert livro._corrigir_prosa_contextual(linha, "pt", fuzzy=False) == linha
+    assert livro._corrigir_prosa_contextual(linha, "pt") == linha
     assert livro._corrigir_frases_de_prosa(linha, "pt-BR") == linha
 
 

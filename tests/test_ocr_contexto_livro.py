@@ -95,28 +95,37 @@ def test_glifo_de_promocao_fica_depois_do_sinal_de_igual():
 
 def test_corretor_contextual_corrige_erros_frequentes_sem_mudar_nome():
     resultado = livro._corrigir_prosa_contextual(
-        "the full poinc. A beauciful move, but wuld che queen")
+        "the full poinc. A beauciful move, but wuld rhe queen")
 
     assert "full point" in resultado
     assert "beautiful move" in resultado
     assert "would the queen" in resultado
     assert livro._corrigir_prosa_contextual("Jianu Saidy") == "Jianu Saidy"
+    # `che`, `chen`, `chis`, `arc`, `payers` e `pointe` saíram da tabela (ME-00b, M-61):
+    # sobre a camada limpa do Dvoretsky eles trocavam nome e palavra certa (`Zhu Chen`).
+    assert livro._corrigir_prosa_contextual("Zhu Chen and Che played an arc") == \
+        "Zhu Chen and Che played an arc"
 
 
-def test_corretor_contextual_corrige_maiusculas_e_erros_de_prosa_do_yusupov():
+def test_corretor_contextual_so_troca_palavra_toda_em_minusculas():
+    """A tabela direta vale só em token todo em minúsculas (ME-00b, M-61): `Whice` no
+    começo da frase fica, como o `IC` de um torneio não vira `IT`."""
     resultado = livro._corrigir_prosa_contextual(
-        "Whice exploits the outpost; chen earns one pointe."
+        "whice exploits the outpost; Whice earns one poinc at the IC."
     )
 
-    assert resultado == "White exploits the outpost; then earns one point."
+    assert resultado == "white exploits the outpost; Whice earns one point at the IC."
 
 
-def test_corretor_remove_figurina_falsa_colada_a_palavra_de_prosa():
+def test_corretor_nao_toca_token_com_figurina():
+    """O token com figurina fica com a cadeia (ME-00b, M-61): a figurina falsa colada à
+    palavra (`♗tisfaction`) só saía quando a parte lexical corrigia o resto, e essa parte
+    não olha mais token com figurina ou dígito."""
     resultado = livro._corrigir_prosa_contextual(
-        "immediate tactical ♗tisfaction."
+        "immediate tactical ♗tisfaction. tisfaction"
     )
 
-    assert resultado == "immediate tactical satisfaction."
+    assert resultado == "immediate tactical ♗tisfaction. satisfaction"
 
 
 def test_corretor_corrige_erros_de_prosa_contextuais_observados_no_aagaard():
@@ -202,14 +211,11 @@ def test_correcao_de_frase_atravessa_quebra_de_linha_do_paragrafo():
 
 
 def test_trocas_diretas_nao_dependem_do_vocabulario_de_frequencia(monkeypatch):
-    # Sem `wordfreq` a busca aproximada é desligada, mas a tabela desta fonte
-    # continua valendo: era ela que devolvia a linha intocada quando o pacote
-    # opcional faltava no interpretador.
-    monkeypatch.setitem(livro._VOCABULARIO_OCR, "en", None)
+    # A tabela desta fonte vale sem `wordfreq`: o corretor não usa mais vocabulário de
+    # frequência nenhum (a busca aproximada saiu na ME-00b do motor de estrutura).
     monkeypatch.setitem(sys.modules, "wordfreq", None)
+    monkeypatch.setitem(sys.modules, "rapidfuzz", None)
 
-    resultado = livro._corrigir_prosa_contextual(
-        "Whice exploits che outpost; a nice movc")
+    resultado = livro._corrigir_prosa_contextual("whice exploits rhe outpost; a nice movc")
 
-    assert resultado == "White exploits the outpost; a nice movc"
-    assert livro._VOCABULARIO_OCR["en"] == []
+    assert resultado == "white exploits the outpost; a nice movc"

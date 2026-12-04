@@ -42,7 +42,7 @@ import itertools
 import os
 from dataclasses import dataclass, field
 from math import isnan, nan
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 
 import fitz
@@ -776,12 +776,16 @@ def _celulas_de_ornamento(respingos: Sequence[BoxEntry], escala: float) -> set:
 
 
 GLIFOS_DE_XADREZ = frozenset("♔♕♖♗♘♙♚♛♜♝♞♟")
-_VOCABULARIO_OCR = {}
 _ERROS_OCR_FREQUENTES = {
     # Confusões recorrentes desta fonte no Tesseract latino. São formas
     # improváveis em prosa inglesa e, ao contrário de um corretor genérico,
     # não alteram nomes próprios nem palavras já legítimas.
-    "che": "the",
+    #
+    # **Saíram `che`, `chen`, `chis`, `arc`, `payers` e `pointe`** (ME-00b do motor de
+    # estrutura, M-61): são palavras de verdade ou nomes — `Zhu Chen`, `Che`, o `arc` da
+    # trajetória, os `payers` —, e sobre a camada limpa do Dvoretsky a tabela os trocava
+    # (rodada 7 da revisão da spec: 21 trocas, todas erradas). A tabela vale só em token
+    # todo em minúsculas (`IC` de um torneio não vira `IT`).
     "buc": "but",
     "wuld": "would",
     "poinc": "point",
@@ -790,21 +794,16 @@ _ERROS_OCR_FREQUENTES = {
     "acurate": "accurate",
     "afrer": "after",
     "ambitius": "ambitious",
-    "payers": "players",
     "havc": "have",
     "afcr": "after",
-    "chis": "this",
     "ic": "it",
     "rhe": "the",
-    "arc": "are",
     "macerial": "material",
     "attempc": "attempt",
     "bese": "best",
     "whice": "white",
     "whie": "white",
     "whitc": "white",
-    "chen": "then",
-    "pointe": "point",
     "befence": "defence",
     "defcnce": "defence",
     "activatcs": "activates",
@@ -2402,59 +2401,32 @@ def _espacar_traco(texto: str) -> str:
     return RE_TRACO_COLADO_ANTES.sub(r" \1", texto)
 
 
-#: O que a busca aproximada respondeu, por idioma: `(vocabulário, {palavra: resposta})`. A
-#: resposta vale para o vocabulário de que saiu — o vocabulário trocado começa outra.
-_APROXIMACOES: Dict[str, Tuple[Sequence[str], Dict[str, str]]] = {}
-#: Palavras lembradas por idioma: um livro tem dezenas de milhares de formas, e o teto só
-#: existe para a sessão que lê muitos.
-TETO_DE_APROXIMACOES = 200_000
+def _corrigir_prosa_contextual(texto: str, idioma: str = "en") -> str:
+    """Corrige os erros tipográficos claros da prosa, sem tocar em nome nem em lance.
 
+    **Duas partes** (ME-00b do motor de estrutura, M-61). As **normalizações**
+    (`_normalizar_prosa`) — o `¥` da trama, o espaço antes da pontuação, o traço, a
+    figurina com a casa, as frases — não dependem de vocabulário. A **parte lexical**
+    (`_corrigir_palavras`) é a tabela direta das deformações desta fonte no Tesseract.
 
-def _aproximar(palavra: str, idioma: str, vocabulario: Sequence[str]) -> str:
-    """A palavra comum de que `palavra` é um erro claro, ou ela mesma.
-
-    Lembrada por palavra e idioma (RG-16b, R-24): a busca passa pelo vocabulário inteiro —
-    100 mil palavras, 10 ms cada —, e a prosa repete as mesmas palavras."""
-    lista, respostas = _APROXIMACOES.get(idioma, (None, {}))
-    if lista is not vocabulario or len(respostas) >= TETO_DE_APROXIMACOES:
-        respostas = {}
-        _APROXIMACOES[idioma] = (vocabulario, respostas)
-    if palavra not in respostas:
-        respostas[palavra] = _aproximar_sem_memoria(palavra, idioma, vocabulario)
-    return respostas[palavra]
-
-
-def _aproximar_sem_memoria(palavra: str, idioma: str, vocabulario: Sequence[str]) -> str:
-    from rapidfuzz import fuzz, process
-    from wordfreq import zipf_frequency
-
-    candidatos = process.extract(palavra, vocabulario, scorer=fuzz.ratio,
-                                 limit=3, score_cutoff=74)
-    if not candidatos:
-        return palavra
-    melhor, similaridade, _ = candidatos[0]
-    if (melhor == palavra
-            or similaridade < 74
-            or zipf_frequency(melhor, idioma) < 4.0
-            or zipf_frequency(melhor, idioma) <= zipf_frequency(palavra, idioma) + 0.3):
-        return palavra
-    # Ambiguidade lexical: não escolhe entre duas palavras igualmente
-    # próximas, pois isso seria pior que deixar a revisão sinalizar a forma.
-    if (len(candidatos) > 1 and candidatos[1][1] == similaridade
-            and zipf_frequency(candidatos[1][0], idioma) >= 4.0):
-        return palavra
-    return melhor
-
-
-def _corrigir_prosa_contextual(texto: str, idioma: str = "en", *,
-                               fuzzy: bool = True) -> str:
-    """Corrige erros tipográficos claros usando um vocabulário de frequência.
-
-    Não é um corretor livre: só atua em palavras minúsculas, com pelo menos
-    três letras, quando a alternativa comum tem similaridade alta e frequência
-    muito maior. Assim nomes de jogadores, cabeçalhos e notação continuam
-    sendo responsabilidade do OCR especializado.
+    **A busca aproximada saiu.** Ela trocava a palavra rara pela comum mais parecida do
+    vocabulário de frequência (wordfreq, 100 mil palavras) e, sobre a camada limpa do
+    Dvoretsky, fez 21 trocas, todas erradas (`5.bxc7+–` → `5.bc7+–`, `misjudging` →
+    `judging`); com as regras da M-61 — o token com dígito ou figurina de fora, só em
+    palavra que o léxico não conhece — ainda fez 15 em 165 mil palavras (`guideposts` →
+    `deposits`, `rook-versusknight` → `rook-overnight`), e no corpus de referência não
+    fazia troca nenhuma. A tabela direta passou o mesmo controle com zero trocas
+    (`scripts/medidas/controle_do_corretor.py`).
     """
+    if not texto:
+        return texto
+    return _corrigir_palavras(_normalizar_prosa(texto, idioma), idioma)
+
+
+def _normalizar_prosa(texto: str, idioma: str = "en") -> str:
+    """A parte do corretor de prosa que não depende de vocabulário (M-61): o `¥` da
+    trama, o espaço antes da pontuação, o traço, a figurina com a casa, os resíduos
+    `=`/`~`, as frases, o lance descritivo em português."""
     if not texto:
         return texto
     # A trama da coluna de conteúdo faz o Tesseract devolver marcas de
@@ -2484,65 +2456,41 @@ def _corrigir_prosa_contextual(texto: str, idioma: str = "en", *,
         texto = re.sub(r"\bof['’]a\b", "of a", texto, flags=re.IGNORECASE)
     texto = _corrigir_frases_de_prosa(texto, idioma)
     texto = re.sub(r"\s+", " ", texto).strip()
-    # As trocas diretas são deformações de palavras inglesas (`arc` → `are`).
-    erros = _ERROS_OCR_FREQUENTES if idioma == "en" else {}
-    chave_idioma = "pt" if idioma == "pt" else "en"
-    if chave_idioma == "pt":
+    if idioma == "pt":
         texto = _corrigir_lances_descritivos(texto)
-    # As trocas diretas são conhecimento desta fonte, não do vocabulário: elas
-    # valem mesmo sem `wordfreq`/`rapidfuzz` instalados. Só a busca aproximada
-    # depende dos dois, e sem eles ela é desligada em silêncio, como qualquer
-    # outra melhoria opcional do caminho de livro.
-    vocabulario = _VOCABULARIO_OCR.get(chave_idioma) if fuzzy else None
-    if fuzzy and vocabulario is None:
-        try:
-            from wordfreq import top_n_list
-            vocabulario = top_n_list(chave_idioma, 100000)
-        except Exception:
-            uma_vez(log, "wordfreq-vocabulario", logging.WARNING,
-                    "sem o wordfreq, o corretor de prosa fica sem vocabulário e não aproxima palavras")
-            vocabulario = []
-        _VOCABULARIO_OCR[chave_idioma] = vocabulario
-    if vocabulario:
-        try:
-            import rapidfuzz  # noqa: F401 — só se há; quem usa é `_aproximar`
-            import wordfreq  # noqa: F401
-        except Exception:
-            uma_vez(log, "rapidfuzz", logging.WARNING,
-                    "sem o rapidfuzz, o corretor de prosa não aproxima palavras")
-            vocabulario = []
+    return texto
+
+
+def _corrigir_palavras(texto: str, idioma: str = "en") -> str:
+    """A parte lexical do corretor de prosa (M-61): a tabela direta, token a token, sobre
+    o texto já normalizado.
+
+    - O token com dígito ou figurina fica: é lance, casa ou número, e não prosa (o
+      `5.bxc7+–` escapava de `_e_token_de_notacao` pelo `+–` colado). Por isso também
+      não sai mais a figurina falsa colada à palavra (`♗tisfaction`).
+    - A tabela só vale em palavra toda em minúsculas: nome, cabeçalho e sigla ficam
+      (`Che`, `IC`).
+    """
+    if not texto:
+        return texto
+    idioma = idioma_normalizado(idioma) or "en"
+    # As trocas diretas são deformações de palavras inglesas (`buc` → `but`).
+    erros = _ERROS_OCR_FREQUENTES if idioma == "en" else {}
+    if not erros:
+        return texto
 
     def corrigir(match: re.Match[str]) -> str:
         palavra = match.group(0)
-        direta = erros.get(palavra.casefold())
-        if direta is not None:
-            if palavra.isupper():
-                return direta.upper()
-            return direta.capitalize() if palavra[:1].isupper() else direta
-        if (not vocabulario or len(palavra) < 3 or palavra.isupper()
-                or palavra[:1].isupper() or not palavra.islower()):
+        if not palavra.islower():
             return palavra
-        return _aproximar(palavra, chave_idioma, vocabulario)
+        return erros.get(palavra, palavra)
 
     def corrigir_token(token: str) -> str:
-        # Uma figurina isolada pode ser um falso positivo da cadeia no começo
-        # de uma palavra (``♗tisfaction``). Só a remove quando o sufixo inteiro
-        # recebe uma correção lexical clara; assim ``♘e4`` e nomes não viram
-        # prosa por heurística.
-        padrao = (r"^(?:[" + re.escape("".join(GLIFOS_DE_XADREZ))
-                  + r"])([A-Za-zÀ-ÿ]{4,})([^A-Za-zÀ-ÿ]*)$")
-        achado = re.fullmatch(padrao, token)
-        if achado:
-            sufixo = re.sub(r"[A-Za-zÀ-ÿ]+", corrigir, achado.group(1))
-            if sufixo != achado.group(1):
-                return sufixo + achado.group(2)
-        if _e_token_de_notacao(token):
+        if _e_token_de_notacao(token) or any(c.isdigit() or c in GLIFOS_DE_XADREZ
+                                              for c in token):
             return token
         return re.sub(r"[A-Za-zÀ-ÿ]+", corrigir, token)
 
-    # O lance não passa pelo corretor. Ele corria sobre a linha inteira, e a
-    # busca aproximada trocava `axb4` por `ab4` e `cxd5` por `cd5`: são três
-    # letras, minúsculas, e `ab4` não está no vocabulário, mas `ab` está.
     return " ".join(corrigir_token(token) for token in texto.split(" "))
 
 
@@ -4214,7 +4162,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
             ler_faixa=ler_faixa, fusao=fusao, idioma_ocr=idioma_ocr,
             candidatas=candidatas)
         if origem == "glyph" and dominio != "notation":
-            texto = _corrigir_prosa_contextual(texto, idioma_ocr, fuzzy=False)
+            texto = _corrigir_prosa_contextual(texto, idioma_ocr)
         roteamento.append({**registro, "texto": texto, "celula": rotulo})
         return texto, n
 
@@ -4263,7 +4211,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
                 # (RG-15, R-22): o negrito pula o parágrafo fora de passo, e o
                 # reparo de baixo indexa os boxes pelo caractere.
                 corrigido = _corrigir_juncoes(
-                    _corrigir_prosa_contextual(texto, idioma_ocr, fuzzy=False), lex, idioma_ocr)
+                    _corrigir_prosa_contextual(texto, idioma_ocr), lex, idioma_ocr)
                 if corrigido != texto:
                     pesos, vaos = _transferir_medidas(texto, corrigido, pesos, vaos)
                     [caixas] = _transferir_medidas(texto, corrigido, caixas, vazio=-1)

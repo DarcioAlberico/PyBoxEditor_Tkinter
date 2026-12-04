@@ -838,7 +838,8 @@ class NeuralPredictor:
             return []
         k = max(1, min(int(k), probs.shape[0]))
         valores, indices = torch.topk(probs, k)
-        return [(self.idx_to_char.get(int(i), "?"), float(v))
+        # Índice sem caractere sai vazio, e não `"?"`: o `?` é NAG (ME-00b, M-56).
+        return [(self.idx_to_char.get(int(i), ""), float(v))
                 for v, i in zip(valores, indices)]
 
     def probabilidade_de(self, img_np, char: str) -> float:
@@ -926,7 +927,9 @@ class NeuralPredictor:
 
     def predict(self, img_np):
         if not self.loaded:
-            return "?", 0.0
+            # Vazio, e não `"?"` (ME-00b, M-56): o `?` é um NAG de verdade, e o crivo de
+            # notação o aceitaria como leitura. É o contrato de `predict_neural`.
+            return "", 0.0
 
         # Preprocess
         if len(img_np.shape) == 3:
@@ -953,6 +956,6 @@ class NeuralPredictor:
             idx = predicted.item()
             confidence = conf.item()
             
-            char = self.idx_to_char.get(idx, "?")
+            char = self.idx_to_char.get(idx, "")
             
             return char, confidence

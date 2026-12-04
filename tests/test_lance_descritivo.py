@@ -60,5 +60,5 @@ def test_sem_lance_na_linha_nada_muda(linha):
 
 def test_so_em_portugues():
     linha = "TIBD; 2. TIC+, RIT; 3."
-    assert livro._corrigir_prosa_contextual(linha, "pt", fuzzy=False) == "T1BD; 2. T1C+, R1T; 3."
-    assert livro._corrigir_prosa_contextual(linha, "en", fuzzy=False) == linha
+    assert livro._corrigir_prosa_contextual(linha, "pt") == "T1BD; 2. T1C+, R1T; 3."
+    assert livro._corrigir_prosa_contextual(linha, "en") == linha

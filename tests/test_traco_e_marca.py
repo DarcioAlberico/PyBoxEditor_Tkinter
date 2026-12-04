@@ -26,7 +26,7 @@ def test_o_traco_espacado_de_um_lado_fica_espacado_dos_dois():
     assert livro._espacar_traco("and wins –see diagram") == "and wins – see diagram"
     assert livro._espacar_traco("wins— see") == "wins — see"
     # E pelo corretor da linha, que é por onde a linha fundida passa.
-    assert (livro._corrigir_prosa_contextual("4...♔f7? 5 ♔b2! and wins —see diagram", fuzzy=False)
+    assert (livro._corrigir_prosa_contextual("4...♔f7? 5 ♔b2! and wins —see diagram")
             == "4...♔f7? 5 ♔b2! and wins — see diagram")
 
 

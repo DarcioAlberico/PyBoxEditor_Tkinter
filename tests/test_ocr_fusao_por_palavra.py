@@ -210,7 +210,8 @@ def test_o_corretor_nao_toca_no_lance():
     resultado = livro._corrigir_prosa_contextual(
         "29.exf5 axb4 cxd5 bxa3 the bese ic arc")
 
-    assert resultado == "29.exf5 axb4 cxd5 bxa3 the best it are"
+    # O `arc` fica: é palavra, e saiu da tabela direta (ME-00b, M-61).
+    assert resultado == "29.exf5 axb4 cxd5 bxa3 the best it arc"
 
 
 # ----------------------------------------------------------------------

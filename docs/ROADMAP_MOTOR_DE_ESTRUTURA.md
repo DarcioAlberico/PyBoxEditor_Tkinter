@@ -710,6 +710,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | Fase | Estado | Base | Limiar (commit) | Commits | AbbyChessCraft (falhas antes → depois) | Pendente de |
 |---|---|---|---|---|---|---|
 | ME-00a | fechada | `facfaf8`: 47 erros de caractere (16/0/9/22), CER 0,91% | L-02 (`facfaf8`) | `facfaf8`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
+| ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
 
 ### Registro da ME-00a
 
@@ -769,3 +770,56 @@ na CI).
 `scripts/rodada_do_corpus.py --livro "PDF/Dvoretsky…/….pdf" --camada auto --gravar-predicoes`; a suíte
 do AbbyChessCraft como acima; `scripts/fila_de_suspeitas.py <pdf> --paginas N --referencia <pasta>
 --limite 0`. **Saída:** entra (é régua; não muda leitura).
+
+### Registro da ME-00b
+
+**Fechada em 2026-12-04, saída "a parte lexical que não passa sai".** Entregues:
+
+- **M-56.** `NeuralPredictor.predict` sem modelo e o índice que o mapa não tem, em `predict` e em
+  `predict_topk`, devolvem `""`, e não `"?"` (o `?` é NAG, e o crivo o aceitaria como leitura).
+  `tests/test_neural_trainer.py::test_sem_modelo_nao_e_nag` e `::test_indice_desconhecido_nao_e_nag`.
+- **M-61.** O corretor de prosa em duas partes, `livro._normalizar_prosa` (o `¥` da trama, a
+  pontuação, o traço, a figurina com a casa, as frases, o descritivo em português) e
+  `livro._corrigir_palavras` (a tabela direta), e `_corrigir_prosa_contextual` é as duas em
+  sequência. A tabela vale só em palavra toda em minúsculas, nunca em token com dígito ou figurina,
+  e perdeu `che`, `chen`, `chis`, `arc`, `payers` e `pointe`. **A busca aproximada saiu**, e com ela
+  o `fuzzy=`, o vocabulário do wordfreq e a memória de respostas (`_aproximar`,
+  `tests/test_cache_do_corretor.py`); o `lex` não desce mais ao corretor, porque só existia para a
+  busca. O controle negativo é `scripts/medidas/controle_do_corretor.py`.
+
+**O controle negativo** (a camada dos PDFs da PD-20, só as páginas que `pdf_nativo.avaliar_pagina`
+aceita; as normalizações não contam):
+
+| PDF | SHA-256 | Páginas da camada | Palavras |
+|---|---|---|---|
+| `Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf` | `87dc42e279f7…` | 815 de 816 | 165.038 |
+| `Aagaard - Grandmaster Preparation - Calculation (2012) (2).pdf` | `83ead3069442…` | 0 de 475 (ClearScan) | 0 |
+| `Nunn - Secrets of Rook Endings (1999).pdf` | `2d5934d1bb54…` | 0 de 354 (ClearScan) | 0 |
+
+As opções medidas: **a tabela e a busca com as regras da M-61** (o token com dígito ou figurina de
+fora, a tabela só em minúsculas, a busca só com `lex` e só em palavra que ele não conhece, com o
+léxico congelado) — **15 trocas, todas da busca e todas erradas**: `unobvious` → `obvious` ×2,
+`gfile` → `file` ×2, `masterstva` → `masters` ×2, `guideposts` → `deposits`, `cruder` → `crude`,
+`“knight’smove` → `“knight’move`, `newlypromoted` → `promoted`, `misjudging` → `judging`,
+`antiopposition,` → `opposition,`, `problemist` → `problems`, `rook-versusknight` →
+`rook-overnight`, `elementarily)` → `elementary)` (o léxico de produção não conhece `misjudging`,
+`antiopposition` nem `problemist`, e só o editor carrega as flexões); **a tabela sozinha — 0
+trocas**. Na rodada 7 da revisão da spec, o corretor de antes fizera 21. O controle da PD-20 contava
+228 mil palavras com as páginas do Nunn e do Aagaard; a régua de hoje recusa as duas cópias
+(ClearScan), e o controle fica com as 165 mil do Dvoretsky.
+
+**L-01, linha de conserto** (`--linha conserto`, contra a base da fase, que é a da série): sem
+léxico, `benchmarks/rodadas/2026-12-04-202624` contra a `-200114`; com léxico, `-202655` contra a
+`-200223`. **As predições saem iguais byte a byte às da base** (`730dbcf656b1…` nas duas): 47 erros,
+nenhuma página muda. A busca nunca trocava nada no corpus (rodada 13), e as entradas que saíram da
+tabela e a regra da caixa também não. As duas rodadas foram medidas na árvore com a mudança ainda
+sem commit (`mudancas_sem_commit: true` no JSON).
+
+**AbbyChessCraft** (`91a4576`, `PYTHONPATH` na árvore com a mudança, `core.__file__` conferido): as
+mesmas 6 falhas da base; 2.915 passam e 3 pulam, um a mais que na exportação limpa porque a árvore
+principal tem a rede de glifos que a exportação não tem. A M-56 toca `_predictor`, que ele chama, e
+ele trata `""` como sem palpite (`abbychess/leitor.py:191-199`).
+
+**Comandos.** `scripts/medidas/controle_do_corretor.py` (sem argumentos, os três da PD-20 em `PDF/`);
+`scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] --linha conserto --comparar-com
+<base>`; a suíte do AbbyChessCraft como no registro da ME-00a.
