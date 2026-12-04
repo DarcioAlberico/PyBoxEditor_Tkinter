@@ -388,6 +388,7 @@ FERRAMENTAS = (
     _i("Próxima suspeita", "proxima_suspeita", "ED-18"),
     _i("Suspeita anterior", "suspeita_anterior", "ED-18"),
     _i("Reler a página do PDF…", "reler_do_pdf", "ED-18"),
+    _i("Reler o trecho marcado do PDF…", "reler_trecho", "ED-30"),
     _i("Clipes…", "clipes", "ED-02"),
 )
 

@@ -562,6 +562,53 @@ bloco: a página ficaria cinza, como a marca de página ficava no texto antes do
 
 ---
 
+## ED-30 — Reler só um trecho da página do PDF  *(escolha do usuário, 2026-12-04)*
+
+**Pedido:** "Reler só um trecho do PDF" — escolhido entre as próximas implementações, quando os
+roadmaps estavam fechados. O "Reler a página" (ED-18) refazia a página inteira.
+
+**Feito (2026-12-04):**
+- `ui/editor/original.py`: arrastar com o botão esquerdo na página do PDF marca um retângulo
+  (azul, tracejado); o clique sem arrasto continua levando ao bloco. A faixa de baixo diz quantos
+  blocos estão na área, com o começo do texto deles, e tem "Reler o trecho…" e ×; Esc tira a marca,
+  a página que muda também. O retângulo atravessa o zoom. Ferramentas → "Reler o trecho marcado do
+  PDF…" faz o mesmo.
+- `core/editor/original.py`: `recortar_pagina` grava um PDF de uma página recortada no trecho
+  (`set_cropbox`, também na página girada); o recorte limita a imagem **e** o texto do PDF (no
+  Karpov, p. 11: 2.321 caracteres na página, 591 numa faixa), e então os três modos de leitura
+  servem. O recorte vai ao mesmo processo do "Abrir PDF". `trazer_do_recorte` devolve os blocos à
+  página de origem (`page_id`, página, caixa em pixels da leitura dela); `trocar_regiao` tira só os
+  blocos do trecho e põe os relidos no lugar do primeiro (sem bloco no trecho, depois do último que
+  começa acima dele).
+- Quais blocos saem: a caixa põe no trecho o bloco com o centro dentro ou com 40 % da área coberta
+  (`COBERTURA_MINIMA`), e o texto confirma: sai o bloco de texto cujo texto volta no relido (60 %
+  dos caracteres, na ordem: `COBERTURA_DO_TEXTO`), e o sem texto (diagrama, figura); o outro
+  fica, e a confirmação diz qual ficou e por quê.
+- `tests/test_editor_original.py`: `test_recortar_pagina_corta_a_imagem_e_o_texto_tambem_na_pagina_girada`,
+  `test_trazer_do_recorte_e_trocar_so_os_blocos_do_trecho`,
+  `test_arrastar_na_pagina_marca_o_trecho_e_o_clique_ainda_vai_ao_bloco` e
+  `test_reler_o_trecho_troca_so_os_blocos_dele` (com o leitor de mentira, que confere que recebeu
+  só o recorte).
+- **Medido** (Karpov, p. 11, leitor real, "Automático"): reler um parágrafo de 4 linhas da coluna
+  da esquerda leva 6,0 s, contra 9,0 s da página inteira; o parágrafo volta inteiro ("18...f4?
+  Black closes the kingside…") e os outros 12 blocos da página ficam.
+
+**Achados (medidos, e o que se fez com eles):**
+- **A caixa de margem a margem.** O leitor dá a cada bloco a largura da página, também nas
+  duas colunas. Marcar a coluna da esquerda deixava o centro do bloco de fora (190,2 pt contra a
+  borda em 190) — daí os 40 % de área — e punha no trecho o bloco da direita na mesma altura
+  ("18...fxe4 Opening the position…"), que sumiria do livro. Daí o texto decidir: no Karpov, 1,00
+  para o bloco certo e 0,18 para o da outra coluna; o mesmo texto com 25 % e 40 % das letras
+  trocadas dá 0,86 e 0,68; blocos diferentes do livro, mediana 0,25 e p90 0,47. Depois do conserto:
+  1 → 1, o da direita fica.
+- **Duas linhas, a segunda curta.** O recorte de "had a different plan in mind to hurt the rook /
+  on b6." volta como duas cópias da primeira linha com a mesma caixa (uma com "b6." no lugar do
+  "a"), em "Automático" e em "Só OCR", com ou sem 18 pt de margem branca em volta. É o leitor com
+  essa entrada, não o recorte; trechos de 4 linhas ou mais voltam certos. Fica registrado, sem
+  conserto aqui: mudar a leitura pede o A/B das páginas de referência.
+
+---
+
 ## Registro de execução
 
 | Fase | Status | Data | Commit(s) | Medido (antes → depois) | O que divergiu da spec |
@@ -577,3 +624,4 @@ bloco: a página ficaria cinza, como a marca de página ficava no texto antes do
 | ED-27 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com a página aberta 324 → 645 px; página 301 → 366 px | a página fica também no modo Código |
 | ED-28 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Karpov p. 9: 72 % na largura, 144 % a 2×, ponto do mouse parado | zoom relativo à largura do painel |
 | ED-29 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Karpov no Código: coluna fica, linha 1 → p. 9 (antes, sem coluna) | uma escolha do F9 por vista |
+| ED-30 | **commitada** | 2026-12-04 | (ver "Feito" da fase) | Karpov p. 11: trecho 6,0 s contra 9,0 s da página; 1 → 1 com a outra coluna intacta | o texto confirma o que a caixa põe no trecho; duas linhas com a segunda curta saem duplicadas pelo leitor |

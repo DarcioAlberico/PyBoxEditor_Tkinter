@@ -3,7 +3,8 @@ Testes da ED-18: `core/editor/original.py` (a caixa em pontos, a origem na linha
 o bloco no ponto da página, a navegação pelas suspeitas, a troca dos blocos de uma página
 relida) e, na janela, a aba "Página do PDF" da coluna da direita (`F9`, ED-27) que segue o
 cursor nos dois modos e leva ao bloco pelo clique, o zoom dela (ED-28), a página sozinha na
-vista Código (ED-29), o `F4`, e "Reler a página do PDF…" com um leitor de mentira.
+vista Código (ED-29), o `F4`, e "Reler a página do PDF…" e "Reler o trecho" (ED-30) com um
+leitor de mentira.
 
 Rodar sem pytest:      python tests/test_editor_original.py
 """
@@ -100,6 +101,81 @@ def test_ajuste_e_escala_do_zoom():
     assert co.escala_da_pagina("pagina", 150, 9999, 300, 420) == 0.5         # a largura manda
     assert co.escala_da_pagina(1.5, 600, 420, 300, 420) == 3.0
     assert co.escala_da_pagina(6.0, 3000, 420, 300, 420) == co.LARGURA_MAXIMA_PX / 300     # o teto da imagem
+
+
+def test_recortar_pagina_corta_a_imagem_e_o_texto_tambem_na_pagina_girada(tmp_path):
+    import fitz
+
+    doc = fitz.open()
+    for rotacao in (0, 90):
+        pagina = doc.new_page(width=300, height=420)
+        pagina.insert_text((20, 40), "ALTO", fontsize=12)
+        pagina.insert_text((20, 400), "BAIXO", fontsize=12)
+        pagina.set_rotation(rotacao)
+    doc.save(str(tmp_path / "g.pdf"))
+    doc.close()
+    for indice in (0, 1):
+        with fitz.open(str(tmp_path / "g.pdf")) as vista:
+            pag = vista[indice]
+            # a palavra como o painel a vê (o get_text devolve sem a rotação)
+            alvo = next(fitz.Rect(w[:4]) * pag.rotation_matrix for w in pag.get_text("words") if w[4] == "BAIXO")
+        destino = str(tmp_path / f"r{indice}.pdf")
+        usado = co.recortar_pagina(str(tmp_path / "g.pdf"), indice, (alvo.x1 + 5, alvo.y1 + 5, alvo.x0 - 5,
+                                                                     alvo.y0 - 5), destino)
+        assert usado == pytest.approx((alvo.x0 - 5, alvo.y0 - 5, alvo.x1 + 5, alvo.y1 + 5))
+        with fitz.open(destino) as recorte:
+            assert len(recorte) == 1 and recorte[0].get_text().strip() == "BAIXO"       # o ALTO ficou fora
+            assert recorte[0].rect.width == pytest.approx(alvo.width + 10)
+    with pytest.raises(ValueError, match="pequeno"):
+        co.recortar_pagina(str(tmp_path / "g.pdf"), 0, (10, 10, 12, 80), str(tmp_path / "x.pdf"))
+
+
+def test_trazer_do_recorte_e_trocar_so_os_blocos_do_trecho():
+    livro = _livro()
+    paragrafo = _bloco(livro, "Texto com negrito no meio.")           # caixa (0, 24, 192, 33,6) pt
+    regiao = (0, 20, 200, 40)
+    dentro = co.blocos_no_trecho(livro, 0, regiao, 300)
+    assert [b for _a, b in dentro] == [paragrafo]                       # o diagrama fica de fora
+    # a caixa de margem a margem: o centro (96 pt) fora do trecho, mas 47 % da área dentro
+    assert [b for _a, b in co.blocos_no_trecho(livro, 0, (0, 20, 90, 40), 300)] == [paragrafo]
+    assert co.blocos_no_trecho(livro, 0, (0, 20, 60, 40), 300) == []    # 31 %: fica
+    lido = modelo.Paragrafo(trechos=[modelo.Trecho(texto="Texto com negrlto no meio.")],
+                            origem=modelo.Origem(page_id="trecho-p0001", bloco_id="b0", pagina=0,
+                                                 caixa=(0, 0, 100, 20)))
+    marca = modelo.MarcaDePagina(pagina=1)
+    novos = co.trazer_do_recorte([marca, lido], "doc-p0001", 0, regiao, 150, 300)
+    assert novos == [lido]                                              # a marca do recorte sai
+    # (0, 0, 100, 20) px a 150 dpi = (0, 0, 48, 9,6) pt; mais o canto do trecho; a 300 dpi
+    assert lido.origem.caixa == (0, 83, 200, 123) and lido.origem.pagina == 0
+    assert lido.origem.page_id == "doc-p0001" and lido.origem.bloco_id == "trecho-b0"
+    cap = livro.capitulos[0]
+    posicao = cap.blocos.index(paragrafo)
+    antes = len(cap.blocos)
+    troca = co.trocar_regiao(livro, 0, regiao, novos, 300)
+    assert (troca.saidos, troca.entrados, troca.capitulos) == (1, 1, ["Text/cap-0001.xhtml"])
+    assert cap.blocos[posicao] is lido and len(cap.blocos) == antes and paragrafo not in cap.blocos
+    # um trecho sem bloco (o leitor pulou): entra depois do último bloco da página que começa acima
+    ultimo = [b for b in cap.blocos if getattr(b, "origem", None) is not None and b.origem.pagina == 0
+              and b.origem.caixa][-1]
+    pulado = modelo.Paragrafo(trechos=[modelo.Trecho(texto="pulado")],
+                              origem=modelo.Origem(page_id="doc-p0001", bloco_id="p", pagina=0,
+                                                   caixa=(0, 1300, 10, 1310)))
+    troca = co.trocar_regiao(livro, 0, (0, 300, 200, 320), [pulado], 300)
+    assert troca.saidos == 0 and troca.entrados == 1
+    assert cap.blocos.index(pulado) == cap.blocos.index(ultimo) + 1
+    # a outra coluna na mesma altura: a caixa a põe no trecho, mas o texto dela não volta — fica
+    vizinho = _bloco(livro, "Texto com negrlto no meio.")
+    outra = modelo.Paragrafo(trechos=[modelo.Trecho(texto="Opening the position at once was best.")],
+                             origem=modelo.Origem(page_id="doc-p0001", bloco_id="o", pagina=0,
+                                                  caixa=(0, 90, 800, 150)))
+    cap.blocos.insert(cap.blocos.index(vizinho) + 1, outra)
+    corrigido = modelo.Paragrafo(trechos=[modelo.Trecho(texto="Texto com negrito no meio.")],
+                                 origem=modelo.Origem(page_id="doc-p0001", bloco_id="c", pagina=0,
+                                                      caixa=(0, 100, 400, 140)))
+    troca = co.trocar_regiao(livro, 0, (0, 20, 200, 40), [corrigido], 300)
+    assert troca.saidos == 1 and troca.ficaram == [outra] and outra in cap.blocos and vizinho not in cap.blocos
+    assert co.cobertura_do_texto("Texto com negrlto no meio.", "Texto com negrito no meio.") > 0.9
+    assert co.cobertura_do_texto("", "x") == 0.0
 
 
 def test_bloco_no_ponto_da_pagina():
@@ -401,6 +477,108 @@ def test_zoom_da_pagina_amplia_em_volta_do_mouse_e_fica_no_layout(tmp_path):
         assert j.original.zoom == "largura"
 
 
+def _evento(painel, x, y):
+    """Um evento do mouse no ponto (x, y) do canvas (as coordenadas do canvas, não as da janela)."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(x=x - painel.canvas.canvasx(0), y=y - painel.canvas.canvasy(0))
+
+
+def test_arrastar_na_pagina_marca_o_trecho_e_o_clique_ainda_vai_ao_bloco(tmp_path):
+    with _Livro(tmp_path) as t:
+        j = t.j
+        painel = j.executar("painel_original")
+        j.update()
+        _cursor_no_paragrafo(t)
+        e = painel.escala
+        # o clique (sem arrasto) leva ao bloco do ponto, como antes: o diagrama em (5 pt, 5 pt)
+        painel._apertou(_evento(painel, 5 * e, 5 * e))
+        painel._soltou(_evento(painel, 5 * e + 2, 5 * e + 1))
+        assert painel.trecho is None
+        assert isinstance(next(b for b in t.texto.sincronizar().blocos if b.id == t.texto.bloco_atual()),
+                          modelo.Diagrama)
+        # o arrasto marca o trecho em volta do parágrafo, desenha o retângulo e mostra a faixa
+        painel._apertou(_evento(painel, 200 * e, 40 * e))
+        painel._arrastou(_evento(painel, 100 * e, 30 * e))
+        assert painel.canvas.find_withtag("arrasto")
+        painel._soltou(_evento(painel, 0, 20 * e))
+        assert painel.trecho == pytest.approx((0, 20, 200, 40), abs=0.5)
+        assert painel.canvas.find_withtag("trecho") and not painel.canvas.find_withtag("arrasto")
+        assert painel.barra_do_trecho.winfo_manager() == "pack"
+        assert "1 bloco(s) na área — «Texto com negrito no meio.»" in painel.rotulo_do_trecho.cget("text")
+        # o retângulo fica onde o trecho está na página, e atravessa o zoom
+        def no_canvas():
+            return tuple(v * painel.escala + (painel._dx if k % 2 == 0 else 0) for k, v in enumerate(painel.trecho))
+
+        assert tuple(painel.canvas.coords("trecho")) == pytest.approx(no_canvas(), abs=1)
+        painel.ampliar(2)
+        assert tuple(painel.canvas.coords("trecho")) == pytest.approx(no_canvas(), abs=1)
+        # e sai com o Esc ou com a página que muda
+        painel.limpar_trecho()
+        assert painel.trecho is None and not painel.barra_do_trecho.winfo_manager()
+        assert painel.marcar_trecho((0, 20, 200, 40)) is not None
+        painel.mostrar(1)
+        assert painel.trecho is None and not painel.canvas.find_withtag("trecho")
+        assert painel.marcar_trecho((0, 20, 3, 40)) is None                 # estreito demais
+
+
+def test_reler_o_trecho_troca_so_os_blocos_dele(tmp_path, monkeypatch):
+    from core.editor import abrir_pdf as ap
+    from core.editorial_model import EditorialDocument, EditorialPage
+    from test_editor_importar_ir import _bloco as bloco_ir, _ref
+
+    # a "releitura" do recorte: uma página com um parágrafo (caixa em px do recorte, a 300 dpi)
+    lido = EditorialDocument("trecho", "Trecho", "pt", [EditorialPage("trecho-p0001", 0, [_ref(0)], [
+        bloco_ir("trecho-p0001", 0, "paragraph", 0, "Texto com negrito no meio, relido.",
+                 bbox=(0, 0, 400, 40))], [])])
+    lido.validate()
+    json_lido = tmp_path / "lido.json"
+    lido.save_json(json_lido)
+    script = tmp_path / "leitor.py"
+    script.write_text(textwrap.dedent(f"""
+        import json, shutil, sys
+        import fitz
+        argv = sys.argv
+        saida = argv[argv.index("-o") + 1]
+        assert argv[argv.index("--paginas") + 1] == "1", argv
+        pdf = next(a for a in argv if a.endswith(".pdf"))
+        with fitz.open(pdf) as recorte:                 # o leitor recebe só o recorte
+            assert len(recorte) == 1 and round(recorte[0].rect.width) == 200, recorte[0].rect
+        shutil.copy({str(json_lido)!r}, saida)
+        print(json.dumps({{"evento": "fim", "arquivo": saida, "paginas": 1, "avisos": []}}), flush=True)
+    """), encoding="utf-8")
+    monkeypatch.setattr(ap, "SCRIPT", str(script))
+    with _Livro(tmp_path) as t:
+        j = t.j
+        j.leitura_de_pdf.mostrar_progresso = False
+        resultados = []
+        j.leitura_de_pdf.ao_terminar = resultados.append
+        # sem trecho marcado, a recusa explica como marcar
+        j.executar("reler_trecho")
+        assert any("arrastando o mouse" in m for m in t.caixas.entradas())
+        painel = j.executar("painel_original")
+        j.update()
+        _cursor_no_paragrafo(t)
+        painel.marcar_trecho((0, 20, 200, 40))
+        j.original.reler_trecho(camada="nunca")
+        fim = time.time() + 20
+        while not resultados and time.time() < fim:
+            j.update()
+            time.sleep(0.03)
+        troca = resultados[0]
+        assert troca is not None and (troca.saidos, troca.entrados) == (1, 1)
+        cap = j.projeto.livro.capitulos[0]
+        textos = [modelo.texto_de(b) for b in cap.blocos if hasattr(b, "trechos")]
+        assert "Texto com negrito no meio, relido." in textos and "Texto com negrito no meio." not in textos
+        assert "Capítulo um" in textos                                     # o resto da página ficou
+        assert any(isinstance(b, modelo.Diagrama) for b in cap.blocos)
+        relido = next(b for b in cap.blocos
+                      if hasattr(b, "trechos") and modelo.texto_de(b) == "Texto com negrito no meio, relido.")
+        assert relido.origem.pagina == 0 and relido.origem.caixa == (0, 83, 400, 123)
+        assert painel.trecho is None                                       # a marca sai depois da troca
+        assert any(c[0] == "pergunta" and "trecho marcado na página 1" in c[1] for c in t.caixas.chamadas)
+
+
 def test_sem_pdf_o_painel_explica(tmp_path):
     with _Livro(tmp_path) as t:
         t.j.projeto.livro.origem.pdf = ""
@@ -472,7 +650,7 @@ def test_menus_e_atalhos():
     from ui.editor import atalhos, menus
 
     comandos = {i.comando for i in menus.EXIBIR} | {i.comando for i in menus.FERRAMENTAS}
-    assert {"painel_original", "proxima_suspeita", "suspeita_anterior", "reler_do_pdf"} <= comandos
+    assert {"painel_original", "proxima_suspeita", "suspeita_anterior", "reler_do_pdf", "reler_trecho"} <= comandos
     teclas = {a.atalho: a.comando for a in atalhos.TABELA}
     assert teclas["F9"] == "painel_original" and teclas["F4"] == "proxima_suspeita"
     assert teclas["Shift+F4"] == "suspeita_anterior"

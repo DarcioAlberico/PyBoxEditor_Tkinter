@@ -16,7 +16,9 @@ página fica onde as Propriedades estavam, uma aba ao lado delas. A ED-28 deu zo
 `−`/`+`, "Largura" e "Página" na barra dela, Ctrl+roda em volta do mouse; o zoom vai no layout.
 Na ED-29 a vista Código mostra a página sozinha (as Propriedades não servem lá): o `F9` nela
 liga e desliga só essa escolha (`no_codigo`), e a linha antes do primeiro bloco — o cabeçalho, a
-marca de página — fica com a página do bloco seguinte.
+marca de página — fica com a página do bloco seguinte. A ED-30 deu o "Reler o trecho": arrastar
+o mouse na página marca um retângulo, e só os blocos dele são lidos de novo (o recorte do PDF vai
+ao mesmo processo do "Abrir PDF"); o resto da página fica como está.
 
 A conta da caixa (pixels da leitura → pontos → tela) e a navegação moram em
 `core/editor/original.py`, sem Tk.
@@ -38,6 +40,9 @@ log = logger(__name__)
 
 COR_DO_BLOCO = "#f0a000"
 COR_DA_SUSPEITA = "#d01c1c"
+COR_DO_TRECHO = "#1f6fd1"
+#: O mouse anda isto (px) com o botão apertado antes de o clique virar arrasto (ED-30).
+ARRASTO_MINIMO_PX = 5
 ATRASO_MS = 120
 #: Pixels por unidade da roda e das setas da rolagem.
 PASSO_DA_ROLAGEM = 20
@@ -49,16 +54,27 @@ class PainelOriginal(ttk.Frame):
     (ED-28): "largura", "pagina" ou um número, vezes a largura do painel. A barra de cima
     tem `−`/`+`, o zoom em % do tamanho real, "Largura" e "Página"; Ctrl+roda amplia em
     volta do ponto do mouse, Shift+roda anda de lado e o botão do meio arrasta a página.
+
+    Arrastar com o botão esquerdo marca um trecho (ED-30): o retângulo azul fica na página, e a
+    faixa de baixo oferece "Reler o trecho…" (`ao_reler_trecho`); Esc ou o × tiram o trecho.
     """
 
     def __init__(self, master: tk.Misc, pdf: str, dpis: dict[int, int] | None = None,
                  ao_clicar: Callable[[int, float, float], Any] | None = None, ajuste: Any = "largura",
-                 ao_mudar_zoom: Callable[[str | float], Any] | None = None, **kw: Any):
+                 ao_mudar_zoom: Callable[[str | float], Any] | None = None,
+                 ao_marcar_trecho: Callable[[int, tuple], str | None] | None = None,
+                 ao_reler_trecho: Callable[[], Any] | None = None, **kw: Any):
         super().__init__(master, **kw)
         self.pdf = pdf
         self.dpis = dict(dpis or {})
         self.ao_clicar = ao_clicar
         self.ao_mudar_zoom = ao_mudar_zoom
+        self.ao_marcar_trecho = ao_marcar_trecho
+        self.ao_reler_trecho = ao_reler_trecho
+        #: O trecho marcado com o arrasto, em pontos da página à vista (ED-30).
+        self.trecho: tuple[float, float, float, float] | None = None
+        self._inicio_do_arrasto: tuple[float, float] | None = None
+        self._arrastando = False
         self.ajuste: str | float = co.ajuste_do_zoom(ajuste)
         self.pagina: int | None = None
         self.aviso = "O bloco sob o cursor não veio do PDF."
@@ -88,6 +104,15 @@ class PainelOriginal(ttk.Frame):
         self.rotulo.pack(side="left", fill="x", expand=True)
         self.rodape = ttk.Label(self, text="", anchor="w", padding=(6, 2), foreground="#555555")
         self.rodape.pack(side="bottom", fill="x")
+        self.barra_do_trecho = ttk.Frame(self)
+        self.rotulo_do_trecho = ttk.Label(self.barra_do_trecho, text="", anchor="w", padding=(6, 2))
+        self.botoes["tirar_trecho"] = ttk.Button(self.barra_do_trecho, text="×", width=2, style="Toolbutton",
+                                                 takefocus=0, command=self.limpar_trecho)
+        self.botoes["tirar_trecho"].pack(side="right")
+        self.botoes["reler_trecho"] = ttk.Button(self.barra_do_trecho, text="Reler o trecho…", takefocus=0,
+                                                 command=self._pedir_releitura)
+        self.botoes["reler_trecho"].pack(side="right", padx=2)
+        self.rotulo_do_trecho.pack(side="left", fill="x", expand=True)
         corpo = ttk.Frame(self)
         corpo.pack(fill="both", expand=True)
         self.rolagem = ttk.Scrollbar(corpo, orient="vertical", command=lambda *a: self._rolar("y", *a))
@@ -100,7 +125,10 @@ class PainelOriginal(ttk.Frame):
         # O painel ganha o tamanho final depois do primeiro desenho: a caixa volta para a vista
         # (ou, depois de um zoom, o ponto do mouse fica onde estava).
         self.canvas.bind("<Configure>", lambda e: self._redesenhar(rolar=True), add="+")
-        self.canvas.bind("<Button-1>", self._clique, add="+")
+        self.canvas.bind("<ButtonPress-1>", self._apertou, add="+")
+        self.canvas.bind("<B1-Motion>", self._arrastou, add="+")
+        self.canvas.bind("<ButtonRelease-1>", self._soltou, add="+")
+        self.canvas.bind("<Escape>", lambda e: self._quebra(self.limpar_trecho()), add="+")
         self.canvas.bind("<MouseWheel>", lambda e: self._roda("y", e), add="+")
         self.canvas.bind("<Shift-MouseWheel>", lambda e: self._roda("x", e), add="+")
         self.canvas.bind("<Control-MouseWheel>", self._roda_com_control, add="+")
@@ -214,6 +242,8 @@ class PainelOriginal(ttk.Frame):
     def mostrar(self, pagina: int | None, caixa: tuple | None = None, suspeitas: list[tuple] | None = None,
                 texto: str = "", aviso: str = "O bloco sob o cursor não veio do PDF.") -> None:
         """A página (ou o `aviso`, sem página), com a caixa do bloco e as suspeitas dela."""
+        if pagina != self.pagina:
+            self._tirar_trecho()                     # o trecho era da página de antes
         self.pagina, self.caixa, self.suspeitas = pagina, caixa, list(suspeitas or [])
         self.aviso = aviso
         self._ancora = None                          # o bloco mudou: a vista vai à caixa dele
@@ -258,6 +288,7 @@ class PainelOriginal(ttk.Frame):
             self._contorno(caixa, COR_DA_SUSPEITA, (4, 3))
         if self.caixa:
             alvo = self._contorno(self.caixa, COR_DO_BLOCO, None, largura_da_linha=3)
+        self._desenhar_trecho()
         if self._ancora is not None:
             self._aplicar_ancora()
         elif rolar and alvo is not None:
@@ -318,12 +349,77 @@ class PainelOriginal(ttk.Frame):
         """Um ponto do canvas (coordenadas do canvas) em pontos do PDF."""
         return (x - self._dx) / self.escala, y / self.escala
 
-    def _clique(self, evento: Any) -> None:
+    # -- o clique e o trecho (ED-30) ----------------------------------------------------
+
+    def _apertou(self, evento: Any) -> None:
         self.canvas.focus_set()
-        if self.pagina is None or self.ao_clicar is None:
+        self._inicio_do_arrasto = (self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y))
+        self._arrastando = False
+
+    def _arrastou(self, evento: Any) -> None:
+        inicio = self._inicio_do_arrasto
+        if inicio is None or self.pagina is None:
             return
-        x, y = self.ponto_em_pontos(self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y))
-        self.ao_clicar(self.pagina, x, y)
+        x, y = self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y)
+        if not self._arrastando and max(abs(x - inicio[0]), abs(y - inicio[1])) < ARRASTO_MINIMO_PX:
+            return
+        self._arrastando = True
+        self.canvas.delete("arrasto")
+        self.canvas.create_rectangle(inicio[0], inicio[1], x, y, outline=COR_DO_TRECHO, width=2, dash=(6, 3),
+                                     tags=("arrasto",))
+
+    def _soltou(self, evento: Any) -> None:
+        """Soltar depois de arrastar marca o trecho; sem arrasto, é o clique (o bloco daquele ponto)."""
+        inicio, self._inicio_do_arrasto = self._inicio_do_arrasto, None
+        self.canvas.delete("arrasto")
+        if inicio is None or self.pagina is None:
+            return
+        x, y = self.canvas.canvasx(evento.x), self.canvas.canvasy(evento.y)
+        if self._arrastando:
+            self._arrastando = False
+            (x0, y0), (x1, y1) = self.ponto_em_pontos(*inicio), self.ponto_em_pontos(x, y)
+            self.marcar_trecho((x0, y0, x1, y1))
+            return
+        if self.ao_clicar is not None:
+            self.ao_clicar(self.pagina, *self.ponto_em_pontos(x, y))
+
+    def marcar_trecho(self, regiao: tuple) -> tuple[float, float, float, float] | None:
+        """O trecho (pontos, em qualquer ordem dos cantos) na página à vista; pequeno demais, nenhum."""
+        if self.pagina is None:
+            return None
+        x0, x1 = sorted((float(regiao[0]), float(regiao[2])))
+        y0, y1 = sorted((float(regiao[1]), float(regiao[3])))
+        if min(x1 - x0, y1 - y0) < co.LADO_MINIMO_DO_TRECHO:
+            self.limpar_trecho()
+            return None
+        self.trecho = (x0, y0, x1, y1)
+        self._desenhar_trecho()
+        texto = self.ao_marcar_trecho(self.pagina, self.trecho) if self.ao_marcar_trecho is not None else None
+        self.rotulo_do_trecho.configure(text=texto or f"Trecho marcado na página {self.pagina + 1}.")
+        if not self.barra_do_trecho.winfo_manager():
+            self.barra_do_trecho.pack(side="bottom", fill="x", after=self.rodape)
+        return self.trecho
+
+    def limpar_trecho(self) -> None:
+        self._tirar_trecho()
+        self.canvas.delete("trecho")
+
+    def _tirar_trecho(self) -> None:
+        self.trecho = None
+        if self.barra_do_trecho.winfo_manager():
+            self.barra_do_trecho.pack_forget()
+
+    def _desenhar_trecho(self) -> None:
+        self.canvas.delete("trecho")
+        if self.trecho is None or self._desenhada is None:
+            return
+        x0, y0, x1, y1 = (v * self.escala for v in self.trecho)
+        self.canvas.create_rectangle(x0 + self._dx, y0, x1 + self._dx, y1, outline=COR_DO_TRECHO, width=2,
+                                     dash=(6, 3), tags=("trecho",))
+
+    def _pedir_releitura(self) -> None:
+        if self.ao_reler_trecho is not None:
+            self.ao_reler_trecho()
 
     def destroy(self) -> None:
         if self._doc is not None:
@@ -363,7 +459,8 @@ class Original:
         self._chave_do_painel: tuple[int, str] | None = None
         self._ajustando = False
         self.comandos = {"painel_original": self.alternar, "proxima_suspeita": lambda: self.suspeita(1),
-                         "suspeita_anterior": lambda: self.suspeita(-1), "reler_do_pdf": self.reler}
+                         "suspeita_anterior": lambda: self.suspeita(-1), "reler_do_pdf": self.reler,
+                         "reler_trecho": self.reler_trecho}
         janela.coluna_direita.bind("<<NotebookTabChanged>>", self._aba_da_coluna_mudou, add="+")
 
     # -- o painel ---------------------------------------------------------------------
@@ -412,7 +509,8 @@ class Original:
         self.descartar_painel()
         dpis = co.dpis_do_documento(getattr(j.projeto, "documento_editorial", None))
         self.painel = PainelOriginal(j.quadro_pagina, pdf, dpis, ao_clicar=self._clicou, ajuste=self.zoom,
-                                     ao_mudar_zoom=self._zoom_mudou)
+                                     ao_mudar_zoom=self._zoom_mudou, ao_marcar_trecho=self._marcou_trecho,
+                                     ao_reler_trecho=lambda: j.executar("reler_trecho"))
         self.painel.pack(fill="both", expand=True)
         self._chave_do_painel = chave
         return self.painel
@@ -673,6 +771,113 @@ class Original:
         pagina = origem.pagina
         return j.leitura_de_pdf.iniciar(pedido, ao_fim=lambda json_: self._trocar(pagina, json_, confirmar))
 
+    # -- reler só o trecho marcado (ED-30) ---------------------------------------------
+
+    def _marcou_trecho(self, pagina: int, trecho: tuple) -> str:
+        livro = self.j._exigir_projeto().livro
+        dpi = self.painel.dpi(pagina) if self.painel is not None else co.DPI_PADRAO
+        dentro = [b for _a, b in co.blocos_no_trecho(livro, pagina, trecho, dpi)]
+        if dentro:
+            from core.editor import modelo
+
+            inicios = "; ".join(f"«{_inicio(modelo.texto_de(b))}»" for b in dentro[:2])
+            texto = f"Trecho da página {pagina + 1}: {len(dentro)} bloco(s) na área — {inicios}"
+            texto += "…" if len(dentro) > 2 else ""
+        else:
+            texto = f"Trecho da página {pagina + 1}, sem bloco dentro: o relido entra na ordem da página."
+        self.j.status(texto + " \"Reler o trecho…\" troca o bloco cujo texto volta na releitura; Esc tira a marca.")
+        return texto
+
+    def _page_id(self, pagina: int) -> str:
+        """O `page_id` da página do PDF: o dos blocos dela, o do documento editorial, ou um no formato dele."""
+        livro = self.j._exigir_projeto().livro
+        for _arquivo, bloco in co.blocos_da_pagina(livro, pagina):
+            return bloco.origem.page_id
+        documento = getattr(self.j.projeto, "documento_editorial", None)
+        for pagina_do_doc in getattr(documento, "pages", ()) or ():
+            if int(getattr(pagina_do_doc, "page_index", -1)) == pagina and getattr(pagina_do_doc, "page_id", ""):
+                return str(pagina_do_doc.page_id)
+        nome = os.path.splitext(os.path.basename(self.pdf_do_projeto()))[0] or "pdf"
+        return f"{nome}-p{pagina + 1:04d}"
+
+    def reler_trecho(self, camada: str | None = None, confirmar: bool = True) -> Any:
+        """Ferramentas → Reler o trecho marcado do PDF…: só os blocos do retângulo, lidos de novo."""
+        j = self.j
+        painel = self.painel
+        if painel is None or painel.trecho is None or painel.pagina is None or not self.a_vista():
+            raise ValueError("marque o trecho arrastando o mouse sobre a página do PDF (F9 mostra a página)")
+        pdf = self._pdf()
+        pagina, trecho = painel.pagina, painel.trecho
+        if camada is None:
+            rotulos = [r for r, _v in ap.LEITURAS]
+            indice = j.caixas.escolher(f"Reler o trecho da página {pagina + 1}", "Como ler:", rotulos, "Reler")
+            if indice is None:
+                return None
+            camada = ap.LEITURAS[indice][1]
+        prefs = j._preferencia("abrir_pdf", {}) or {}
+        pasta = tempfile.mkdtemp(prefix="pbe-trecho-")
+        recorte = os.path.join(pasta, f"trecho-da-pagina-{pagina + 1}.pdf")
+        usado = co.recortar_pagina(pdf, pagina, trecho, recorte)
+        pedido = ap.Pedido(pdf=recorte, paginas=[1], idioma=str(prefs.get("idioma") or "en"), camada=camada,
+                           dividir="pagina", saida=os.path.join(pasta, "trecho.json"))
+        dpi, page_id = painel.dpi(pagina), self._page_id(pagina)
+        return j.leitura_de_pdf.iniciar(
+            pedido, ao_fim=lambda json_: self._trocar_trecho(pagina, page_id, usado, dpi, json_, confirmar))
+
+    def _trocar_trecho(self, pagina: int, page_id: str, trecho: tuple, dpi: int, arquivo_json: str,
+                       confirmar: bool) -> Any:
+        from core.editor import importar_ir
+        from core.editorial_model import EditorialDocument
+
+        j = self.j
+        livro = j._exigir_projeto().livro
+        documento = EditorialDocument.load_json(arquivo_json)
+        novo, _relatorio = importar_ir.de_documento(documento, dividir="pagina")
+        dpi_do_recorte = co.dpis_do_documento(documento).get(0) or co.DPI_PADRAO
+        novos = co.trazer_do_recorte([b for cap in novo.capitulos for b in cap.blocos], page_id, pagina, trecho,
+                                     dpi_do_recorte, dpi)
+        if not novos:
+            j.status(f"O trecho da página {pagina + 1} não deu nenhum bloco: nada mudou.")
+            return None
+        from core.editor import modelo
+
+        saem, ficam = co.separar_pelo_texto([b for _a, b in co.blocos_no_trecho(livro, pagina, trecho, dpi)], novos)
+        pergunta = (f"Trocar os {len(saem)} bloco(s) do trecho marcado na página {pagina + 1} "
+                    f"pelos {len(novos)} relidos?")
+        if ficam:
+            pergunta += (f"\n\nFicam {len(ficam)} bloco(s) que a caixa do leitor punha no trecho, mas cujo texto não "
+                         "volta na releitura (outra coluna, na mesma altura): "
+                         + "; ".join(f"«{_inicio(modelo.texto_de(b))}»" for b in ficam[:3]) + ".")
+        pergunta += ("\n\nAntes, um ponto de verificação é criado (Arquivo → Ponto de verificação → Restaurar "
+                     "desfaz).")
+        if confirmar and not j.caixas.pergunta(pergunta, cancelar=False):
+            j.status("Releitura do trecho descartada.")
+            return None
+        self._antes_de_trocar(f"antes de reler um trecho da página {pagina + 1}", novo)
+        troca = co.trocar_regiao(livro, pagina, trecho, novos, dpi, saem=saem)
+        troca.ficaram = ficam
+        j.operacoes._depois(*troca.capitulos, sumario=False)
+        j.log.info("Trecho da página %d relido: %d bloco(s) saíram, %d entraram (%s).", pagina + 1, troca.saidos,
+                   troca.entrados, ", ".join(troca.capitulos))
+        j.status(f"Trecho da página {pagina + 1} relido: {troca.saidos} → {troca.entrados} bloco(s).")
+        if self.painel is not None:
+            self.painel.limpar_trecho()
+        self.seguir()
+        return troca
+
+    def _antes_de_trocar(self, rotulo: str, novo: Any) -> None:
+        """O ponto de verificação, o texto das abas no livro e as imagens do que foi relido."""
+        j = self.j
+        livro = j._exigir_projeto().livro
+        try:
+            j.checkpoint_criar(rotulo)
+        except Exception as erro:      # noqa: BLE001 — livro nunca salvo: segue, avisando
+            j.log.warning("Sem ponto de verificação antes de reler: %s", erro)
+        j._sincronizar_tudo()
+        for href, recurso in novo.recursos.items():       # as imagens das figuras e dos diagramas relidos
+            if href not in livro.recursos and not (recurso.tipo_mime or "").startswith(("text/", "application/")):
+                livro.recursos[href] = recurso
+
     def _trocar(self, pagina: int, arquivo_json: str, confirmar: bool) -> Any:
         from core.editor import importar_ir
         from core.editorial_model import EditorialDocument
@@ -690,14 +895,7 @@ class Original:
                 cancelar=False):
             j.status("Releitura descartada.")
             return None
-        try:
-            j.checkpoint_criar(f"antes de reler a página {pagina + 1}")
-        except Exception as erro:      # noqa: BLE001 — livro nunca salvo: segue, avisando
-            j.log.warning("Sem ponto de verificação antes de reler: %s", erro)
-        j._sincronizar_tudo()
-        for href, recurso in novo.recursos.items():       # as imagens das figuras e dos diagramas relidos
-            if href not in livro.recursos and not (recurso.tipo_mime or "").startswith(("text/", "application/")):
-                livro.recursos[href] = recurso
+        self._antes_de_trocar(f"antes de reler a página {pagina + 1}", novo)
         troca = co.trocar_pagina(livro, pagina, novos)
         j.operacoes._depois(*troca.capitulos, sumario=False)
         j.log.info("Página %d relida: %d bloco(s) saíram, %d entraram (%s). A ponte com a revisão não cobre os "
@@ -705,6 +903,11 @@ class Original:
         j.status(f"Página {pagina + 1} relida: {troca.saidos} → {troca.entrados} bloco(s).")
         self.seguir()
         return troca
+
+
+def _inicio(texto: str, tamanho: int = 28) -> str:
+    texto = " ".join(str(texto or "").split()) or "(sem texto)"
+    return texto if len(texto) <= tamanho else texto[:tamanho - 1].rstrip() + "…"
 
 
 __all__ = ["PainelOriginal", "Original"]

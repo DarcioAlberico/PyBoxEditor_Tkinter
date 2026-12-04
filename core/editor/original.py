@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Sequence
 
 from core.editor import dialeto, modelo
@@ -233,6 +233,8 @@ class Troca:
     saidos: int
     entrados: int
     capitulos: list[str]
+    #: Os blocos que a caixa punha no trecho e ficaram, porque o texto deles não voltou (ED-30).
+    ficaram: list[Any] = field(default_factory=list)
 
 
 def trocar_pagina(livro: Livro, pagina: int, novos: Iterable[Any]) -> Troca:
@@ -277,6 +279,189 @@ def trocar_pagina(livro: Livro, pagina: int, novos: Iterable[Any]) -> Troca:
     return Troca(saidos, len(novos) if posto else 0, capitulos)
 
 
+# -- reler só um trecho da página (ED-30) ------------------------------------------------------
+
+#: O trecho menor que isto (em pontos, de lado) não se relê: é um clique que escorregou.
+LADO_MINIMO_DO_TRECHO = 6.0
+#: O bloco está no trecho com o centro dentro dele ou com esta fração da área coberta. A caixa
+#: do leitor vai de margem a margem: na página de duas colunas, marcar só a coluna da esquerda
+#: cobre metade do bloco e deixa o centro de fora (Karpov, p. 11: o centro a 190,2 pt, a
+#: borda do trecho a 190).
+COBERTURA_MINIMA = 0.4
+#: Um bloco de texto que a caixa põe no trecho só sai se ao menos isto do texto dele (em
+#: caracteres, na ordem) volta no relido. A caixa do leitor vai de margem a margem também na
+#: página de duas colunas, e marcar a coluna da esquerda punha no trecho o bloco da direita na
+#: mesma altura (Karpov, p. 11: 0,18 para ele, 1,00 para o bloco certo). O mesmo texto com 25 %
+#: e 40 % das letras trocadas dá 0,86 e 0,68; blocos diferentes do livro, mediana 0,25, p90 0,47.
+COBERTURA_DO_TEXTO = 0.6
+
+
+def recortar_pagina(pdf: str, pagina: int, regiao: Sequence[float], destino: str) -> tuple[float, float, float, float]:
+    """
+    Grava em `destino` um PDF de uma página: a `pagina` (0-based) do `pdf` recortada na
+    `regiao` (pontos, nas coordenadas da página como ela se vê). O recorte vale para a imagem
+    e para o texto do PDF (o `get_text` da página recortada só traz o que está dentro), e
+    então os três modos de leitura servem. Devolve a região de fato usada (presa à página).
+    """
+    import fitz
+
+    with fitz.open(pdf) as origem:
+        pag = origem[pagina]
+        regiao_usada = fitz.Rect(*regiao).normalize() & pag.rect
+        if regiao_usada.is_empty or min(regiao_usada.width, regiao_usada.height) < LADO_MINIMO_DO_TRECHO:
+            raise ValueError("o trecho marcado é pequeno demais para reler")
+        novo = fitz.open()
+        try:
+            novo.insert_pdf(origem, from_page=pagina, to_page=pagina)
+            copia = novo[0]
+            # set_cropbox quer a caixa sem a rotação, a partir do canto da mediabox
+            bruta = (regiao_usada * copia.derotation_matrix).normalize()
+            canto = copia.cropbox.tl
+            copia.set_cropbox(bruta + (canto.x, canto.y, canto.x, canto.y))
+            novo.save(destino)
+        finally:
+            novo.close()
+    return (regiao_usada.x0, regiao_usada.y0, regiao_usada.x1, regiao_usada.y1)
+
+
+def _caixa_do_recorte(caixa: Sequence[float] | None, regiao: Sequence[float], dpi_do_recorte: int,
+                      dpi_da_pagina: int) -> tuple[int, int, int, int] | None:
+    if not caixa:
+        return None
+    x0, y0, x1, y1 = caixa_em_pontos(caixa, dpi_do_recorte)
+    fator = float(dpi_da_pagina or DPI_PADRAO) / 72.0
+    dx, dy = float(regiao[0]), float(regiao[1])
+    return (int(round((x0 + dx) * fator)), int(round((y0 + dy) * fator)),
+            int(round((x1 + dx) * fator)), int(round((y1 + dy) * fator)))
+
+
+def trazer_do_recorte(blocos: Iterable[Any], page_id: str, pagina: int, regiao: Sequence[float],
+                      dpi_do_recorte: int, dpi_da_pagina: int) -> list[Any]:
+    """
+    Os blocos lidos do recorte, de volta à página de onde ele saiu: a origem passa a ser a
+    página `pagina` (`page_id` dela), e a caixa, que vinha em pixels do recorte a
+    `dpi_do_recorte`, vai para pixels da página a `dpi_da_pagina` (o dpi da leitura dela,
+    que o painel usa). A `MarcaDePagina` do recorte sai.
+    """
+    saida: list[Any] = []
+    for bloco in blocos:
+        if isinstance(bloco, MarcaDePagina):
+            continue
+        origem = getattr(bloco, "origem", None)
+        if origem is not None:
+            bloco.origem = Origem(
+                page_id=page_id, bloco_id=f"trecho-{origem.bloco_id}", pagina=pagina,
+                caixa=_caixa_do_recorte(origem.caixa, regiao, dpi_do_recorte, dpi_da_pagina),
+                fundidas=[Origem(page_id=page_id, bloco_id=f"trecho-{f.bloco_id}", pagina=pagina,
+                                 caixa=_caixa_do_recorte(f.caixa, regiao, dpi_do_recorte, dpi_da_pagina))
+                          for f in origem.fundidas])
+        saida.append(bloco)
+    return saida
+
+
+def _no_trecho(caixa: Sequence[float], dpi: int, regiao: Sequence[float]) -> bool:
+    x0, y0, x1, y1 = caixa_em_pontos(caixa, dpi)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    if regiao[0] <= cx <= regiao[2] and regiao[1] <= cy <= regiao[3]:
+        return True
+    largura = max(0.0, min(x1, regiao[2]) - max(x0, regiao[0]))
+    altura = max(0.0, min(y1, regiao[3]) - max(y0, regiao[1]))
+    area = (x1 - x0) * (y1 - y0)
+    return area > 0 and largura * altura >= COBERTURA_MINIMA * area
+
+
+def blocos_no_trecho(livro: Livro, pagina: int, regiao: Sequence[float],
+                     dpi: int = DPI_PADRAO) -> list[tuple[str, Any]]:
+    """`(arquivo, bloco)` dos blocos da página no trecho (pontos): centro dentro ou `COBERTURA_MINIMA`."""
+    return [(arquivo, b) for arquivo, b in blocos_da_pagina(livro, pagina)
+            if b.origem.caixa and _no_trecho(b.origem.caixa, dpi, regiao)]
+
+
+def _normalizado(texto: str) -> str:
+    return re.sub(r"\s+", " ", str(texto or "").lower()).strip()
+
+
+def cobertura_do_texto(texto: str, relido: str) -> float:
+    """A fração dos caracteres de `texto` que voltam, na ordem, em `relido` (0 sem texto)."""
+    import difflib
+
+    a, b = _normalizado(texto), _normalizado(relido)
+    if not a:
+        return 0.0
+    casamento = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    return sum(bloco.size for bloco in casamento.get_matching_blocks()) / len(a)
+
+
+def separar_pelo_texto(candidatos: Iterable[Any], novos: Iterable[Any]) -> tuple[list[Any], list[Any]]:
+    """
+    `(saem, ficam)`: dos blocos que a caixa põe no trecho, sai o de texto que volta no relido
+    (`COBERTURA_DO_TEXTO`) e o sem texto (diagrama, figura: a caixa deles é a de verdade); fica
+    o de texto que não volta — o da outra coluna, na mesma altura.
+    """
+    relido = " ".join(modelo.texto_de(b) for b in novos if hasattr(b, "trechos"))
+    saem: list[Any] = []
+    ficam: list[Any] = []
+    for bloco in candidatos:
+        texto = modelo.texto_de(bloco) if hasattr(bloco, "trechos") else ""
+        if not _normalizado(texto) or cobertura_do_texto(texto, relido) >= COBERTURA_DO_TEXTO:
+            saem.append(bloco)
+        else:
+            ficam.append(bloco)
+    return saem, ficam
+
+
+def trocar_regiao(livro: Livro, pagina: int, regiao: Sequence[float], novos: Iterable[Any],
+                  dpi: int = DPI_PADRAO, saem: Iterable[Any] | None = None) -> Troca:
+    """
+    Tira do livro os blocos da página `pagina` que estão na `regiao` (pontos; `blocos_no_trecho`) e põe
+    `novos` no lugar do primeiro deles — o "Reler o trecho" (ED-30). O resto da página, o que
+    o usuário escreveu e a `MarcaDePagina` ficam. Sem bloco no trecho (um pedaço que o leitor
+    pulou), os novos entram depois do último bloco da página que começa acima do trecho, ou
+    logo depois da marca da página. Sem `saem`, os que saem são os de `blocos_no_trecho`
+    confirmados pelo texto (`separar_pelo_texto`); os outros vão em `Troca.ficaram`.
+    """
+    novos = [b for b in novos if not isinstance(b, MarcaDePagina)]
+    ficaram: list[Any] = []
+    if saem is None:
+        saem, ficaram = separar_pelo_texto([b for _a, b in blocos_no_trecho(livro, pagina, regiao, dpi)], novos)
+    saem = {id(b) for b in saem}
+    saidos = 0
+    capitulos: list[str] = []
+    posto = False
+    for cap in livro.capitulos:
+        blocos: list[Any] = []
+        mexeu = False
+        for bloco in cap.blocos:
+            if id(bloco) in saem:
+                saidos += 1
+                mexeu = True
+                if not posto:
+                    blocos.extend(novos)
+                    posto = True
+                continue
+            blocos.append(bloco)
+        if mexeu:
+            cap.blocos = blocos
+            capitulos.append(cap.arquivo)
+    if not posto and novos:
+        acima = None
+        for cap in livro.capitulos:
+            for k, bloco in enumerate(cap.blocos):
+                origem = getattr(bloco, "origem", None)
+                if isinstance(bloco, MarcaDePagina) and bloco.pagina == pagina + 1 and acima is None:
+                    acima = (cap, k)
+                elif (origem is not None and origem.pagina == pagina and origem.caixa
+                      and caixa_em_pontos(origem.caixa, dpi)[1] <= regiao[1]):
+                    acima = (cap, k)
+        if acima is None:
+            raise ValueError(f"a página {pagina + 1} não está neste livro")
+        cap, k = acima
+        cap.blocos[k + 1:k + 1] = novos
+        capitulos.append(cap.arquivo)
+        posto = True
+    return Troca(saidos, len(novos) if posto else 0, capitulos, ficaram)
+
+
 def existe(caminho: str) -> bool:
     return bool(caminho) and os.path.isfile(caminho)
 
@@ -284,4 +469,6 @@ def existe(caminho: str) -> bool:
 __all__ = ["DPI_PADRAO", "pdf_do_livro", "dpis_do_documento", "caixa_em_pontos", "ZOOM_MINIMO", "ZOOM_MAXIMO",
            "PASSO_DO_ZOOM", "LARGURA_MAXIMA_PX", "ajuste_do_zoom", "escala_da_pagina", "origem_na_linha",
            "origem_vizinha", "blocos_com_origem", "blocos_da_pagina", "bloco_no_ponto", "suspeitos", "vizinha_suspeita",
-           "Troca", "trocar_pagina", "existe"]
+           "Troca", "trocar_pagina", "LADO_MINIMO_DO_TRECHO", "COBERTURA_MINIMA", "recortar_pagina",
+           "trazer_do_recorte", "COBERTURA_DO_TEXTO", "cobertura_do_texto", "separar_pelo_texto",
+           "blocos_no_trecho", "trocar_regiao", "existe"]
