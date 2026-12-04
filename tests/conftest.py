@@ -102,6 +102,9 @@ def _reapontar_a_pasta_de_dados():
         os.makedirs(pasta, exist_ok=True)
         os.environ[nome] = pasta
     os.environ["PYBOXEDITOR_TRAINING_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "training_data")
+    # As rodadas do corpus também (ME-00a): o padrão é `benchmarks/rodadas/` do projeto,
+    # que é versionado, e um teste da rodada não grava lá.
+    os.environ["PYBOXEDITOR_RODADAS_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "rodadas")
     atexit.register(shutil.rmtree, PASTA_DE_DADOS_DA_SUITE, ignore_errors=True)
 
 

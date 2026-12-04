@@ -104,6 +104,11 @@ preview_ocr/*/*.epub
 # predicoes e as quatro imagens de pagina continuam no git.
 benchmarks/corpus_v2/source/
 
+# As predicoes que a rodada e o A/B gravam com --gravar-predicoes (ME-00a do motor de
+# estrutura): sao o texto dos livros, pagina a pagina. O JSON de numeros da rodada, que
+# leva o SHA-256 delas, continua no git.
+*.predicoes.jsonl
+
 # A base sintetica de linhas e gerada por core/linha_sintetica.py a partir das fontes.
 training_data_linhas_sintetico/
 

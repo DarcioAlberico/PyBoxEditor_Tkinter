@@ -709,4 +709,22 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 
 | Fase | Estado | Base | Limiar (commit) | Commits | AbbyChessCraft (falhas antes → depois) | Pendente de |
 |---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — |
+| ME-00a | em andamento | `1869944` (a de texto da série: o `HEAD` desta fase) | — | — | a contar | — |
+
+### Registro da ME-00a
+
+**2026-12-04, em andamento.** O commit que cria `tests/test_spec_motor_de_estrutura.py` (M-47)
+escreve esta linha. Entregues: os leitores da rodada e do A/B montados por
+`ExtratorDeLivro._leitores()` e `OpcoesDeLeitura.kwargs()`, com o padrão de antes preservado (um
+espião compara os argumentos de `livro.extrair` com os da exportação); `--com-lexico` (o léxico
+congelado, `lexico.carregar(caminho_usuario=None)`, com o SHA dos dois arquivos, e a prova visual do
+reparo, como a janela com o dicionário), `--camada {nunca,auto}`, `--gravar-predicoes` (o
+`<rodada>.predicoes.jsonl` fora do git pelo `*.predicoes.jsonl` do `.gitignore`, o SHA-256 e as versões
+no JSON), `--livro` com `--paginas` e `--idioma` (M-78, em `<rodadas>/livros/`, fora do glob da última
+rodada), `--linha {conserto,melhoria}` com `--comparar-com` repetível (a L-01 por
+`pioras_em_contagem`, e a base de outra configuração recusada), `construir_parser()` nos dois
+scripts; `config.paths.pasta_das_rodadas()` (`PYBOXEDITOR_RODADAS_DIR`, reapontada pelo
+`tests/conftest.py`) e `repositorio_do_abbychesscraft()` (`PYBOXEDITOR_ABBY_DIR`); o nome da rodada
+com segundos, e a rodada recusa sobrescrever. O que falta para fechar: as duas execuções no `HEAD`
+com `--gravar-predicoes`, com e sem léxico (L-02); a M-78 no Dvoretsky, duas vezes; a contagem de
+falhas da suíte do AbbyChessCraft; e a recontagem da L-18 (b).

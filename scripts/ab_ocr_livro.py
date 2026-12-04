@@ -24,13 +24,19 @@ lida pela faixa dela (`ler_faixa`, `--psm 7`).
 O Tesseract roda **uma** vez por página, e não uma por modo: a leitura é
 memorizada pelos bytes da imagem, para os modos `linha` e `palavra` comparem o
 mesmo registro. Só o interpretador do `.venv` tem o torch que o modelo pede.
+
+**Desde a ME-00a** (o motor de estrutura) os leitores são os da exportação
+(`ExtratorDeLivro._leitores`, `OpcoesDeLeitura.kwargs`), e não uma cópia; `--com-lexico`
+lê com o léxico congelado e a prova visual do reparo, `--camada auto` lê da camada do PDF
+a página que ela aceita, e `--gravar-predicoes` grava `predicoes.jsonl` em `--saida`,
+com o SHA-256 e as versões no `relatorio.json`. Sem as três, o A/B lê como sempre leu.
 """
 
 from __future__ import annotations
 
 import argparse
 import collections
-import hashlib
+import dataclasses
 import json
 import sys
 import time
@@ -42,30 +48,20 @@ if str(RAIZ) not in sys.path:
 
 from core import livro  # noqa: E402
 from core.ocr_ab import medir_por_dominio  # noqa: E402
+from core.rodada import (  # noqa: E402,F401
+    _gravar_predicoes, _leitor_memorizado, _leitores_da_regua, _lexico_da_regua,
+    _opcoes_da_regua, _predicao_gravavel, _versoes)
 
 MODOS = ("glifo", "linha", "palavra")
 
 
-def _leitor_memorizado(leitor):
-    """Um `ler_pagina`/`ler_faixa` que chama o Tesseract uma vez por imagem."""
-    memoria: dict = {}
-
-    def ler(imagem):
-        chave = hashlib.sha1(imagem.tobytes()).hexdigest()
-        if chave not in memoria:
-            memoria[chave] = leitor(imagem)
-        return memoria[chave]
-    return ler
-
-
-def _extrair(pdf: Path, numeros, classificar, ler, ler_faixa, idioma: str,
-             modo: str, candidatas=None):
-    kwargs = {"diagramas": "recorte", "idioma_ocr": idioma,
-              "candidatas": candidatas}
-    if modo != "glifo":
-        kwargs.update(ler_pagina=ler, ler_faixa=ler_faixa,
-                      fusao="palavra" if modo == "palavra" else "linha")
-    return livro.extrair(str(pdf), classificar, paginas=numeros, **kwargs)
+def _extrair(pdf: Path, numeros, classificar, ler, ler_faixa, opcoes, modo: str):
+    """As páginas lidas num modo, com as opções da régua (as da exportação)."""
+    if modo == "glifo":
+        return livro.extrair(str(pdf), classificar, paginas=numeros, **opcoes.kwargs())
+    opcoes = dataclasses.replace(opcoes, fusao="palavra" if modo == "palavra" else "linha")
+    return livro.extrair(str(pdf), classificar, paginas=numeros,
+                         ler_pagina=ler, ler_faixa=ler_faixa, **opcoes.kwargs())
 
 
 def _percentual(valor: float) -> str:
@@ -91,7 +87,8 @@ def _resumo_do_roteamento(pagina) -> dict:
                 for r in rejeitadas]}
 
 
-def main() -> int:
+def construir_parser() -> argparse.ArgumentParser:
+    """O parser do A/B, importável sem rodar nada (M-01)."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--paginas", nargs="+", type=int, default=[30],
@@ -104,41 +101,59 @@ def main() -> int:
     parser.add_argument("--sem-geometria", action="store_true",
                         help="lê sem a caixa pela geometria da linha (F112), "
                              "que a exportação liga")
-    args = parser.parse_args()
+    parser.add_argument("--com-lexico", action="store_true",
+                        help="lê com o léxico congelado e a prova visual do reparo, "
+                             "como a janela com o dicionário ligado")
+    parser.add_argument("--camada", choices=("nunca", "auto"), default="nunca",
+                        help="auto: a página que a camada do PDF aceita sai dela (F110)")
+    parser.add_argument("--gravar-predicoes", action="store_true",
+                        help="grava predicoes.jsonl em --saida e as versões no relatório")
+    return parser
 
-    if not args.pdf.exists():
-        raise FileNotFoundError(args.pdf)
-    if any(numero < 1 for numero in args.paginas):
-        raise ValueError("páginas começam em 1")
 
+def _servicos():
+    """`(LearningService, OCRService)` com a rede carregada; levanta se ela não carrega."""
     from core.services.learning_service import LearningService
     from core.services.ocr_service import OCRService
 
     service = LearningService()
     if not service.load_predictor():
         raise RuntimeError(service.motivo_do_modelo())
-    classificar = service.leitor_de_texto(args.idioma)
-    ocr_service = OCRService()
-    ler = _leitor_memorizado(
-        lambda imagem: ocr_service.tesseract_pagina_detalhada_conf(imagem, args.idioma))
-    ler_faixa = _leitor_memorizado(
-        lambda imagem: ocr_service.tesseract_faixa_detalhada_conf(imagem, args.idioma))
+    return service, OCRService()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = construir_parser().parse_args(argv)
+
+    if not args.pdf.exists():
+        raise FileNotFoundError(args.pdf)
+    if any(numero < 1 for numero in args.paginas):
+        raise ValueError("páginas começam em 1")
+
+    service, ocr_service = _servicos()
+    lex = probabilidade = identidade_do_lexico = None
+    if args.com_lexico:
+        lex, identidade_do_lexico = _lexico_da_regua()
+        probabilidade = service.probabilidade_de
+    opcoes = _opcoes_da_regua(args.idioma, service, geometria=not args.sem_geometria,
+                              camada=args.camada, lex=lex, probabilidade=probabilidade)
+    classificar, ler, ler_faixa = _leitores_da_regua(service, ocr_service, opcoes)
     numeros = [numero - 1 for numero in args.paginas]
 
     textos: dict[str, dict[int, str]] = {}
     tempos: dict[str, float] = {}
     roteamentos: dict[str, dict[int, dict]] = {}
+    predicoes: list[dict] = []
     for modo in args.modos:
         inicio = time.time()
-        paginas = _extrair(args.pdf, numeros, classificar, ler, ler_faixa,
-                           args.idioma, modo,
-                           None if args.sem_geometria else service.candidatas)
+        paginas = _extrair(args.pdf, numeros, classificar, ler, ler_faixa, opcoes, modo)
         tempos[modo] = time.time() - inicio
         textos[modo] = {}
         roteamentos[modo] = {}
         pasta = args.saida / modo
         pasta.mkdir(parents=True, exist_ok=True)
         for numero, pagina in zip(args.paginas, paginas):
+            predicoes.append(_predicao_gravavel(pagina, modo=modo, pagina=numero))
             textos[modo][numero] = pagina.texto
             (pasta / f"p{numero:03d}.txt").write_text(pagina.texto + "\n",
                                                       encoding="utf-8")
@@ -151,6 +166,20 @@ def main() -> int:
     relatorio: dict = {"pdf": str(args.pdf), "paginas": args.paginas,
                        "modos": args.modos, "tempo_s": tempos,
                        "roteamento": roteamentos, "metricas": {}}
+    if args.gravar_predicoes:
+        args.saida.mkdir(parents=True, exist_ok=True)
+        destino_predicoes = args.saida / "predicoes.jsonl"
+        # O A/B regrava a pasta dele a cada execução (os textos também); a rodada, não.
+        destino_predicoes.unlink(missing_ok=True)
+        relatorio["config"] = {"idioma": args.idioma, "camada": args.camada,
+                               "lexico": identidade_do_lexico,
+                               "geometria": not args.sem_geometria,
+                               "interpretador": sys.executable}
+        relatorio["versoes"] = _versoes(service, ocr_service, args.idioma)
+        relatorio["predicoes"] = {"arquivo": destino_predicoes.name,
+                                  "sha256": _gravar_predicoes(destino_predicoes, predicoes)}
+        relatorio["falhas"] = [{"modo": p["modo"], "pagina": p["pagina"], "falha": p["falha"]}
+                               for p in predicoes if p["falha"]]
     for numero in args.paginas:
         caminho = args.referencia / f"p{numero:03d}.txt"
         if not caminho.exists():

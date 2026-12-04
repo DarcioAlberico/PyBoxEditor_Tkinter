@@ -15,14 +15,28 @@ saber.
 
 `medir_paginas` recebe o serviço de glifos pronto, e não o carrega: é assim que
 o portão mede dois pesos diferentes no mesmo processo.
+
+**A régua do motor de estrutura (ME-00a, `docs/ROADMAP_MOTOR_DE_ESTRUTURA.md`).** Desde
+ela, a rodada lê com os leitores **da exportação** (`ExtratorDeLivro._leitores` e
+`OpcoesDeLeitura.kwargs`), e não com uma cópia montada aqui; o léxico e a camada do PDF
+entram por opção (`lex`, `probabilidade`, `camada`), com o padrão de antes; o léxico da
+régua é o **congelado** (`_lexico_da_regua`), nunca o da sessão da janela; as predições e
+as versões de tudo que decide a leitura podem ser gravadas (`predicoes`, `_versoes`); a
+"sem piora" se conta em erros de caractere (`pioras_em_contagem`, a L-01 da spec); e um
+PDF sem referência se lê inteiro ou num intervalo (`_ler_livro`, a M-78), para a
+identidade byte a byte onde o corpus não alcança.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.metadata
 import json
+import re
+import subprocess
+import sys
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Optional
 
 from core import familias_de_pagina
 from core.ocr_ab import medir_por_dominio
@@ -230,6 +244,281 @@ def pioras(medidas: list[dict], antes: dict[str, float],
     return saida
 
 
+#: Quanto o total de erros de caractere do corpus pode subir em cada linha da L-01: o
+#: conserto tira um defeito e pode custar um pouco de texto; a melhoria, nada.
+_TETO_DO_TOTAL = {"conserto": 2, "melhoria": 0}
+
+#: Quantos erros uma página pode ganhar, nas duas linhas.
+_TETO_POR_PAGINA = 1
+
+
+def _erros_por_pagina(rodada: dict | None) -> dict[str, float]:
+    """Os erros de caractere de cada página medida da rodada, pelo id."""
+    if not rodada:
+        return {}
+    return {pagina["id"]: float(pagina["metricas"]["total"]["erros_de_caractere"])
+            for pagina in rodada.get("paginas", [])
+            if pagina.get("metricas")
+            and "erros_de_caractere" in (pagina["metricas"].get("total") or {})}
+
+
+def pioras_em_contagem(medidas: list[dict], antes: Mapping[str, float],
+                       classe: str) -> list[str]:
+    """A L-01 da spec do motor de estrutura: as pioras de texto, em frase, em **erros**.
+
+    `antes` é o número de erros de caractere de cada página na base
+    (`_erros_por_pagina`). Em contagem, e não em CER com tolerância como `pioras`: no
+    corpus de quatro páginas, 0,1 ponto de CER numa página de 1.600 caracteres são dois
+    erros, e a régua do motor precisa ver um. Nas duas linhas nenhuma página ganha mais
+    de `_TETO_POR_PAGINA` erro; o total sobe no máximo `_TETO_DO_TOTAL[classe]` —
+    `conserto` (tira um defeito) 2, `melhoria` (inclusive um peso novo) nada. Página sem
+    número na base não pode piorar e não entra em conta nenhuma.
+    """
+    if classe not in _TETO_DO_TOTAL:
+        raise ValueError(f"linha da L-01 desconhecida: {classe!r} "
+                         f"(use {' ou '.join(_TETO_DO_TOTAL)})")
+    falhas: list[str] = []
+    total_antes = total_agora = 0.0
+    for medida in medidas:
+        contas = medida.get("metricas")
+        anterior = antes.get(medida.get("id"))
+        if not contas or anterior is None:
+            continue
+        atual = float(contas["total"]["erros_de_caractere"])
+        total_antes += anterior
+        total_agora += atual
+        if atual - anterior > _TETO_POR_PAGINA:
+            falhas.append(f"{medida['id']}: {anterior:g} → {atual:g} erros "
+                          f"(+{atual - anterior:g}; o teto por página é {_TETO_POR_PAGINA})")
+    teto = _TETO_DO_TOTAL[classe]
+    if total_agora - total_antes > teto:
+        falhas.append(f"total: {total_antes:g} → {total_agora:g} erros "
+                      f"(+{total_agora - total_antes:g}; o teto da linha de {classe} é {teto})")
+    return falhas
+
+
+# ----------------------------------------------------------------------
+# O léxico da régua e as versões de tudo que decide a leitura (M-01, M-25)
+# ----------------------------------------------------------------------
+
+def _sha256_de_arquivo(caminho: Any) -> Optional[str]:
+    """O SHA-256 do arquivo, ou `None` se ele não existe ou não abre."""
+    try:
+        digest = hashlib.sha256()
+        with open(caminho, "rb") as arquivo:
+            for bloco in iter(lambda: arquivo.read(1 << 20), b""):
+                digest.update(bloco)
+        return digest.hexdigest()
+    except (OSError, TypeError):
+        return None
+
+
+def _lexico_da_regua():
+    """`(léxico, identidade)`: o léxico **congelado** da régua, e os SHA dos dois arquivos.
+
+    É `lexico.carregar(caminho_usuario=None)` — o `en.txt.gz` e os nomes empacotados —, e
+    nunca o `lexico_da_sessao` da janela, que soma a lista que o usuário digitou para o
+    livro aberto: a régua mediria outra coisa a cada palavra acrescentada.
+    """
+    from core import lexico
+
+    lex = lexico.carregar(caminho_usuario=None)
+    return lex, {"sha256_palavras": _sha256_de_arquivo(lexico.CAMINHO_PADRAO),
+                 "sha256_nomes": _sha256_de_arquivo(lexico.CAMINHO_NOMES)}
+
+
+def _versao_de(pacote: str) -> Optional[str]:
+    try:
+        return importlib.metadata.version(pacote)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _tipo_do_tessdata(tamanho: Optional[int]) -> Optional[str]:
+    """`fast`, `best` ou `padrao`, pelo tamanho do `.traineddata` do inglês.
+
+    Os três pacotes oficiais se separam pelo tamanho: o `eng` do `tessdata_fast` tem
+    4,1 MB (inteiro, só LSTM), o do `tessdata_best` 15 MB (LSTM em ponto flutuante) e o
+    do `tessdata` 23 MB (LSTM inteiro e o motor legado). É estimativa: o registro grava o
+    SHA ao lado, e é o SHA que decide se duas medidas usaram o mesmo pacote.
+    """
+    if tamanho is None:
+        return None
+    mega = tamanho / 1_000_000
+    if mega < 8:
+        return "fast"
+    if mega < 20:
+        return "best"
+    return "padrao"
+
+
+def _versao_do_tesseract(ocr_service: Any, idioma: str) -> dict[str, Any]:
+    """A versão do Tesseract, a pasta e o SHA do pacote do idioma, e se é `fast` ou `best`.
+
+    Nada aqui levanta: versão que não se descobre sai `None` (M-25).
+    """
+    saida: dict[str, Any] = {"versao": None, "tessdata": None, "pacote": None,
+                             "sha256": None, "tipo": None}
+    try:
+        import pytesseract
+
+        from core.services import ocr_service as modulo
+
+        disponivel, versao = ocr_service.tesseract_disponivel(idioma)
+        saida["versao"] = versao if disponivel else None
+        executavel = pytesseract.pytesseract.tesseract_cmd
+        _codigo, lista = modulo._sondar([executavel, "--list-langs"])
+        achada = re.search(r'"([^"]+)"', lista)
+        if achada:
+            pasta = Path(achada.group(1))
+            pacote = ocr_service._idioma_tesseract(idioma)
+            arquivo = pasta / f"{pacote}.traineddata"
+            saida["tessdata"] = str(pasta)
+            saida["pacote"] = pacote
+            saida["sha256"] = _sha256_de_arquivo(arquivo)
+            if arquivo.is_file():
+                saida["tipo"] = _tipo_do_tessdata(arquivo.stat().st_size)
+    except Exception as erro:  # noqa: BLE001 — versão ausente sai None, nunca exceção
+        log.info("rodada: a versão do Tesseract ficou incompleta (%s)", erro)
+    return saida
+
+
+def _commit() -> dict[str, Any]:
+    """O commit da árvore medida e se ela tinha mudança sem commit; `None` sem `.git`.
+
+    A exportação limpa do `HEAD` não tem `.git`: lá os dois saem `None`, e a rodada
+    segue.
+    """
+    raiz = Path(__file__).resolve().parents[1]
+    saida: dict[str, Any] = {"commit": None, "mudancas_sem_commit": None}
+    try:
+        feito = subprocess.run(["git", "rev-parse", "HEAD"], cwd=raiz, capture_output=True,
+                               text=True, timeout=30)
+        if feito.returncode == 0:
+            saida["commit"] = feito.stdout.strip() or None
+            estado = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"],
+                                    cwd=raiz, capture_output=True, text=True, timeout=60)
+            if estado.returncode == 0:
+                saida["mudancas_sem_commit"] = bool(estado.stdout.strip())
+    except (OSError, subprocess.SubprocessError) as erro:
+        log.info("rodada: sem o commit da árvore (%s)", erro)
+    return saida
+
+
+def _versoes(service: Any, ocr_service: Any, idioma: str = "en") -> dict[str, Any]:
+    """Tudo que decide a leitura e não está no código: o que a identidade (L-02) compara.
+
+    O Tesseract e o pacote do idioma, o interpretador, o torch, o PyMuPDF, os SHA dos três
+    pesos e o commit. Versão ausente sai `None`, nunca exceção (M-25).
+    """
+    from config.paths import caminhos_dos_pesos
+
+    pesos = caminhos_dos_pesos()
+    glifos = getattr(service, "model_path", None) or pesos["glifos"]
+    try:
+        import torch
+        torch_versao: Optional[str] = str(torch.__version__)
+        threads: Optional[int] = int(torch.get_num_threads())
+    except Exception:  # noqa: BLE001 — sem torch, a versão sai None
+        torch_versao, threads = None, None
+    return {
+        "tesseract": _versao_do_tesseract(ocr_service, idioma),
+        "python": {"executavel": sys.executable, "versao": sys.version.split()[0]},
+        "torch": torch_versao,
+        "torch_threads": threads,
+        "pymupdf": _versao_de("PyMuPDF"),
+        "pesos": {"glifos": _sha256_de_arquivo(glifos),
+                  "diagrama": _sha256_de_arquivo(pesos["diagrama"]),
+                  "ocupacao": _sha256_de_arquivo(pesos["ocupacao"])},
+        **_commit(),
+    }
+
+
+def _predicao_gravavel(lida: Any, **chave: Any) -> dict[str, Any]:
+    """Uma linha do `.predicoes.jsonl`: a chave da página, o texto e como ele saiu."""
+    return {**chave, "texto": str(lida.texto), "falha": str(getattr(lida, "falha", "") or ""),
+            "leitura": str(getattr(lida, "leitura", "imagem") or "imagem"),
+            "motor_indisponivel": str(getattr(lida, "motor_indisponivel", "") or "")}
+
+
+def _gravar_predicoes(destino: Path, predicoes: list[dict]) -> str:
+    """Grava as predições em JSON Lines, uma página por linha, e devolve o SHA-256.
+
+    Bytes determinísticos — chaves ordenadas, `\\n`, UTF-8 —, porque a identidade (L-02)
+    é o diff byte a byte de duas execuções. Recusa sobrescrever (`"x"`).
+    """
+    corpo = "".join(json.dumps(p, ensure_ascii=False, sort_keys=True) + "\n"
+                    for p in predicoes).encode("utf-8")
+    with open(destino, "xb") as arquivo:
+        arquivo.write(corpo)
+    return hashlib.sha256(corpo).hexdigest()
+
+
+def _opcoes_da_regua(idioma: str, service: Any, *, dpi: int = 300, ensemble: bool = False,
+                     geometria: bool = True, camada: str = "nunca", lex: Any = None,
+                     probabilidade: Optional[Callable] = None):
+    """As `OpcoesDeLeitura` da régua: as da exportação, com o que a rodada sempre fixou.
+
+    Fusão por palavra e diagrama por recorte, como desde a primeira rodada; o resto tem o
+    padrão de `livro.extrair`, e `lex`, `probabilidade` e `camada` só mudam por opção.
+    """
+    from core.editorial_legacy import OpcoesDeLeitura
+
+    return OpcoesDeLeitura(
+        idioma=idioma, fusao="palavra", diagramas="recorte",
+        candidatas=service.candidatas if geometria else None,
+        usar_ensemble=ensemble, dpi=dpi, camada=camada, lex=lex,
+        probabilidade=probabilidade)
+
+
+def _leitores_da_regua(service: Any, ocr_service: Any, opcoes: Any):
+    """`(classificar, ler_pagina, ler_faixa)` da exportação, com o Tesseract memorizado."""
+    from core.editorial_legacy import ExtratorDeLivro
+
+    classificar, ler_pagina, ler_faixa = ExtratorDeLivro(
+        service, ocr_service, opcoes)._leitores()
+    return classificar, _leitor_memorizado(ler_pagina), _leitor_memorizado(ler_faixa)
+
+
+def _ler_livro(pdf: Path, service: Any, ocr_service: Any, *,
+               paginas: Optional[list[int]] = None, idioma: str = "en", dpi: int = 300,
+               camada: str = "nunca", lex: Any = None,
+               probabilidade: Optional[Callable] = None, geometria: bool = True,
+               ensemble: bool = False) -> tuple[list[dict], list[dict]]:
+    """Um PDF **sem referência**, inteiro ou nas páginas pedidas (base 0) — a M-78.
+
+    Devolve `(medidas, predicoes)`: por página, o veredito da camada
+    (`pdf_nativo.avaliar`), por onde ela saiu, a falha e o tamanho e o SHA do texto (o
+    JSON versionado não leva texto de livro); e o texto, para o `.predicoes.jsonl`.
+    """
+    from core import livro, pdf_nativo
+
+    opcoes = _opcoes_da_regua(idioma, service, dpi=dpi, ensemble=ensemble,
+                              geometria=geometria, camada=camada, lex=lex,
+                              probabilidade=probabilidade)
+    classificar, ler_pagina, ler_faixa = _leitores_da_regua(service, ocr_service, opcoes)
+    vereditos = pdf_nativo.avaliar(str(pdf), paginas)
+    lidas = list(livro.extrair(str(pdf), classificar, paginas=paginas,
+                               ler_pagina=ler_pagina, ler_faixa=ler_faixa,
+                               **opcoes.kwargs()))
+    if len(lidas) != len(vereditos):
+        raise RuntimeError(f"o leitor devolveu {len(lidas)} página(s), "
+                           f"esperado {len(vereditos)}")
+    medidas, predicoes = [], []
+    for veredito, lida in zip(vereditos, lidas):
+        texto = str(lida.texto)
+        medidas.append({
+            "pagina": veredito.numero + 1,
+            "camada": {"aceita": bool(veredito.aceita), "motivo": str(veredito.motivo)},
+            "leitura": str(getattr(lida, "leitura", "imagem") or "imagem"),
+            "falha": str(getattr(lida, "falha", "") or ""),
+            "caracteres": len(texto),
+            "sha256_do_texto": hashlib.sha256(texto.encode("utf-8")).hexdigest(),
+        })
+        predicoes.append(_predicao_gravavel(lida, pagina=veredito.numero + 1))
+    return medidas, predicoes
+
+
 def _sem_pdf(pagina: dict) -> dict:
     return {"id": pagina["id"], "documento": pagina["documento"],
             "page_index": pagina["page_index"],
@@ -246,16 +535,23 @@ def _medidas_sem_saida(paginas: list[dict], erro: str) -> list[dict]:
 
 def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
                   dpi: int = 300, ensemble: bool = False, geometria: bool = True,
-                  avisar: Callable[[str], None] | None = None) -> list[dict]:
+                  avisar: Callable[[str], None] | None = None,
+                  camada: str = "nunca", lex: Any = None,
+                  probabilidade: Optional[Callable] = None,
+                  predicoes: Optional[list] = None) -> list[dict]:
     """A medida de cada página do manifesto, na ordem dele.
 
     `service` é o `LearningService` com o peso a medir já carregado; `ocr_service`,
     o do Tesseract. Página sem PDF ou sem referência volta com `metricas` vazia e
     o motivo em `erro`, e não some: quem compara rodadas precisa saber que ela
     não foi medida, e não que ela não existe.
+
+    Os leitores são os da exportação (`_leitores_da_regua`, M-01); `camada`, `lex` e
+    `probabilidade` têm o padrão de `livro.extrair` e só mudam por pedido. Com
+    `predicoes`, cada página lida acrescenta ali o texto e como ele saiu (M-25); a
+    medida leva a `falha` e a `leitura` de cada página, que não são texto de livro.
     """
     from core import livro
-    from core.editorial_legacy import leitor_de_faixa_com_ensemble
 
     avisar = avisar or log.info
     medidas: list[dict] = []
@@ -270,24 +566,15 @@ def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
             avisar(f"{pdf}: ausente — {len(do_pdf)} página(s) puladas")
             continue
         idioma = do_pdf[0]["idioma"]
-        classificar = service.leitor_de_texto(idioma)
-        ler = _leitor_memorizado(
-            lambda imagem, i=idioma: ocr_service.tesseract_pagina_detalhada_conf(imagem, i))
-
-        def ler_faixa_base(imagem, i=idioma):
-            return ocr_service.tesseract_faixa_detalhada_conf(imagem, i)
-        if ensemble:
-            ler_faixa_base = leitor_de_faixa_com_ensemble(
-                ler_faixa_base, ocr_service, idioma, modelo_de_linha=False)
-        ler_faixa = _leitor_memorizado(ler_faixa_base)
+        opcoes = _opcoes_da_regua(idioma, service, dpi=dpi, ensemble=ensemble,
+                                  geometria=geometria, camada=camada, lex=lex,
+                                  probabilidade=probabilidade)
+        classificar, ler, ler_faixa = _leitores_da_regua(service, ocr_service, opcoes)
         numeros = [pagina["page_index"] - pagina["page_index_base"]
                    for pagina in do_pdf]
         lidas = list(livro.extrair(
             str(pdf), classificar, paginas=numeros,
-            ler_pagina=ler, ler_faixa=ler_faixa,
-            fusao="palavra", diagramas="recorte",
-            idioma_ocr=idioma, dpi=dpi,
-            candidatas=service.candidatas if geometria else None))
+            ler_pagina=ler, ler_faixa=ler_faixa, **opcoes.kwargs()))
         if len(lidas) != len(do_pdf):
             esperado = len(do_pdf)
             medidas.extend(_medidas_sem_saida(
@@ -302,6 +589,10 @@ def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
             referencia = _ler_referencia(pagina["referencia"])
             medicao = _medir_referencia(
                 referencia, _predicao_estruturada(lida), pagina["id"])
+            if predicoes is not None:
+                predicoes.append(_predicao_gravavel(
+                    lida, id=pagina["id"], documento=pagina["documento"],
+                    page_index=pagina["page_index"]))
             medidas.append({
                 "id": pagina["id"], "documento": pagina["documento"],
                 "page_index": pagina["page_index"],
@@ -312,5 +603,7 @@ def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
                     lida, declaradas=pagina["declaradas"]),
                 "metricas": medicao["metricas"],
                 "semantica": medicao["semantica"],
+                "leitura": str(getattr(lida, "leitura", "imagem") or "imagem"),
+                "falha": str(getattr(lida, "falha", "") or ""),
             })
     return medidas

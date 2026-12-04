@@ -102,6 +102,36 @@ def manifesto_do_corpus() -> Path:
     return projeto_dir() / "benchmarks" / "corpus_v2.json"
 
 
+def pasta_das_rodadas() -> Path:
+    """Onde a rodada do corpus grava o que mediu (ME-00a, M-25 do motor de estrutura).
+
+    Era `Path("benchmarks/rodadas")`, resolvido no cwd: aberta de outra pasta, a rodada
+    gravava ali e comparava com nada. O JSON de números de cada rodada é versionado, por
+    isso o padrão é a pasta do projeto, e não a de dados do usuário; as predições que
+    `--gravar-predicoes` deixa ao lado (`*.predicoes.jsonl`, texto de livro) ficam fora
+    do git pelo `.gitignore`. `PYBOXEDITOR_RODADAS_DIR` reaponta a pasta — é o que a
+    suíte faz (`tests/conftest.py`).
+    """
+    base = os.environ.get("PYBOXEDITOR_RODADAS_DIR")
+    if base:
+        return Path(base)
+    return projeto_dir() / "benchmarks" / "rodadas"
+
+
+def repositorio_do_abbychesscraft() -> Path:
+    """A árvore do AbbyChessCraft, o outro programa que importa este `core` (ME-00a).
+
+    Mora ao lado do projeto (`../AbbyChessCraft`); `PYBOXEDITOR_ABBY_DIR` a reaponta.
+    Quem a usa — o teste da spec do motor de estrutura, que confere os campos novos
+    contra as subclasses de lá, e a contagem de falhas da suíte dele — pula quando
+    ela não existe, que é o caso da CI.
+    """
+    base = os.environ.get("PYBOXEDITOR_ABBY_DIR")
+    if base:
+        return Path(base)
+    return projeto_dir().parent / "AbbyChessCraft"
+
+
 def corpus_de_epubs() -> Path:
     """A pasta dos EPUBs de terceiros com que se mede a ida e volta do editor (RG-10, R-26).
 

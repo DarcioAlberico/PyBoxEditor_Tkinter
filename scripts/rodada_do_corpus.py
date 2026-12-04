@@ -24,12 +24,34 @@ Três coisas que o A/B página a página não dá, e que o item 6 da revisão de
   se mede aqui antes de ser commitada.
 
 Só o interpretador do `.venv` tem o torch que o modelo pede.
+
+**A régua do motor de estrutura (ME-00a).** Desde ela:
+
+- `--com-lexico` lê com o léxico **congelado** (`en.txt.gz` e os nomes empacotados, sem
+  a lista do usuário) e com a prova visual do reparo de colagem, como a janela lê com o
+  dicionário ligado; `--camada auto` lê da camada do PDF a página que ela aceita; sem
+  as duas, a rodada lê como sempre leu;
+- `--gravar-predicoes` grava o texto de cada página num `<rodada>.predicoes.jsonl` ao
+  lado (fora do git: é texto de livro), com o SHA-256 dele e as versões de tudo que
+  decide a leitura no JSON da rodada — é o que a identidade (L-02) compara;
+- `--linha {conserto,melhoria}` troca o portão do CER com tolerância pela contagem de
+  erros da L-01, contra cada base de `--comparar-com` (que pode vir mais de uma vez), e
+  recusa base medida noutra configuração (léxico, camada, dpi, interpretador);
+- `--livro PDF` lê um PDF **sem referência**, inteiro ou em `--paginas`, e grava o
+  veredito da camada e as predições de cada página em `<rodadas>/livros/`;
+- a pasta sai de `config.paths.pasta_das_rodadas()`, e não do cwd; o nome da rodada
+  tem segundos, e a rodada não sobrescreve outra.
+
+    python scripts/rodada_do_corpus.py --com-lexico --gravar-predicoes
+    python scripts/rodada_do_corpus.py --linha conserto --comparar-com A.json --comparar-com B.json
+    python scripts/rodada_do_corpus.py --livro "PDF/Dvoretsky.pdf" --camada auto --gravar-predicoes
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import sys
 import time
@@ -40,15 +62,20 @@ RAIZ = Path(__file__).resolve().parents[1]
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
+from config.paths import pasta_das_rodadas  # noqa: E402
 from core import familias_de_pagina  # noqa: E402
 # O miolo da medida mora em `core/rodada.py` desde a PD-23, para o treino poder
 # medir um peso novo sem importar script; os nomes seguem acessíveis por aqui.
 from core.rodada import (  # noqa: E402,F401
-    _cer_por_pagina, _ler_referencia, _leitor_memorizado, _medidas_sem_saida,
-    _medir_referencia, _predicao_estruturada, _sem_pdf, _totais,
-    identidade_do_manifesto, medir_paginas, paginas_do_manifesto, pioras)
+    _cer_por_pagina, _erros_por_pagina, _gravar_predicoes, _ler_livro, _ler_referencia,
+    _leitor_memorizado, _lexico_da_regua, _medidas_sem_saida, _medir_referencia,
+    _predicao_estruturada, _sem_pdf, _totais, _versoes, identidade_do_manifesto,
+    medir_paginas, paginas_do_manifesto, pioras, pioras_em_contagem)
 
-PASTA_DAS_RODADAS = Path("benchmarks/rodadas")
+#: A configuração que uma base de comparação tem de dividir com a rodada (L-01), com o
+#: valor que uma rodada de antes da ME-00a — que não a gravava — tinha de fato.
+_CONFIGURACAO_DA_IDENTIDADE = {"dpi": 300, "lexico": None, "camada": "nunca",
+                              "geometria": True, "ensemble": False}
 
 
 def _totais_semanticos(paginas: list[dict]) -> dict[str, dict[str, Any]]:
@@ -117,8 +144,150 @@ def _validar_baseline(rodada: Mapping[str, Any], identidade: Mapping[str, Any],
             f"{caminho} ({corpus_anterior} != {corpus_atual})")
 
 
+def _validar_configuracao(rodada: Mapping[str, Any], config: Mapping[str, Any],
+                          caminho: Path) -> None:
+    """A base foi medida na mesma configuração desta rodada? Senão, não compara.
+
+    Comparar uma rodada com léxico com uma base sem ele, ou a 300 dpi com uma a 400, é
+    medir a opção, e não a mudança. O que a base não gravou vale o padrão de então
+    (`_CONFIGURACAO_DA_IDENTIDADE`); o interpretador só se compara quando as duas o têm.
+    """
+    anterior = rodada.get("config") or {}
+    diferentes = []
+    for chave, padrao in _CONFIGURACAO_DA_IDENTIDADE.items():
+        antes = anterior.get(chave, padrao)
+        agora = config.get(chave, padrao)
+        if antes != agora:
+            diferentes.append(f"{chave}: {antes!r} != {agora!r}")
+    if anterior.get("interpretador") and config.get("interpretador") \
+            and anterior["interpretador"] != config["interpretador"]:
+        diferentes.append(f"interpretador: {anterior['interpretador']!r} "
+                          f"!= {config['interpretador']!r}")
+    if diferentes:
+        raise ValueError(f"baseline medida noutra configuração: {caminho} ("
+                         + "; ".join(diferentes) + ")")
+
+
 def _falhas_de_comparacao(pioraram: list[str]) -> list[str]:
     return [f"regressão por página: {item}" for item in pioraram]
+
+
+def _caminho_para_o_registro(caminho: Path) -> str:
+    """O caminho relativo ao projeto, quando está nele: o JSON é versionado, e o caminho
+    absoluto diria a pasta de quem rodou."""
+    try:
+        return caminho.resolve().relative_to(RAIZ).as_posix()
+    except ValueError:
+        return str(caminho)
+
+
+def _agora() -> datetime.datetime:
+    """A hora local que dá nome à rodada (um ponto só, para o teste fixá-la)."""
+    return datetime.datetime.now()
+
+
+def _servicos():
+    """`(LearningService, OCRService)` com a rede carregada; levanta se ela não carrega."""
+    from core.services.learning_service import LearningService
+    from core.services.ocr_service import OCRService
+
+    service = LearningService()
+    if not service.load_predictor():
+        raise RuntimeError(service.motivo_do_modelo())
+    return service, OCRService()
+
+
+def _intervalo(valor: str) -> list[int]:
+    """`30` ou `10-20`, páginas visíveis, a partir de 1."""
+    try:
+        if "-" in valor:
+            inicio, fim = (int(parte) for parte in valor.split("-", 1))
+        else:
+            inicio = fim = int(valor)
+    except ValueError as erro:
+        raise argparse.ArgumentTypeError("use N ou A-B, páginas a partir de 1") from erro
+    if inicio < 1 or fim < inicio:
+        raise argparse.ArgumentTypeError("use N ou A-B, com 1 ≤ A ≤ B")
+    return list(range(inicio, fim + 1))
+
+
+def _gravar_json(destino: Path, valor: Mapping[str, Any]) -> None:
+    """Grava o JSON da rodada; **recusa** sobrescrever (M-25)."""
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with open(destino, "x", encoding="utf-8", newline="\n") as arquivo:
+        arquivo.write(json.dumps(valor, ensure_ascii=False, indent=1) + "\n")
+
+
+def _destino_livre(pasta: Path, nome: str, sufixos: tuple[str, ...]) -> list[Path]:
+    """Os caminhos da rodada, ou `FileExistsError` se algum já existe."""
+    destinos = [pasta / (nome + sufixo) for sufixo in sufixos]
+    for destino in destinos:
+        if destino.exists():
+            raise FileExistsError(f"a rodada não sobrescreve outra: {destino}")
+    return destinos
+
+
+def _configuracao(args, identidade_do_lexico) -> dict[str, Any]:
+    return {
+        "dpi": args.dpi,
+        "fusao": "palavra",
+        "diagramas": "recorte",
+        "geometria": not args.sem_geometria,
+        "ensemble": bool(args.usar_ensemble),
+        "lexico": identidade_do_lexico,
+        "camada": args.camada,
+        "interpretador": sys.executable,
+    }
+
+
+def _leitura_por_opcao(args, service):
+    """`(lex, probabilidade, identidade do léxico)` que `--com-lexico` pede."""
+    if not args.com_lexico:
+        return None, None, None
+    lex, identidade = _lexico_da_regua()
+    return lex, service.probabilidade_de, identidade
+
+
+def _rodar_livro(args, rodadas: Path) -> int:
+    """`--livro`: um PDF sem referência, com o veredito da camada e as predições (M-78)."""
+    pdf = args.livro
+    if not pdf.exists():
+        raise FileNotFoundError(pdf)
+    paginas = sorted({n - 1 for intervalo in (args.paginas or []) for n in intervalo}) or None
+    service, ocr_service = _servicos()
+    lex, probabilidade, identidade_do_lexico = _leitura_por_opcao(args, service)
+    nome = f"{pdf.stem}-{_agora().strftime('%Y-%m-%d-%H%M%S')}"
+    pasta = rodadas / "livros"
+    destino, destino_predicoes = _destino_livre(pasta, nome, (".json", ".predicoes.jsonl"))
+    inicio = time.time()
+    medidas, predicoes = _ler_livro(
+        pdf, service, ocr_service, paginas=paginas, idioma=args.idioma, dpi=args.dpi,
+        camada=args.camada, lex=lex, probabilidade=probabilidade,
+        geometria=not args.sem_geometria, ensemble=args.usar_ensemble)
+    saida: dict[str, Any] = {
+        "data": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "rotulo": args.rotulo,
+        "livro": {"arquivo": pdf.name, "sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(),
+                  "paginas": [p + 1 for p in paginas] if paginas is not None else "todas"},
+        "idioma": args.idioma,
+        "config": _configuracao(args, identidade_do_lexico),
+        "versoes": _versoes(service, ocr_service, args.idioma),
+        "tempo_s": round(time.time() - inicio, 1),
+        "paginas": medidas,
+        "falhas": [m["pagina"] for m in medidas if m["falha"]],
+        "da_camada": sum(1 for m in medidas if m["leitura"] == "camada"),
+    }
+    if args.gravar_predicoes:
+        pasta.mkdir(parents=True, exist_ok=True)
+        saida["predicoes"] = {"arquivo": destino_predicoes.name,
+                              "sha256": _gravar_predicoes(destino_predicoes, predicoes)}
+    _gravar_json(destino, saida)
+    print(f"{pdf.name}: {len(medidas)} página(s), {saida['da_camada']} da camada, "
+          f"{len(saida['falhas'])} com falha, {saida['tempo_s']:.0f} s")
+    print(f"rodada: {destino}")
+    if args.gravar_predicoes:
+        print(f"predições: {destino_predicoes} (sha256 {saida['predicoes']['sha256'][:12]})")
+    return 1 if saida["falhas"] else 0
 
 
 def falhas_de_qualidade(totais: dict[str, dict[str, float]],
@@ -223,15 +392,35 @@ def configurar_saida_terminal(stream=None):
     return stream
 
 
-def main(argv: list[str] | None = None) -> int:
-    configurar_saida_terminal()
+def construir_parser() -> argparse.ArgumentParser:
+    """O parser da rodada, importável sem rodar nada (M-01: a M-47 o lê pelo AST)."""
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--manifesto", type=Path,
-                        default=Path("benchmarks/corpus_v2.json"))
-    parser.add_argument("--rodadas", type=Path, default=PASTA_DAS_RODADAS)
-    parser.add_argument("--comparar-com", type=Path, default=None,
-                        help="JSON de baseline; sem ele usa a última rodada da pasta")
+                        default=RAIZ / "benchmarks" / "corpus_v2.json")
+    parser.add_argument("--rodadas", type=Path, default=None,
+                        help="a pasta das rodadas; sem ela, config.paths.pasta_das_rodadas()")
+    parser.add_argument("--comparar-com", type=Path, default=None, action="append",
+                        help="JSON de base (pode vir mais de uma vez: a da fase e a da "
+                             "série); sem ele usa a última rodada da pasta")
+    parser.add_argument("--linha", choices=("conserto", "melhoria"), default=None,
+                        help="o portão da L-01 em contagem de erros, em vez do CER com "
+                             "tolerância: conserto (o total sobe até 2) ou melhoria "
+                             "(não sobe); nenhuma página ganha mais de 1 erro")
+    parser.add_argument("--com-lexico", action="store_true",
+                        help="lê com o léxico congelado e a prova visual do reparo, "
+                             "como a janela com o dicionário ligado")
+    parser.add_argument("--camada", choices=("nunca", "auto"), default="nunca",
+                        help="auto: a página que a camada do PDF aceita sai dela (F110)")
+    parser.add_argument("--gravar-predicoes", action="store_true",
+                        help="grava o texto de cada página em <rodada>.predicoes.jsonl, "
+                             "fora do git, e as versões no JSON")
+    parser.add_argument("--livro", type=Path, default=None,
+                        help="lê este PDF sem referência (inteiro ou em --paginas) e "
+                             "grava o veredito da camada e as predições")
+    parser.add_argument("--paginas", type=_intervalo, nargs="+", default=None,
+                        help="com --livro: páginas visíveis, N ou A-B")
+    parser.add_argument("--idioma", default="en", help="com --livro: o idioma do PDF")
     parser.add_argument("--tolerancia", type=float, default=0.001,
                         help="quanto o CER de uma página pode piorar sem "
                              "derrubar a rodada (0,001 = 0,1 ponto percentual)")
@@ -257,7 +446,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sem-geometria", action="store_true",
                         help="lê sem a caixa pela geometria da linha (F112), "
                              "que a exportação liga — para o A/B dela")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    configurar_saida_terminal()
+    args = construir_parser().parse_args(argv)
+    rodadas = args.rodadas or pasta_das_rodadas()
+    if args.livro is not None:
+        return _rodar_livro(args, rodadas)
+    if args.paginas is not None:
+        raise SystemExit("--paginas só vale com --livro: o corpus mede as páginas do manifesto")
 
     if not args.manifesto.exists():
         raise FileNotFoundError(args.manifesto)
@@ -266,18 +465,19 @@ def main(argv: list[str] | None = None) -> int:
     if not paginas:
         raise SystemExit("o manifesto não tem página com referência")
 
-    from core.services.learning_service import LearningService
-    from core.services.ocr_service import OCRService
-
-    service = LearningService()
-    if not service.load_predictor():
-        raise RuntimeError(service.motivo_do_modelo())
-    ocr_service = OCRService()
+    nome = _agora().strftime("%Y-%m-%d-%H%M%S")
+    destino, destino_predicoes = _destino_livre(rodadas, nome, (".json", ".predicoes.jsonl"))
+    service, ocr_service = _servicos()
+    lex, probabilidade, identidade_do_lexico = _leitura_por_opcao(args, service)
+    config = _configuracao(args, identidade_do_lexico)
 
     inicio = time.time()
+    predicoes: list[dict] | None = [] if args.gravar_predicoes else None
     medidas = medir_paginas(paginas, service, ocr_service, dpi=args.dpi,
                             ensemble=args.usar_ensemble,
-                            geometria=not args.sem_geometria, avisar=print)
+                            geometria=not args.sem_geometria, avisar=print,
+                            camada=args.camada, lex=lex, probabilidade=probabilidade,
+                            predicoes=predicoes)
 
     totais = _totais(medidas)
     semanticas = _totais_semanticos(medidas)
@@ -308,40 +508,51 @@ def main(argv: list[str] | None = None) -> int:
     falhas_qualidade.extend(
         f"{medida['id']}: {medida['erro']}"
         for medida in medidas if medida.get("erro"))
-    if args.comparar_com is not None:
-        baseline_path = args.comparar_com.resolve()
-        anterior = _carregar_rodada(baseline_path)
+    if args.comparar_com:
+        bases = [(caminho.resolve(), _carregar_rodada(caminho.resolve()))
+                 for caminho in args.comparar_com]
     else:
-        encontrada = _ultima_rodada_com_caminho(args.rodadas)
-        baseline_path = encontrada[0].resolve() if encontrada else None
-        anterior = encontrada[1] if encontrada else None
-    if anterior is not None and baseline_path is not None:
+        encontrada = _ultima_rodada_com_caminho(rodadas)
+        bases = [(encontrada[0].resolve(), encontrada[1])] if encontrada else []
+    pioraram: list[str] = []
+    comparacoes = []
+    for baseline_path, anterior in bases:
         _validar_baseline(anterior, identidade, baseline_path)
+        if args.linha:
+            # A L-01 compara contagens: só vale entre medidas da mesma configuração. O
+            # portão de antes (CER com tolerância) segue sem esta conferência.
+            _validar_configuracao(anterior, config, baseline_path)
+            antes_da_base = _erros_por_pagina(anterior)
+            desta = pioras_em_contagem(medidas, antes_da_base, args.linha)
+        else:
+            antes_da_base = _cer_por_pagina(anterior)
+            desta = pioras(medidas, antes_da_base, args.tolerancia)
+        pioraram.extend(f"[{baseline_path.name}] {linha}" if len(bases) > 1 else linha
+                        for linha in desta)
+        comparacoes.append({"baseline": str(baseline_path),
+                            "matched_pages": len(antes_da_base), "pioras": desta})
+    baseline_path, anterior = bases[0] if bases else (None, None)
     antes = _cer_por_pagina(anterior)
-    pioraram = pioras(medidas, antes, args.tolerancia)
     falhas_comparacao = _falhas_de_comparacao(pioraram)
     falhas_gate = [*falhas_qualidade, *falhas_comparacao]
 
     rodada = {
         "data": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "rotulo": args.rotulo,
-        "manifesto": str(args.manifesto),
+        "manifesto": _caminho_para_o_registro(args.manifesto),
         "corpus": identidade,
         "engine": ("livro.extrair+ensemble" if args.usar_ensemble
                     else "livro.extrair"),
-        "config": {
-            "dpi": args.dpi,
-            "fusao": "palavra",
-            "diagramas": "recorte",
-            "geometria": not args.sem_geometria,
-            "ensemble": bool(args.usar_ensemble),
-        },
+        "config": config,
+        "versoes": _versoes(service, ocr_service, paginas[0]["idioma"]),
         "comparison": {
             "baseline": str(baseline_path) if baseline_path else None,
             "baseline_corpus_sha256": (
                 str((anterior.get("corpus") or {}).get("corpus_sha256") or "")
                 if anterior else None),
             "matched_pages": len(antes),
+            "linha": args.linha,
+            "bases": comparacoes,
         },
         "tempo_s": round(time.time() - inicio, 1),
         "paginas": medidas,
@@ -407,16 +618,22 @@ def main(argv: list[str] | None = None) -> int:
         for falha in falhas_gate:
             print(f"  {falha}")
 
-    args.rodadas.mkdir(parents=True, exist_ok=True)
-    destino = args.rodadas / (
-        datetime.datetime.now().strftime("%Y-%m-%d-%H%M") + ".json")
-    destino.write_text(json.dumps(rodada, ensure_ascii=False, indent=1) + "\n",
-                       encoding="utf-8")
+    if predicoes is not None:
+        rodadas.mkdir(parents=True, exist_ok=True)
+        rodada["predicoes"] = {"arquivo": destino_predicoes.name,
+                               "sha256": _gravar_predicoes(destino_predicoes, predicoes)}
+    _gravar_json(destino, rodada)
     print(f"rodada: {destino}")
+    if predicoes is not None:
+        print(f"predições: {destino_predicoes} "
+              f"(sha256 {rodada['predicoes']['sha256'][:12]})")
 
     if pioraram:
-        print("\nPIOROU além da tolerância "
-              f"({args.tolerancia * 100:.2f} ponto(s) percentual(is)):")
+        if args.linha:
+            print(f"\nPIOROU além da L-01 (linha de {args.linha}):")
+        else:
+            print("\nPIOROU além da tolerância "
+                  f"({args.tolerancia * 100:.2f} ponto(s) percentual(is)):")
         for linha in pioraram:
             print(f"  {linha}")
         return 1
