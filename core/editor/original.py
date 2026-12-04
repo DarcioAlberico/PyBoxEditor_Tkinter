@@ -11,6 +11,12 @@ capítulo os blocos de uma página relida.
 `Origem.pagina` é o índice da página **no PDF** (0-based), mesmo quando só algumas foram
 lidas.
 
+## O zoom (ED-28)
+
+`escala_da_pagina` dá a escala para o ajuste da página: "largura" (a do painel), "pagina"
+(a página inteira à vista) ou um número, vezes a largura. `ajuste_do_zoom` lê o que o layout
+guardou e prende o número entre `ZOOM_MINIMO` e `ZOOM_MAXIMO`.
+
 ## O bloco no modo código
 
 No código não há `Bloco`: `origem_na_linha` acha a última tag de abertura com
@@ -56,6 +62,42 @@ def caixa_em_pontos(caixa: Sequence[float], dpi: int = DPI_PADRAO) -> tuple[floa
     fator = 72.0 / float(dpi or DPI_PADRAO)
     x0, y0, x1, y1 = (float(v) for v in caixa)
     return x0 * fator, y0 * fator, x1 * fator, y1 * fator
+
+
+# -- o zoom da página (ED-28) --------------------------------------------------------------
+
+#: O zoom livre, em vezes a largura do painel.
+ZOOM_MINIMO, ZOOM_MAXIMO = 0.25, 6.0
+#: Cada `+` ou `−` (e cada passo da roda com Ctrl) multiplica ou divide por isto.
+PASSO_DO_ZOOM = 1.25
+#: A imagem da página não passa disto em pixels de largura (o PyMuPDF a desenha inteira).
+LARGURA_MAXIMA_PX = 6000
+
+
+def ajuste_do_zoom(valor: Any) -> str | float:
+    """
+    O ajuste guardado (no layout) ou pedido: "largura" (a página na largura do painel),
+    "pagina" (a página inteira à vista) ou um número — vezes a largura —, preso entre
+    `ZOOM_MINIMO` e `ZOOM_MAXIMO`. Valor que não se entende volta a "largura".
+    """
+    if valor in ("largura", "pagina"):
+        return valor
+    if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor == valor and valor > 0:
+        return round(min(ZOOM_MAXIMO, max(ZOOM_MINIMO, float(valor))), 3)
+    return "largura"
+
+
+def escala_da_pagina(ajuste: str | float, largura: float, altura: float, largura_pt: float,
+                     altura_pt: float) -> float:
+    """Pixels de tela por ponto do PDF para a página `largura_pt`×`altura_pt` num painel `largura`×`altura`."""
+    da_largura = max(1.0, largura) / max(1.0, largura_pt)
+    if ajuste == "largura":
+        escala = da_largura
+    elif ajuste == "pagina":
+        escala = min(da_largura, max(1.0, altura) / max(1.0, altura_pt))
+    else:
+        escala = da_largura * float(ajuste_do_zoom(ajuste))
+    return min(escala, LARGURA_MAXIMA_PX / max(1.0, largura_pt))
 
 
 def origem_na_linha(texto: str, linha: int) -> Origem | None:
@@ -210,6 +252,7 @@ def existe(caminho: str) -> bool:
     return bool(caminho) and os.path.isfile(caminho)
 
 
-__all__ = ["DPI_PADRAO", "pdf_do_livro", "dpis_do_documento", "caixa_em_pontos", "origem_na_linha",
+__all__ = ["DPI_PADRAO", "pdf_do_livro", "dpis_do_documento", "caixa_em_pontos", "ZOOM_MINIMO", "ZOOM_MAXIMO",
+           "PASSO_DO_ZOOM", "LARGURA_MAXIMA_PX", "ajuste_do_zoom", "escala_da_pagina", "origem_na_linha",
            "origem_vizinha", "blocos_com_origem", "blocos_da_pagina", "bloco_no_ponto", "suspeitos", "vizinha_suspeita",
            "Troca", "trocar_pagina", "existe"]

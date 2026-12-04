@@ -3274,7 +3274,8 @@ class JanelaDoEditor(tk.Toplevel):
                 "barras": {"formatacao": self.variaveis["barra_de_formatacao"].get(),
                            "xadrez": self.variaveis["barra_de_xadrez"].get()},
                 "colunas": self._colunas_para_gravar(),
-                "pagina_do_pdf": bool(getattr(getattr(self, "original", None), "ligado", False))}
+                "pagina_do_pdf": bool(getattr(getattr(self, "original", None), "ligado", False)),
+                "zoom_do_pdf": getattr(getattr(self, "original", None), "zoom", "largura")}
 
     def _colunas_para_gravar(self) -> dict[str, int]:
         """A largura de cada coluna lateral: a da tela, ou a lembrada quando ela está fora (ED-20)."""
@@ -3320,6 +3321,10 @@ class JanelaDoEditor(tk.Toplevel):
         if hasattr(self, "original"):
             # a aba da coluna direita que o usuário deixou à frente (ED-27)
             self.original.ligado = layout.get("pagina_do_pdf") is True
+            # e o zoom da página (ED-28)
+            from core.editor.original import ajuste_do_zoom
+
+            self.original.zoom = ajuste_do_zoom(layout.get("zoom_do_pdf", "largura"))
         if int(layout.get("versao", 0) or 0) < VERSAO_DO_LAYOUT:
             # ED-16: o painel de baixo nasce recolhido — também para quem já tinha um layout
             # gravado, uma vez; depois vale o que o usuário escolher (Ctrl+F e os relatórios o abrem).

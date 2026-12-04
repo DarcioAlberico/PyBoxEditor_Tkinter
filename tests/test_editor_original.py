@@ -2,8 +2,8 @@
 Testes da ED-18: `core/editor/original.py` (a caixa em pontos, a origem na linha do código,
 o bloco no ponto da página, a navegação pelas suspeitas, a troca dos blocos de uma página
 relida) e, na janela, a aba "Página do PDF" da coluna da direita (`F9`, ED-27) que segue o
-cursor nos dois modos e leva ao bloco pelo clique, o `F4`, e "Reler a página do PDF…" com um
-leitor de mentira.
+cursor nos dois modos e leva ao bloco pelo clique, o zoom dela (ED-28), o `F4`, e "Reler a
+página do PDF…" com um leitor de mentira.
 
 Rodar sem pytest:      python tests/test_editor_original.py
 """
@@ -68,6 +68,20 @@ def test_origem_vizinha_da_marca_e_do_texto_escrito_a_mao():
     assert proprio.pagina == 9 and proprio.caixa is None
     assert co.origem_vizinha([meu, com(3, "x")], 0).pagina == 3            # começo do capítulo: o seguinte
     assert co.origem_vizinha([modelo.MarcaDePagina(pagina=2), modelo.MarcaDePagina(pagina=3)], 0) is None
+
+
+def test_ajuste_e_escala_do_zoom():
+    assert co.ajuste_do_zoom("pagina") == "pagina" and co.ajuste_do_zoom(2) == 2.0
+    assert co.ajuste_do_zoom(99) == co.ZOOM_MAXIMO and co.ajuste_do_zoom(0.01) == co.ZOOM_MINIMO
+    assert co.ajuste_do_zoom(1.6 * 1.25) == 2.0                                 # o layout guarda 2.0, não 2.0000000000000004
+    for estranho in ("xyz", None, True, -1, 0, float("nan"), [2]):
+        assert co.ajuste_do_zoom(estranho) == "largura"
+    # página de 300×420 pt num painel de 600×420 px
+    assert co.escala_da_pagina("largura", 600, 420, 300, 420) == 2.0
+    assert co.escala_da_pagina("pagina", 600, 420, 300, 420) == 1.0          # a altura manda
+    assert co.escala_da_pagina("pagina", 150, 9999, 300, 420) == 0.5         # a largura manda
+    assert co.escala_da_pagina(1.5, 600, 420, 300, 420) == 3.0
+    assert co.escala_da_pagina(6.0, 3000, 420, 300, 420) == co.LARGURA_MAXIMA_PX / 300     # o teto da imagem
 
 
 def test_bloco_no_ponto_da_pagina():
@@ -269,6 +283,58 @@ def test_f4_anda_pelas_suspeitas_e_mostra_o_motivo(tmp_path):
         assert j.executar("suspeita_anterior") == primeiro
         painel = j.original.painel
         assert painel is not None and painel.pagina == 1 and painel.rodape.cget("text").startswith("Suspeito:")
+
+
+def test_zoom_da_pagina_amplia_em_volta_do_mouse_e_fica_no_layout(tmp_path):
+    from types import SimpleNamespace
+
+    from ui.editor.janela import VERSAO_DO_LAYOUT
+
+    with _Livro(tmp_path) as t:
+        j = t.j
+        painel = j.executar("painel_original")
+        j.update()                                  # (a janela do teste não aparece: sem <Configure>)
+        _cursor_no_paragrafo(t)
+        largura = painel._largura()
+        assert painel.ajuste == "largura" and painel.escala == pytest.approx(largura / 300)
+        assert not painel.rolagem_x.winfo_manager()           # a página cabe: sem rolagem de lado
+        assert painel.percentual.cget("text").endswith("%")
+        # Ctrl+roda: o ponto sob o mouse fica parado
+        x, y = largura / 2, painel._altura() / 2
+        antes = painel.ponto_em_pontos(painel.canvas.canvasx(x), painel.canvas.canvasy(y))
+        assert painel._roda_com_control(SimpleNamespace(delta=120, x=x, y=y)) == "break"
+        painel.ampliar(1.6, x, y)
+        j.update()
+        assert painel.ajuste == pytest.approx(2.0) and painel.escala == pytest.approx(2 * largura / 300, rel=0.01)
+        depois = painel.ponto_em_pontos(painel.canvas.canvasx(x), painel.canvas.canvasy(y))
+        assert depois == pytest.approx(antes, abs=2)
+        assert painel.rolagem_x.winfo_manager() == "pack"     # a página passou da largura
+        assert j.layout()["zoom_do_pdf"] == pytest.approx(2.0) and j.original.zoom == painel.ajuste
+        # o cursor noutro bloco: a vista vai à caixa dele, que começa na margem esquerda
+        painel.canvas.xview_moveto(1.0)
+        _cursor_no_paragrafo(t)
+        assert painel.canvas.canvasx(0) == 0 and painel.ajuste == pytest.approx(2.0)
+        # "Página": a página inteira à vista, no meio, e o clique ainda acha o ponto certo
+        painel.botoes["pagina"].invoke()
+        j.update()
+        assert painel.ajuste == "pagina" and j.layout()["zoom_do_pdf"] == "pagina"
+        assert 420 * painel.escala <= painel._altura() + 1 and not painel.rolagem_x.winfo_manager()
+        assert painel.ponto_em_pontos(5 * painel.escala + painel._dx, 5 * painel.escala) == pytest.approx((5, 5))
+        # o "−" e a "Largura"
+        painel.botoes["largura"].invoke()
+        painel.botoes["menos"].invoke()
+        assert painel.ajuste == pytest.approx(0.8) and painel._dx > 0
+        painel.botoes["largura"].invoke()
+        assert painel.ajuste == "largura" and painel._dx == 0
+        # o zoom guardado volta com o layout, e o painel novo nasce com ele
+        j._gravar_preferencia("layout", {"versao": VERSAO_DO_LAYOUT, "zoom_do_pdf": 3})
+        j._restaurar_layout()
+        assert j.original.zoom == 3.0
+        j.original.descartar_painel()
+        assert j.original.garantir_painel().ajuste == 3.0
+        j._gravar_preferencia("layout", {"versao": VERSAO_DO_LAYOUT, "zoom_do_pdf": "xyz"})
+        j._restaurar_layout()
+        assert j.original.zoom == "largura"
 
 
 def test_sem_pdf_o_painel_explica(tmp_path):

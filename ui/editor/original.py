@@ -12,7 +12,8 @@ blocos dela no livro.
 
 Desde a ED-27 a página mora numa aba da coluna da direita ("Página do PDF" | "Propriedades"),
 e não mais numa divisória ao lado do editor de cada aba: o texto fica com a largura dele e a
-página fica onde as Propriedades estavam, uma aba ao lado delas.
+página fica onde as Propriedades estavam, uma aba ao lado delas. A ED-28 deu zoom à página:
+`−`/`+`, "Largura" e "Página" na barra dela, Ctrl+roda em volta do mouse; o zoom vai no layout.
 
 A conta da caixa (pixels da leitura → pontos → tela) e a navegação moram em
 `core/editor/original.py`, sem Tk.
@@ -35,17 +36,27 @@ log = logger(__name__)
 COR_DO_BLOCO = "#f0a000"
 COR_DA_SUSPEITA = "#d01c1c"
 ATRASO_MS = 120
+#: Pixels por unidade da roda e das setas da rolagem.
+PASSO_DA_ROLAGEM = 20
 
 
 class PainelOriginal(ttk.Frame):
-    """A página `pagina` (0-based) do `pdf`, na largura do painel, com as caixas por cima."""
+    """
+    A página `pagina` (0-based) do `pdf`, com as caixas por cima, no `ajuste` de zoom
+    (ED-28): "largura", "pagina" ou um número, vezes a largura do painel. A barra de cima
+    tem `−`/`+`, o zoom em % do tamanho real, "Largura" e "Página"; Ctrl+roda amplia em
+    volta do ponto do mouse, Shift+roda anda de lado e o botão do meio arrasta a página.
+    """
 
     def __init__(self, master: tk.Misc, pdf: str, dpis: dict[int, int] | None = None,
-                 ao_clicar: Callable[[int, float, float], Any] | None = None, **kw: Any):
+                 ao_clicar: Callable[[int, float, float], Any] | None = None, ajuste: Any = "largura",
+                 ao_mudar_zoom: Callable[[str | float], Any] | None = None, **kw: Any):
         super().__init__(master, **kw)
         self.pdf = pdf
         self.dpis = dict(dpis or {})
         self.ao_clicar = ao_clicar
+        self.ao_mudar_zoom = ao_mudar_zoom
+        self.ajuste: str | float = co.ajuste_do_zoom(ajuste)
         self.pagina: int | None = None
         self.aviso = "O bloco sob o cursor não veio do PDF."
         self.caixa: tuple | None = None
@@ -53,24 +64,144 @@ class PainelOriginal(ttk.Frame):
         self.escala = 1.0
         self._doc: Any = None
         self._imagem: tk.PhotoImage | None = None
-        self._desenhada: tuple[int, int] | None = None       # (página, largura) da imagem atual
-        self.rotulo = ttk.Label(self, text=f"Original — {os.path.basename(pdf)}", anchor="w", padding=(6, 2))
-        self.rotulo.pack(side="top", fill="x")
+        self._desenhada: tuple | None = None       # (página, largura, altura, ajuste) da imagem atual
+        self._dx = 0.0                               # a página mais estreita que o painel fica no meio
+        #: Depois de um zoom, o ponto do PDF que fica sob (x, y) do canvas até o próximo bloco.
+        self._ancora: tuple[float, float, float, float] | None = None
+        barra = ttk.Frame(self)
+        barra.pack(side="top", fill="x")
+        self.botoes: dict[str, ttk.Button] = {}
+        for nome, texto, comando in (("pagina", "Página", lambda: self.ajustar("pagina")),
+                                     ("largura", "Largura", lambda: self.ajustar("largura")),
+                                     ("mais", "+", lambda: self.ampliar(co.PASSO_DO_ZOOM))):
+            self.botoes[nome] = ttk.Button(barra, text=texto, command=comando, style="Toolbutton", takefocus=0)
+            self.botoes[nome].pack(side="right", padx=(0, 2))
+        self.percentual = ttk.Label(barra, text="", width=6, anchor="center")
+        self.percentual.pack(side="right")
+        self.botoes["menos"] = ttk.Button(barra, text="−", style="Toolbutton", takefocus=0,
+                                          command=lambda: self.ampliar(1 / co.PASSO_DO_ZOOM))
+        self.botoes["menos"].pack(side="right")
+        self.rotulo = ttk.Label(barra, text=f"Original — {os.path.basename(pdf)}", anchor="w", padding=(6, 2))
+        self.rotulo.pack(side="left", fill="x", expand=True)
         self.rodape = ttk.Label(self, text="", anchor="w", padding=(6, 2), foreground="#555555")
         self.rodape.pack(side="bottom", fill="x")
         corpo = ttk.Frame(self)
         corpo.pack(fill="both", expand=True)
-        self.rolagem = ttk.Scrollbar(corpo, orient="vertical")
+        self.rolagem = ttk.Scrollbar(corpo, orient="vertical", command=lambda *a: self._rolar("y", *a))
         self.rolagem.pack(side="right", fill="y")
+        self.rolagem_x = ttk.Scrollbar(corpo, orient="horizontal", command=lambda *a: self._rolar("x", *a))
         self.canvas = tk.Canvas(corpo, background="#808080", highlightthickness=0, takefocus=1,
-                                yscrollcommand=self.rolagem.set, yscrollincrement=20)
+                                yscrollcommand=self.rolagem.set, xscrollcommand=self.rolagem_x.set,
+                                yscrollincrement=1, xscrollincrement=1)
         self.canvas.pack(side="left", fill="both", expand=True)
-        self.rolagem.configure(command=self.canvas.yview)
-        # O painel ganha o tamanho final depois do primeiro desenho: a caixa volta para a vista.
+        # O painel ganha o tamanho final depois do primeiro desenho: a caixa volta para a vista
+        # (ou, depois de um zoom, o ponto do mouse fica onde estava).
         self.canvas.bind("<Configure>", lambda e: self._redesenhar(rolar=True), add="+")
         self.canvas.bind("<Button-1>", self._clique, add="+")
-        self.canvas.bind("<MouseWheel>", lambda e: (self.canvas.yview_scroll(-int(e.delta / 120) * 3, "units"),
-                                                    "break")[1], add="+")
+        self.canvas.bind("<MouseWheel>", lambda e: self._roda("y", e), add="+")
+        self.canvas.bind("<Shift-MouseWheel>", lambda e: self._roda("x", e), add="+")
+        self.canvas.bind("<Control-MouseWheel>", self._roda_com_control, add="+")
+        self.canvas.bind("<ButtonPress-2>", lambda e: (self._soltar_ancora(), self.canvas.scan_mark(e.x, e.y)),
+                         add="+")
+        self.canvas.bind("<B2-Motion>", lambda e: self.canvas.scan_dragto(e.x, e.y, gain=1), add="+")
+        mais, menos = (lambda e: self._quebra(self.ampliar(co.PASSO_DO_ZOOM)),
+                       lambda e: self._quebra(self.ampliar(1 / co.PASSO_DO_ZOOM)))
+        for sequencia in ("<plus>", "<KP_Add>", "<Control-plus>", "<Control-equal>", "<Control-KP_Add>"):
+            self.canvas.bind(sequencia, mais, add="+")
+        for sequencia in ("<minus>", "<KP_Subtract>", "<Control-minus>", "<Control-KP_Subtract>"):
+            self.canvas.bind(sequencia, menos, add="+")
+        self.canvas.bind("<Control-Key-0>", lambda e: self._quebra(self.ajustar("largura")), add="+")
+        self._mostrar_percentual()
+
+    # -- zoom (ED-28) ---------------------------------------------------------------
+
+    @staticmethod
+    def _quebra(_valor: Any = None) -> str:
+        return "break"
+
+    def _pontos_por_pixel(self) -> float:
+        """Pixels de tela por ponto tipográfico (o "100 %" do tamanho real)."""
+        try:
+            return float(self.tk.call("tk", "scaling")) or 1.0
+        except (tk.TclError, ValueError):
+            return 1.0
+
+    def _mostrar_percentual(self) -> None:
+        if self._desenhada is None:
+            texto = {"largura": "Largura", "pagina": "Página"}.get(self.ajuste, "")   # type: ignore[arg-type]
+            texto = texto or f"{float(self.ajuste) * 100:.0f} %"
+        else:
+            texto = f"{self.escala / self._pontos_por_pixel() * 100:.0f} %"
+        self.percentual.configure(text=texto)
+        for nome in ("largura", "pagina"):
+            self.botoes[nome].state(["pressed"] if self.ajuste == nome else ["!pressed"])
+
+    def _escala_da_largura(self) -> float:
+        if self._doc is None or self.pagina is None:
+            return 1.0
+        return self._largura() / max(1.0, float(self._doc[self.pagina].rect.width))
+
+    def ajustar(self, ajuste: Any, x: float | None = None, y: float | None = None) -> str | float:
+        """O ajuste novo ("largura", "pagina" ou vezes a largura), com o ponto (x, y) do canvas parado."""
+        novo = co.ajuste_do_zoom(ajuste)
+        if x is None or y is None:
+            x, y = self.canvas.winfo_width() / 2, self.canvas.winfo_height() / 2
+        if self.pagina is not None and self._desenhada is not None:
+            self._ancora = (*self.ponto_em_pontos(self.canvas.canvasx(x), self.canvas.canvasy(y)), x, y)
+        mudou = novo != self.ajuste
+        self.ajuste = novo
+        if self.pagina is not None:
+            self._redesenhar(rolar=False)
+        self._mostrar_percentual()
+        if mudou and self.ao_mudar_zoom is not None:
+            self.ao_mudar_zoom(novo)
+        return novo
+
+    def ampliar(self, fator: float, x: float | None = None, y: float | None = None) -> str | float:
+        """O zoom atual vezes `fator` (o `+` é `PASSO_DO_ZOOM`, o `−` o inverso)."""
+        if self._desenhada is not None:
+            atual = self.escala / self._escala_da_largura()
+        else:
+            atual = self.ajuste if isinstance(self.ajuste, float) else 1.0
+        return self.ajustar(atual * fator, x, y)
+
+    def _roda_com_control(self, evento: Any) -> str:
+        fator = co.PASSO_DO_ZOOM if getattr(evento, "delta", 0) > 0 else 1 / co.PASSO_DO_ZOOM
+        self.ampliar(fator, evento.x, evento.y)
+        return "break"
+
+    def _roda(self, eixo: str, evento: Any) -> str:
+        self._rolar(eixo, "scroll", -int(evento.delta / 120) * 3, "units")
+        return "break"
+
+    def _rolar(self, eixo: str, *argumentos: Any) -> None:
+        self._soltar_ancora()
+        if len(argumentos) == 3 and argumentos[0] == "scroll" and argumentos[2] == "units":
+            # o incremento do canvas é 1 px (com 20, o Tk arredondava o zoom ancorado a 20 px):
+            # a roda e a seta da barra andam 20 px por unidade, como antes
+            argumentos = ("scroll", int(argumentos[1]) * PASSO_DA_ROLAGEM, "units")
+        (self.canvas.xview if eixo == "x" else self.canvas.yview)(*argumentos)
+
+    def _soltar_ancora(self) -> None:
+        self._ancora = None
+
+    def _aplicar_ancora(self) -> None:
+        px, py, x, y = self._ancora  # type: ignore[misc]
+        largura_total, altura_total = self._tamanho_da_regiao()
+        self.canvas.xview_moveto(max(0.0, px * self.escala + self._dx - x) / largura_total)
+        self.canvas.yview_moveto(max(0.0, py * self.escala - y) / altura_total)
+
+    def _tamanho_da_regiao(self) -> tuple[float, float]:
+        regiao = [float(v) for v in str(self.canvas.cget("scrollregion") or "0 0 0 0").split()] or [0, 0, 0, 0]
+        return max(1.0, regiao[2]), max(1.0, regiao[3])
+
+    def _barra_de_lado(self, precisa: bool) -> None:
+        """A rolagem horizontal só aparece quando a página passa da largura do painel."""
+        if precisa and not self.rolagem_x.winfo_manager():
+            self.rolagem_x.pack(side="bottom", fill="x", before=self.canvas)
+        elif not precisa and self.rolagem_x.winfo_manager():
+            self.rolagem_x.pack_forget()
+            self.canvas.xview_moveto(0.0)
 
     # -- mostrar --------------------------------------------------------------------
 
@@ -82,6 +213,7 @@ class PainelOriginal(ttk.Frame):
         """A página (ou o `aviso`, sem página), com a caixa do bloco e as suspeitas dela."""
         self.pagina, self.caixa, self.suspeitas = pagina, caixa, list(suspeitas or [])
         self.aviso = aviso
+        self._ancora = None                          # o bloco mudou: a vista vai à caixa dele
         self.rodape.configure(text=texto)
         self._redesenhar(rolar=True)
 
@@ -89,39 +221,56 @@ class PainelOriginal(ttk.Frame):
         largura = self.canvas.winfo_width()
         return largura if largura > 1 else int(self.canvas.cget("width") or 360)
 
+    def _altura(self) -> int:
+        altura = self.canvas.winfo_height()
+        return altura if altura > 1 else int(self.canvas.cget("height") or 480)
+
     def _redesenhar(self, rolar: bool) -> None:
         if self.pagina is None:
             self.canvas.delete("all")
             self._desenhada = None
+            self._dx = 0.0
+            self._barra_de_lado(False)
             # a rolagem da página de antes ficava, e o aviso (no topo) caía fora da vista: só o cinza
             self.canvas.configure(scrollregion=(0, 0, 0, 0))
             self.canvas.yview_moveto(0.0)
             self.rotulo.configure(text=f"Original — {os.path.basename(self.pdf)}")
             self.canvas.create_text(12, 12, anchor="nw", width=max(120, self._largura() - 24), fill="#ffffff",
                                     text=self.aviso, tags=("aviso",))
+            self._mostrar_percentual()
             return
         largura = self._largura()
+        # a altura do painel só muda a imagem no ajuste "página inteira"
+        chave = (self.pagina, largura, self._altura() if self.ajuste == "pagina" else 0, self.ajuste)
         nova = self._desenhada is None or self._desenhada[0] != self.pagina
-        if self._desenhada != (self.pagina, largura):
-            if not self._desenhar_pagina(largura):
+        if self._desenhada != chave:
+            if not self._desenhar_pagina(chave):
                 return
-        if nova and not self.caixa:
-            self.canvas.yview_moveto(0.0)            # página nova sem caixa (a marca de página): do topo
+        if nova and not self.caixa and self._ancora is None:
+            self.canvas.xview_moveto(0.0)            # página nova sem caixa (a marca de página): do topo
+            self.canvas.yview_moveto(0.0)
         self.canvas.delete("caixa")
-        topo = None
+        alvo = None
         for caixa in self.suspeitas:
             self._contorno(caixa, COR_DA_SUSPEITA, (4, 3))
         if self.caixa:
-            topo = self._contorno(self.caixa, COR_DO_BLOCO, None, largura_da_linha=3)
-        if rolar and topo is not None:
-            y0, y1 = topo
-            altura_total = float(self.canvas.bbox("pagina")[3]) if self.canvas.bbox("pagina") else 1.0
-            visivel_topo = self.canvas.canvasy(0)
-            visivel_fundo = visivel_topo + self.canvas.winfo_height()
-            if y0 < visivel_topo or y1 > visivel_fundo:
-                self.canvas.yview_moveto(max(0.0, y0 - self.canvas.winfo_height() / 4) / max(1.0, altura_total))
+            alvo = self._contorno(self.caixa, COR_DO_BLOCO, None, largura_da_linha=3)
+        if self._ancora is not None:
+            self._aplicar_ancora()
+        elif rolar and alvo is not None:
+            self._caixa_na_vista(*alvo)
 
-    def _desenhar_pagina(self, largura: int) -> bool:
+    def _caixa_na_vista(self, x0: float, y0: float, x1: float, y1: float) -> None:
+        """A caixa do bloco fora da vista volta a ela: em cima, a um quarto da altura; de lado, pela margem dela."""
+        largura_total, altura_total = self._tamanho_da_regiao()
+        visivel_topo = self.canvas.canvasy(0)
+        if y0 < visivel_topo or y1 > visivel_topo + self.canvas.winfo_height():
+            self.canvas.yview_moveto(max(0.0, y0 - self.canvas.winfo_height() / 4) / altura_total)
+        visivel_esquerda = self.canvas.canvasx(0)
+        if x0 < visivel_esquerda or x0 > visivel_esquerda + self.canvas.winfo_width() - 40:
+            self.canvas.xview_moveto(max(0.0, x0 - 12) / largura_total)
+
+    def _desenhar_pagina(self, chave: tuple) -> bool:
         import fitz
 
         try:
@@ -132,19 +281,26 @@ class PainelOriginal(ttk.Frame):
             self.canvas.delete("all")
             self.canvas.create_text(12, 12, anchor="nw", fill="#ffffff", text=f"Página indisponível: {erro}")
             return False
-        self.escala = largura / pag.rect.width
+        largura = chave[1]
+        self.escala = co.escala_da_pagina(self.ajuste, largura, self._altura(), pag.rect.width, pag.rect.height)
         pix = pag.get_pixmap(matrix=fitz.Matrix(self.escala, self.escala), alpha=False)
         self._imagem = tk.PhotoImage(master=self.canvas, data=pix.tobytes("ppm"), format="PPM")
+        # a página mais estreita que o painel ("Página", zoom abaixo da largura) fica no meio
+        self._dx = float(max(0, (largura - pix.width) // 2))
         self.canvas.delete("all")
-        self.canvas.create_image(0, 0, image=self._imagem, anchor="nw", tags=("pagina",))
-        self.canvas.configure(scrollregion=(0, 0, pix.width, pix.height))
+        self.canvas.create_image(self._dx, 0, image=self._imagem, anchor="nw", tags=("pagina",))
+        self.canvas.configure(scrollregion=(0, 0, max(largura, pix.width), pix.height))
         self.rotulo.configure(text=f"Original — {os.path.basename(self.pdf)}, página {self.pagina + 1} "
                                    f"de {len(self._doc)}")
-        self._desenhada = (self.pagina, largura)
+        self._desenhada = chave
+        self._mostrar_percentual()
+        self._barra_de_lado(pix.width > largura + 1)
         return True
 
-    def _contorno(self, caixa: tuple, cor: str, traco: tuple | None, largura_da_linha: int = 2) -> tuple[float, float]:
+    def _contorno(self, caixa: tuple, cor: str, traco: tuple | None,
+                  largura_da_linha: int = 2) -> tuple[float, float, float, float]:
         x0, y0, x1, y1 = (v * self.escala for v in co.caixa_em_pontos(caixa, self.dpi()))
+        x0, x1 = x0 + self._dx, x1 + self._dx
         opcoes: dict[str, Any] = {"outline": cor, "width": largura_da_linha, "tags": ("caixa",)}
         if traco:
             opcoes["dash"] = traco
@@ -153,11 +309,11 @@ class PainelOriginal(ttk.Frame):
             # e é a trama que mostra a faixa do bloco.
             opcoes.update(fill=cor, stipple="gray12")
         self.canvas.create_rectangle(x0 - 2, y0 - 2, x1 + 2, y1 + 2, **opcoes)
-        return y0, y1
+        return x0, y0, x1, y1
 
     def ponto_em_pontos(self, x: float, y: float) -> tuple[float, float]:
         """Um ponto do canvas (coordenadas do canvas) em pontos do PDF."""
-        return x / self.escala, y / self.escala
+        return (x - self._dx) / self.escala, y / self.escala
 
     def _clique(self, evento: Any) -> None:
         self.canvas.focus_set()
@@ -194,6 +350,8 @@ class Original:
         #: A aba da página à frente na coluna da direita (a escolha do usuário; F9 alterna).
         self.ligado = False
         self.painel: PainelOriginal | None = None
+        #: O zoom da página (ED-28): "largura", "pagina" ou vezes a largura; vai no layout.
+        self.zoom: str | float = "largura"
         self._chave_do_painel: tuple[int, str] | None = None
         self._ajustando = False
         self.comandos = {"painel_original": self.alternar, "proxima_suspeita": lambda: self.suspeita(1),
@@ -235,10 +393,15 @@ class Original:
             return self.painel
         self.descartar_painel()
         dpis = co.dpis_do_documento(getattr(j.projeto, "documento_editorial", None))
-        self.painel = PainelOriginal(j.quadro_pagina, pdf, dpis, ao_clicar=self._clicou)
+        self.painel = PainelOriginal(j.quadro_pagina, pdf, dpis, ao_clicar=self._clicou, ajuste=self.zoom,
+                                     ao_mudar_zoom=self._zoom_mudou)
         self.painel.pack(fill="both", expand=True)
         self._chave_do_painel = chave
         return self.painel
+
+    def _zoom_mudou(self, ajuste: str | float) -> None:
+        self.zoom = ajuste
+        self.j._gravar_layout()
 
     def descartar_painel(self) -> None:
         """O livro fechou: o painel sai (e o PDF que ele tinha aberto fecha)."""

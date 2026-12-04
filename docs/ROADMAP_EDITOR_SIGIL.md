@@ -500,6 +500,36 @@ Propriedades de hoje — para ver a página e editar o texto ao mesmo tempo.
 
 ---
 
+## ED-28 — Zoom na página do PDF  *(pedido do usuário, 2026-12-03)*
+
+**Pedido:** "a página do PDF poderia ter zoom".
+
+**Feito (2026-12-03):**
+- `core/editor/original.py`: `escala_da_pagina` (o ajuste "largura", "pagina" ou um número, vezes a
+  largura do painel, com teto de 6000 px na imagem) e `ajuste_do_zoom` (o valor do layout lido e
+  preso entre 0,25 e 6, arredondado a três casas).
+- `ui/editor/original.py`: a barra do painel tem `−`, o zoom em % do tamanho real (pela escala do
+  Tk), `+`, "Largura" e "Página" (o ajuste ligado fica pressionado). Ctrl+roda amplia em volta do
+  ponto do mouse; `+`/`−` e Ctrl+`+`/`−` com o foco na página, Ctrl+0 volta à largura;
+  Shift+roda anda de lado, e o botão do meio arrasta. A rolagem horizontal só aparece quando a
+  página passa da largura; a página mais estreita que o painel fica no meio, e o clique desconta a
+  margem. O cursor noutro bloco leva a vista à caixa dele também de lado.
+- O zoom vai no layout (`zoom_do_pdf`) e vale para o próximo livro.
+- O canvas rola de 1 em 1 px (a roda e as setas andam 20 px por unidade, como antes): com o
+  incremento de 20, o Tk arredondava a posição do zoom ancorado a 20 px, e o ponto sob o mouse
+  andava 4,5 pt.
+- `tests/test_editor_original.py`: `test_ajuste_e_escala_do_zoom` e
+  `test_zoom_da_pagina_amplia_em_volta_do_mouse_e_fica_no_layout`.
+- **Medido** (Karpov, p. 9, janela de 1340×760, DPI-aware, coluna de 366 px): na largura, 72 %;
+  com Ctrl+roda e `+` a 2× a largura, 144 %, com a rolagem de lado e o ponto sob o mouse parado
+  (no teste, a menos de 2 pt).
+
+**Divergências:**
+- O zoom é relativo à largura do painel, não absoluto: arrastar a divisória muda o tamanho da
+  página na mesma proporção, como na "Largura". O número na barra é o tamanho real.
+
+---
+
 ## Registro de execução
 
 | Fase | Status | Data | Commit(s) | Medido (antes → depois) | O que divergiu da spec |
@@ -513,3 +543,4 @@ Propriedades de hoje — para ver a página e editar o texto ao mesmo tempo.
 | ED-25 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | contraste ≥ 4,5:1 nos dois temas; 8 testes | atalho novo vale ao reabrir; paleta de xadrez clara no escuro |
 | ED-26 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Kasparov abre na p. 5, não no "—" da p. 1; 7 testes | abre na página de direitos (sem semântica no livro) |
 | ED-27 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | texto com a página aberta 324 → 645 px; página 301 → 366 px | a página fica também no modo Código |
+| ED-28 | **commitada** | 2026-12-03 | (ver "Feito" da fase) | Karpov p. 9: 72 % na largura, 144 % a 2×, ponto do mouse parado | zoom relativo à largura do painel |
