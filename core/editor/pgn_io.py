@@ -134,7 +134,8 @@ class _Escritor:
 
     def _lances(self, game: Any, blocos: Sequence[Bloco], numero: int) -> str:
         # O idioma da notação é do capítulo inteiro, e não da partida (M-12).
-        mapa = xadrez.mapa_dos_blocos(self.cap.blocos)
+        inv = xadrez.inventario_dos_blocos(self.cap.blocos)
+        mapa = inv.mapa
         node = game
         pilha: list[Any] = []
         variante_na_raiz = False
@@ -162,7 +163,7 @@ class _Escritor:
                 continue
             texto = xadrez._texto_de_notacao(bloco)
             cursor = 0
-            for token in xadrez.tokens(texto):
+            for token in xadrez.tokens(texto, mapa=mapa, numero_sem_ponto=inv.numero_sem_ponto):
                 prosa = texto[cursor:token.inicio].strip()
                 if prosa and token.tipo != "numero":
                     comentario.append(prosa)

@@ -92,7 +92,14 @@ _PECAS = "KQRBN" + "".join(FIGURINAS)
 #: Toda letra que é peça em algum idioma, e as figurinas: o tokenizador guarda a que veio
 #: (`peca_bruta`), e o mapa do livro a traduz. Antes, `Cf3` virava o lance de peão `f3`.
 _PECAS_BRUTAS = "KQRBN" + "CDTLSAFP" + "".join(FIGURINAS)
-_NUMERO = r"(?P<numero>\d{1,3})(?P<pontos>\.\.\.|…|\.)"
+#: O número de lance (M-12): o das brancas `12.`, e o das negras em todas as formas que os livros
+#: usam — `12...`, `12…`, `12. ...`, `12. …`, `12 ...`, `12. . .`, `12..`. Nunca seguido de dígito
+#: (`2.5-1.5` é placar, `1.5` decimal) nem colado a outro número (`1985.` é ano).
+_NUMERO = (r"(?P<numero>(?<![\d.,/])\d{1,3})(?!\d)"
+           r"(?P<pontos>\s*\.\s*(?:\.\.\.|…)|\.\s\.\s\.|\.\.\.|…|\.\.(?![.\d])|\s(?:\.\.\.|…)"
+           r"|\.(?![.\d]))")
+#: O número sem ponto (`1 ♖e1!` da Nunn), só no livro em que ele é a forma dominante.
+_NUMERO_SEM_PONTO = r"(?P<numero_nu>(?<![\d.,/])\d{1,3})(?=\s+[" + "".join(FIGURINAS) + r"KQRBNCDTLSAFPOo0a-h])"
 #: As grafias que se colam ao lance ou ficam soltas logo depois dele, a mais longa primeiro.
 _GRAFIA = (r"\+/=|=/\+|\+/-|-/\+|[+][-–−—](?![-–−—+])|[-–−—][+]|[!?]{1,2}"
            r"|[±∓⩱⩲=∞□⨀⊙ʘ⇄⇆⌓△▼⯹⟳↑→⨁○Δ∆]")
@@ -103,23 +110,40 @@ _SUFIXO = r"(?P<sufixo>" + _GRAFIA + r"|oo(?![A-Za-z])|N(?![A-Za-z0-9]))?"
 _XEQUE = r"(?:\+(?=[-–−—]\+)|[+#†‡](?![-–−—/]))?"
 
 
+#: A captura: `x`, `:` e `×` (M-12).
+_CAPTURA = "[x:×]"
+#: O fim do lance: nada de dígito nem minúscula colados (`g16` não é o lance `g1`, M-12).
+_FRONTEIRA = r"(?![0-9a-z])"
+
+
 def _lance(nome: str, pecas: str = _PECAS) -> str:
-    """O padrão de um lance SAN (letra ou figurina, roque, promoção, xeque), num grupo chamado `nome`."""
-    return (r"(?P<" + nome + r">(?:[" + pecas + r"][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x?[a-h]?[1-8](?:=?[" + pecas
-            + r"])?|[Oo0]-[Oo0](?:-[Oo0])?)" + _XEQUE + r")")
+    """O padrão de um lance num grupo chamado `nome`: a algébrica longa (`e2-e4`, `e2 – e4`,
+    `Ng1-f3`, `e5xd6`) como um token só, a SAN (letra ou figurina), o roque, a promoção, o xeque."""
+    return (r"(?P<" + nome + r">(?:[" + pecas + r"]?[a-h][1-8]\s?[-–—" + _CAPTURA[1:-1] + r"]\s?[a-h][1-8]"
+            + r"(?:=?[" + pecas + r"])?"
+            + r"|[" + pecas + r"][a-h]?[1-8]?" + _CAPTURA + r"?[a-h][1-8]"
+            + r"|[a-h]" + _CAPTURA + r"?[a-h]?[1-8](?:=?[" + pecas + r"])?|[Oo0]-[Oo0](?:-[Oo0])?)"
+            + _XEQUE + r")")
 
 
-def _padrao_do_token(pecas: str) -> re.Pattern:
+def _padrao_do_token(pecas: str, sem_ponto: bool = False) -> re.Pattern:
     return re.compile(
-        r"(?P<abre>[(\[])|(?P<fecha>[)\]])|" + _NUMERO + r"(?:\s*" + _lance("lance_do_numero", pecas)
-        + _SUFIXO.replace("sufixo", "sufixo_do_numero") + r")?|"
+        # O `(D)` é o diagrama no meio do texto (M-12), e não um parêntese.
+        r"(?P<diagrama>\(D\))|(?P<abre>[(\[])|(?P<fecha>[)\]])|"
+        + _NUMERO + r"(?:\s*" + _lance("lance_do_numero", pecas)
+        + _SUFIXO.replace("sufixo", "sufixo_do_numero") + _FRONTEIRA + r")?|"
+        + (_NUMERO_SEM_PONTO + r"|" if sem_ponto else "")
         # A colocação de peças: a letra de cor colada à figurina (`W♔d1`), que não é lance.
         + r"(?P<colocacao>(?<![A-Za-z])[" + PREFIXOS_DE_COR + r"][" + "".join(FIGURINAS) + r"♙♟][a-h][1-8])|"
-        + _lance("lance", pecas) + _SUFIXO
+        # O lance quebrado: a figurina separada da casa (`♘ g8`), só candidato, nunca jogado.
+        + r"(?P<quebrado>(?<![A-Za-z])[" + "".join(FIGURINAS) + r"]\s+" + _CAPTURA + r"?\s?[a-h][1-8]"
+        + _FRONTEIRA + r")|"
+        + _lance("lance", pecas) + _SUFIXO + _FRONTEIRA
         + r"|(?P<resultado>1[-–—]0|0[-–—]1|½[-–—]½|1/2[-–—]1/2|\*)|(?P<nag>" + _GRAFIA + r")(?![\w])")
 
 
 _RE_TOKEN = _padrao_do_token(_PECAS_BRUTAS)
+_RE_TOKEN_SEM_PONTO = _padrao_do_token(_PECAS_BRUTAS, sem_ponto=True)
 
 
 @dataclass
@@ -138,20 +162,26 @@ class Token:
     san: str = ""
 
 
-def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
+def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN,
+           numero_sem_ponto: bool = False) -> list[Token]:
     """Os tokens de notação de um texto, na ordem, com o deslocamento de cada um.
 
     A forma do lance não depende do idioma: toda letra de peça de qualquer idioma é achada e
     guardada (`peca_bruta`). O `mapa` só traduz: o `san` de cada lance sai por ele, e a letra que
-    o mapa não tem fica sem `san` — ela nunca vira lance de peão."""
+    o mapa não tem fica sem `san` — ela nunca vira lance de peão. `numero_sem_ponto` liga o número
+    sem ponto (`1 ♖e1!`), que só vale no livro em que ele é a forma dominante (`inventario`)."""
     saida: list[Token] = []
-    for m in _RE_TOKEN.finditer(texto):
+    padrao = _RE_TOKEN_SEM_PONTO if numero_sem_ponto else _RE_TOKEN
+    for m in padrao.finditer(texto):
         if m.group("abre"):
             saida.append(Token("abre", m.group("abre"), m.start(), m.end()))
         elif m.group("fecha"):
             saida.append(Token("fecha", m.group("fecha"), m.start(), m.end()))
+        elif m.group("diagrama"):
+            saida.append(Token("diagrama", m.group("diagrama"), m.start(), m.end()))
         elif m.group("numero"):
-            lado = "b" if m.group("pontos") in ("...", "…") else "w"
+            pontos = m.group("pontos")
+            lado = "b" if ("…" in pontos or pontos.count(".") >= 2) else "w"
             fim_do_numero = m.start("pontos") + len(m.group("pontos"))
             saida.append(Token("numero", texto[m.start():fim_do_numero], m.start(), fim_do_numero,
                                int(m.group("numero")), lado))
@@ -162,6 +192,11 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
                 if m.group("sufixo_do_numero"):
                     saida.append(Token("nag", m.group("sufixo_do_numero"), m.start("sufixo_do_numero"),
                                        m.end("sufixo_do_numero")))
+        elif m.groupdict().get("numero_nu"):
+            saida.append(Token("numero", m.group("numero_nu"), m.start(), m.end(),
+                               int(m.group("numero_nu")), "w"))
+        elif m.group("quebrado"):
+            saida.append(Token("lance_quebrado", m.group("quebrado"), m.start(), m.end()))
         elif m.group("colocacao"):
             saida.append(Token("colocacao", m.group("colocacao"), m.start(), m.end()))
         elif m.group("lance"):
@@ -208,7 +243,7 @@ def lance_em_san(texto: str, mapa: Mapping[str, str] = MAPA_EN) -> str:
     (`†`/`‡`) sai do lance: o replay é quem diz se ela é xeque, mate ou nota. A letra de peça e a
     da promoção passam pelo `mapa` do idioma (`Cf3` → `Nf3` em português); a que ele não tem
     fica como veio, e o `python-chess` a recusa — antes ela sumia, e `Cf3` virava `f3`."""
-    saida = "".join(FIGURINAS.get(c, c) for c in texto).rstrip("†‡")
+    saida = "".join(FIGURINAS.get(c, c) for c in texto).rstrip("†‡").replace(":", "x").replace("×", "x")
     if mapa is not MAPA_EN and saida[:1] in mapa:
         saida = mapa[saida[0]] + saida[1:]
     promocao = re.search(r"=([A-Z])", saida)
@@ -278,6 +313,8 @@ class Inventario:
     com_letra: int
     com_figurina: int
     indeciso: bool
+    #: O número sem ponto (`1 ♖e1!`) é a forma dominante do livro (M-12)?
+    numero_sem_ponto: bool = False
 
 
 def inventario(textos) -> Inventario:
@@ -290,6 +327,11 @@ def inventario(textos) -> Inventario:
     o desempate pela legalidade é do replay (M-20 (i), na ME-04a). O `R` não decide sozinho."""
     vistas: dict[str, int] = {}
     com_letra = com_figurina = 0
+    textos = list(textos)
+    com_ponto = sum(1 for texto in textos for t in tokens(texto) if t.tipo == "numero")
+    sem_ponto = sum(1 for texto in textos for t in tokens(texto, numero_sem_ponto=True)
+                    if t.tipo == "numero") - com_ponto
+    dominante = sem_ponto > com_ponto
     for texto in textos:
         for token in tokens(texto):
             if token.tipo != "lance" or not token.peca_bruta:
@@ -302,13 +344,14 @@ def inventario(textos) -> Inventario:
     letras = tuple(sorted(vistas))
     total = com_letra + com_figurina
     if com_letra < LANCES_PARA_DECIDIR and total and com_figurina / total >= FRACAO_DE_FIGURINA:
-        return Inventario("figurina", MAPA_EN, letras, com_letra, com_figurina, False)
+        return Inventario("figurina", MAPA_EN, letras, com_letra, com_figurina, False, dominante)
     candidatos = [idioma for idioma, mapa in MAPAS.items() if set(vistas) <= set(mapa)]
     mapas_distintos = {tuple(sorted(MAPAS[i].items())) for i in candidatos}
     if len(mapas_distintos) == 1:
-        return Inventario(candidatos[0], MAPAS[candidatos[0]], letras, com_letra, com_figurina, False)
+        return Inventario(candidatos[0], MAPAS[candidatos[0]], letras, com_letra, com_figurina, False,
+                          dominante)
     if not candidatos:
         # Letras de dois idiomas (ruído do OCR, citação): o que cobre mais lances vistos.
         melhor = max(MAPAS, key=lambda i: sum(n for c, n in vistas.items() if c in MAPAS[i]))
-        return Inventario(melhor, MAPAS[melhor], letras, com_letra, com_figurina, True)
-    return Inventario("", MAPA_EN, letras, com_letra, com_figurina, True)
+        return Inventario(melhor, MAPAS[melhor], letras, com_letra, com_figurina, True, dominante)
+    return Inventario("", MAPA_EN, letras, com_letra, com_figurina, True, dominante)

@@ -239,3 +239,64 @@ def test_voto_da_predicao_igual_ao_da_referencia():
         certo = tokens.inventario([referencia.read_text(encoding="utf-8")])
         lido = tokens.inventario([predicao.read_text(encoding="utf-8")])
         assert (lido.idioma, lido.indeciso) == (certo.idioma, certo.indeciso), referencia.name
+
+
+# ----------------------------------------------------------------------
+# M-12, parte 2: a notação longa, o número das negras e a fronteira do lance
+# ----------------------------------------------------------------------
+
+def test_captura_dois_pontos():
+    """`:` e `×` são captura, como o `x`."""
+    lances = [t for t in tokens.tokens("Nxe5 B:e5 B×e5") if t.tipo == "lance"]
+    assert [t.texto for t in lances] == ["Nxe5", "B:e5", "B×e5"]
+    assert [t.san for t in lances] == ["Nxe5", "Bxe5", "Bxe5"]
+
+
+def test_algebrica_longa():
+    """`e2-e4`, `e2 – e4`, `Ng1-f3`, `e5xd6`: um token só, e a casa de origem confere o lance."""
+    lances = [t.texto for t in tokens.tokens("1. e2 – e4 e7-e5 2.Ng1-f3 Nb8—c6") if t.tipo == "lance"]
+    assert lances == ["e2 – e4", "e7-e5", "Ng1-f3", "Nb8—c6"]
+    linha = replay.LinhaDeJogo()
+    assert all(linha.jogar(lance) for lance in lances)
+    # A casa de origem errada não joga, e sem letra de peça só peão: a diagonal a1-h8 não é lance.
+    assert not replay.LinhaDeJogo().jogar("e3-e4")
+    assert not replay.LinhaDeJogo().jogar("a1-h8")
+    assert not replay.LinhaDeJogo().jogar("Nb1-d2")
+
+
+def test_formas_do_numero_das_negras():
+    for texto in ("12...Bd6", "12…Bd6", "12. ...Bd6", "12. …Bd6", "12 ...Bd6", "12. . . Bd6", "12..Bd6"):
+        numero = [t for t in tokens.tokens(texto) if t.tipo == "numero"]
+        assert [(t.numero, t.lado) for t in numero] == [(12, "b")], texto
+
+
+def test_numero_sem_ponto():
+    """`1 ♖e1!` (a Nunn) é número só no livro em que essa forma domina."""
+    nunn = "1 ♖e1! ♔g5 2 ♖b2 ♖a1+ 3 ♔c2 ♔f5"
+    assert [t.numero for t in tokens.tokens(nunn, numero_sem_ponto=True) if t.tipo == "numero"] == [1, 2, 3]
+    assert [t for t in tokens.tokens(nunn) if t.tipo == "numero"] == []
+    assert tokens.inventario([nunn]).numero_sem_ponto
+    assert not tokens.inventario(["1.e4 e5 2.Nf3 Nc6 in round 3 e4"]).numero_sem_ponto
+
+
+def test_placar_e_decimal_nao_sao_numero():
+    assert tokens.tokens("won 2.5-1.5 and scored 1.5") == []
+    assert [t for t in tokens.tokens("Kasparov 1985. ") if t.tipo == "numero"] == []
+
+
+def test_fronteira_do_lance():
+    """`g16` (o `gxh6` mal lido) não vira o lance `g1`: o lance termina sem dígito nem minúscula."""
+    assert [t.texto for t in tokens.tokens("gxh6 g16 e4a") if t.tipo == "lance"] == ["gxh6"]
+
+
+def test_lance_quebrado_so_candidato():
+    """A figurina separada da casa (`♘ g8`) é `lance_quebrado`: candidato da M-21, nunca jogado."""
+    toks = tokens.tokens("13.♘ g5 ♘e4")
+    assert [(t.tipo, t.texto) for t in toks] == [("numero", "13."), ("lance_quebrado", "♘ g5"),
+                                                ("lance", "♘e4")]
+
+
+def test_D_e_diagrama():
+    """O `(D)` é o diagrama no meio do texto, e não um parêntese que abre variante."""
+    assert [t.tipo for t in tokens.tokens("1 ♔d1 (D) and now 1...♖b2")] == ["lance", "diagrama",
+                                                                             "numero", "lance"]

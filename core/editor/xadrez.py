@@ -96,11 +96,15 @@ class Segmento:
     aviso: str = ""                # "diagrama n não bate com a linha" quando ele re-sincronizou uma linha
 
 
+def inventario_dos_blocos(blocos: Sequence[Bloco]):
+    """O inventário da notação dos blocos (M-12): o idioma — num livro em português, `Cf3` é
+    cavalo e `R` é rei; indeciso, o mapa inglês — e se o número sem ponto é a forma dominante."""
+    return inventario([_texto_de_notacao(b) for b in blocos if e_notacao(b)])
+
+
 def mapa_dos_blocos(blocos: Sequence[Bloco]) -> dict[str, str]:
-    """O mapa do idioma da notação dos blocos, pelo inventário de letras do núcleo (M-12): num
-    livro em português, `Cf3` é cavalo e `R` é rei; indeciso, o mapa inglês."""
-    textos = [_texto_de_notacao(b) for b in blocos if e_notacao(b)]
-    return dict(inventario(textos).mapa)
+    """O mapa do idioma da notação dos blocos (`inventario_dos_blocos`)."""
+    return dict(inventario_dos_blocos(blocos).mapa)
 
 
 def e_notacao(bloco: Bloco) -> bool:
@@ -129,7 +133,8 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     """
     saida: list[Segmento] = []
     atual: Segmento | None = None
-    linha = Linha(mapa=mapa_dos_blocos(blocos))
+    inv = inventario_dos_blocos(blocos)
+    linha = Linha(mapa=inv.mapa)
     houve_lance = False
 
     def abrir(i: int, fen: str = "", diagrama_id: str = "", aviso: str = "") -> None:
@@ -159,7 +164,8 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
             continue
         if atual is None:
             abrir(i)
-        for token in tokens(_texto_de_notacao(bloco)):
+        for token in tokens(_texto_de_notacao(bloco), mapa=inv.mapa,
+                            numero_sem_ponto=inv.numero_sem_ponto):
             # O lance da variante não anda no tabuleiro da linha (RG-11, R-30): era ele que
             # fazia o diagrama seguinte "não bater", e a partida se partir ao meio.
             if token.tipo == "numero" and token.numero == 1 and token.lado == "w" and houve_lance \
@@ -209,8 +215,8 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
     segmento = next((s for s in segmentos(blocos) if s.inicio <= i_alvo < s.fim), None)
     if segmento is None:
         return Posicao(_novo_board(""), "w", None, ["o cursor não está numa linha de jogo"])
-    mapa = mapa_dos_blocos(blocos)
-    linha = Linha(segmento.fen_inicial, mapa)
+    inv = inventario_dos_blocos(blocos)
+    linha = Linha(segmento.fen_inicial, inv.mapa)
     avisos: list[str] = [segmento.aviso] if segmento.aviso else []
     for i in range(segmento.inicio, min(segmento.fim, i_alvo + 1)):
         bloco = blocos[i]
@@ -222,7 +228,8 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
             continue
         if not e_notacao(bloco):
             continue
-        for token in tokens(_texto_de_notacao(bloco)):
+        for token in tokens(_texto_de_notacao(bloco), mapa=inv.mapa,
+                            numero_sem_ponto=inv.numero_sem_ponto):
             if i == i_alvo and token.inicio >= desloc_alvo:
                 break
             if token.tipo == "abre":
@@ -264,7 +271,8 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
     marcas no texto.
     """
     problemas: list[Problema] = []
-    mapa = mapa_dos_blocos(blocos)
+    inv = inventario_dos_blocos(blocos)
+    mapa = inv.mapa
     for segmento in segmentos(blocos):
         linha = Linha(segmento.fen_inicial, mapa)
         # depois de um erro a linha continua com o lance sugerido (quando há um só) para
@@ -277,7 +285,8 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
                 continue
             if not e_notacao(bloco):
                 continue
-            for token in tokens(_texto_de_notacao(bloco)):
+            for token in tokens(_texto_de_notacao(bloco), mapa=inv.mapa,
+                            numero_sem_ponto=inv.numero_sem_ponto):
                 if token.tipo == "abre":
                     linha.abre()
                 elif token.tipo == "fecha":

@@ -21,6 +21,7 @@ O `python-chess` se importa tarde, dentro das funções, como no editor: abrir o
 
 from __future__ import annotations
 
+import re
 from typing import Any, Mapping, Sequence
 
 from core.estrutura.tokens import MAPA_EN, MAPAS, lance_em_san
@@ -46,13 +47,39 @@ def _posicao_do_fen(fen: str) -> str:
     return fen.split()[0] if fen else ""
 
 
+_RE_LONGA = re.compile(r"^([KQRBN]?)([a-h][1-8])\s?[-–—x]\s?([a-h][1-8])=?([QRBN]?)[+#]?$")
+
+
+def _movimento_longo(board: Any, san: str):
+    """O lance da algébrica longa (`e2-e4`, `Ng1-f3`, `e5xd6`), se ele é legal como está escrito:
+    a casa de origem confere a peça, e sem letra de peça só vale peão (`a1-h8` de uma diagonal não
+    é lance, M-12)."""
+    import chess
+
+    m = _RE_LONGA.match(san)
+    if not m:
+        return None
+    peca, origem, destino, promocao = m.groups()
+    movimento = chess.Move(chess.parse_square(origem), chess.parse_square(destino),
+                           promotion=chess.Piece.from_symbol(promocao).piece_type if promocao else None)
+    alvo = board.piece_at(movimento.from_square)
+    if alvo is None or movimento not in board.legal_moves:
+        return None
+    if (peca or "P") != alvo.symbol().upper():
+        return None
+    return movimento
+
+
 def _jogar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN) -> tuple[Any, bool]:
     """Tenta o lance na cópia; `(board novo, deu)` — o board original não muda. A letra de peça
-    passa pelo `mapa` do idioma da notação (M-12)."""
-    try:
-        movimento = board.parse_san(lance_em_san(lance, mapa).rstrip("!?"))
-    except ValueError:
-        return board, False
+    passa pelo `mapa` do idioma da notação (M-12); a algébrica longa joga pela casa de origem."""
+    san = lance_em_san(lance, mapa).rstrip("!?")
+    movimento = _movimento_longo(board, san)
+    if movimento is None:
+        try:
+            movimento = board.parse_san(san)
+        except ValueError:
+            return board, False
     novo = board.copy()
     novo.push(movimento)
     return novo, True
