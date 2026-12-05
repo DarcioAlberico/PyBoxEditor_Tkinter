@@ -1,0 +1,83 @@
+"""
+A função única não muda o que o editor e o OCR fazem (ME-03 do motor de estrutura, M-46).
+
+A ME-03 tira as primitivas de texto da notação de `core/editor/xadrez.py` e de
+`core/notacao.py` para `core/estrutura/`. Antes de mexer, `scripts/medidas/gravar_paridade.py`
+gravou em `tests/dados/estrutura/paridade.jsonl` o que cada função devolvia — os tokens, a
+linha de jogo, a validação, a posição, o PGN, marcar lances e NAGs, as conversões de figurina,
+o custo da troca e o melhor lance legal —, **com os defeitos de hoje**. Este teste roda tudo
+de novo e compara.
+
+Uma linha que muda de propósito (a ME-03b e a ME-04a corrigem os defeitos) leva `desvio`
+(um requisito da lista fechada), `saida_desvio` e o `teste` que prova o desvio. O teste
+falha quando a linha sem marca difere de `saida`; quando a marcada difere de `saida_desvio`;
+quando o requisito está fora da lista; quando o teste citado não existe; e quando a marca
+está morta (a saída voltou à de antes).
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ))
+
+from scripts.medidas import gravar_paridade as paridade  # noqa: E402
+
+#: Os desvios que a série admite (spec §4.2): fora desta lista, mudança é regressão.
+DESVIOS_ADMITIDOS = {"M-20", "M-21", "M-49", "M-50", "M-12", "M-13", "M-10"}
+
+
+def _linhas(caminho: Path) -> tuple[dict, list[dict]]:
+    linhas = [json.loads(linha) for linha in caminho.read_text(encoding="utf-8").splitlines()
+              if linha.strip()]
+    return linhas[0]["cabecalho"], linhas[1:]
+
+
+def _teste_existe(nodeid: str) -> bool:
+    arquivo, _sep, nome = nodeid.partition("::")
+    caminho = RAIZ / arquivo
+    if not caminho.is_file():
+        return False
+    arvore = ast.parse(caminho.read_text(encoding="utf-8"))
+    nomes = {n.name for n in arvore.body if isinstance(n, ast.FunctionDef)}
+    for classe in arvore.body:
+        if isinstance(classe, ast.ClassDef) and classe.name.startswith("Test"):
+            nomes |= {n.name for n in classe.body if isinstance(n, ast.FunctionDef)}
+    return nome.split("[")[0] in nomes
+
+
+def test_a_tabela_cobre_todos_os_casos():
+    cabecalho, linhas = _linhas(paridade.TABELA)
+    assert cabecalho["casos"] == len(linhas)
+    gravados = {linha["id"] for linha in linhas}
+    assert {caso["id"] for caso in paridade.casos()} == gravados
+
+
+@pytest.mark.parametrize("linha", _linhas(paridade.TABELA)[1], ids=lambda linha: linha["id"])
+def test_paridade(linha):
+    agora = paridade.calcular(linha)
+    if "desvio" not in linha:
+        assert agora == linha["saida"], f"{linha['id']}: a saída mudou sem `desvio` marcado"
+        return
+    assert linha["desvio"] in DESVIOS_ADMITIDOS, f"desvio fora da lista: {linha['desvio']}"
+    assert _teste_existe(linha["teste"]), f"o teste do desvio não existe: {linha['teste']}"
+    assert agora != linha["saida"], f"{linha['id']}: marca morta (a saída voltou à antiga)"
+    assert agora == linha["saida_desvio"], f"{linha['id']}: o desvio não é o marcado"
+
+
+@pytest.mark.slow
+def test_paridade_do_kasparov():
+    """O EPUB do Kasparov inteiro, contra a tabela gravada fora do git."""
+    tabela, epub = paridade.tabela_do_kasparov(), paridade.kasparov_epub()
+    if not tabela.exists() or not epub.exists():
+        pytest.skip("sem o Kasparov ou sem a tabela dele nesta máquina")
+    _cabecalho, linhas = _linhas(tabela)
+    agora = {caso["id"]: caso for caso in paridade.casos_do_kasparov(epub)}
+    for linha in linhas:
+        assert agora[linha["id"]]["saida"] == linha["saida"], linha["id"]

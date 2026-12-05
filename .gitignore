@@ -109,6 +109,9 @@ benchmarks/corpus_v2/source/
 # leva o SHA-256 delas, continua no git.
 *.predicoes.jsonl
 
+# A tabela de paridade do Kasparov (ME-03): ela é do livro do usuário, que também fica fora.
+*.paridade.jsonl
+
 # A base sintetica de linhas e gerada por core/linha_sintetica.py a partir das fontes.
 training_data_linhas_sintetico/
 

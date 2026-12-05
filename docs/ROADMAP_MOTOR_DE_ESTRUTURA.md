@@ -713,6 +713,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
+| ME-03 | em andamento | `eebb98c` (a paridade gravada nele) | — | — | — | — |
 
 ### Registro da ME-00a
 
