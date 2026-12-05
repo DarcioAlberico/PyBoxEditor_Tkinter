@@ -22,7 +22,7 @@ O `python-chess` se importa tarde, dentro das funções, como no editor: abrir o
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from core.estrutura.tokens import MAPA_EN, MAPAS, Token, lance_em_san
 
@@ -80,7 +80,9 @@ def _jogar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN) -> tuple[A
             movimento = board.parse_san(san)
         except ValueError:
             return board, False
-    novo = board.copy()
+    # A cópia sem a pilha (M-66): com ela, cada lance custava a linha inteira (83 µs por cópia em
+    # 35 plies), e o replay ficava quadrático. A pilha de cada posição guarda só o lance dela.
+    novo = board.copy(stack=False)
     novo.push(movimento)
     return novo, True
 
@@ -346,3 +348,162 @@ def _excluido(texto: str, token: Token, intervalo: str) -> bool:
         if palavras and palavras[-1] in PALAVRAS_DE_CASA:
             return True
     return False
+
+
+# ----------------------------------------------------------------------
+# A posição de partida de um diagrama (M-49)
+# ----------------------------------------------------------------------
+
+#: O texto vizinho que anula o roque inferido do rei e da torre nas casas de origem.
+_RE_SEM_ROQUE = re.compile(
+    r"cannot castle|can'?t castle|no longer castle|has lost the right to castle|lost (?:his|the) castling"
+    r"|perdeu o roque|não pode (?:mais )?rocar|nao pode (?:mais )?rocar|sem direito (?:ao|de) roque"
+    r"|kann nicht mehr rochieren|darf nicht mehr rochieren|ya no puede enrocar|no puede enrocar"
+    r"|ne peut plus roquer|non può più arroccare", re.IGNORECASE)
+#: O FEN que não é posição: a partida sai `sem_posicao`, e nunca da posição inicial.
+_STATUS_SEM_POSICAO = ("STATUS_TOO_MANY_KINGS", "STATUS_NO_WHITE_KING", "STATUS_NO_BLACK_KING",
+                       "STATUS_PAWNS_ON_BACKRANK")
+#: As palavras que fazem do lance seguinte uma hipótese (M-23): o lado sai do número depois dela.
+_PALAVRAS_DE_HIPOTESE = frozenset({
+    "if", "could", "would", "instead", "se", "caso", "si", "wenn", "falls", "statt", "anstatt"})
+_RE_NUMERO_DEPOIS = re.compile(
+    r"(?<![\d.,/])(\d{1,3})(?!\d)\s*"
+    r"(\.\s*(?:\.\.\.|…)|\.\.\.|…|\.\.(?![.\d])|\.(?![.\d])|\s(?=[KQRBNCDTLSAFPOo0a-h♔♕♖♗♘]))")
+
+
+def numero_depois_do_diagrama(texto: str) -> tuple[Optional[int], str]:
+    """O `(número, lado)` do primeiro lance numerado do texto que segue um diagrama, **pulando**
+    o que está entre parênteses e o lance hipotético ("If 1...Kd5 2.Ke3, but 1.Kd3!"): é o lado
+    a jogar e o número da posição do diagrama. `(None, "")` quando o texto não tem número."""
+    profundidade = 0
+    hipotese = False
+    k = 0
+    while k < len(texto):
+        c = texto[k]
+        if c in "([":
+            profundidade += 1
+        elif c in ")]":
+            profundidade = max(0, profundidade - 1)
+        elif c in ".;:!?" and k + 1 < len(texto) and texto[k + 1] in " \n" and not texto[k - 1:k].isdigit():
+            hipotese = False
+        elif c.isalpha():
+            palavra = re.match(r"[^\W\d_]+", texto[k:]).group(0)
+            if palavra.lower() in _PALAVRAS_DE_HIPOTESE:
+                hipotese = True
+            elif palavra.lower() in ("but", "mas", "aber", "pero", "mais", "ma"):
+                hipotese = False
+            k += len(palavra)
+            continue
+        elif c.isdigit() and profundidade == 0:
+            m = _RE_NUMERO_DEPOIS.match(texto, k)
+            if m and (k == 0 or not texto[k - 1].isdigit()):
+                if not hipotese:
+                    pontos = m.group(2)
+                    negras = "…" in pontos or pontos.count(".") >= 2
+                    return int(m.group(1)), "b" if negras else "w"
+                k = m.end()
+                continue
+        k += 1
+    return None, ""
+
+
+def posicao_de_partida(fen: Optional[str], numero_seguinte: Optional[int] = None, lado_lido: str = "", *,
+                       replay: Any = None, texto_vizinho: str = "", lance_seguinte: str = "",
+                       avisos: Optional[list] = None):
+    """O tabuleiro de um diagrama — a função única que o replay, a ligação e o `[FEN]` do PGN
+    usam (M-49). O lado e o número saem do primeiro número depois do diagrama
+    (`numero_depois_do_diagrama`); o roque, o en passant e o número, do **tabuleiro do replay**
+    quando o diagrama confere com ele (o replay sabe se o rei já andou); senão, o roque se infere do
+    rei e da torre nas casas de origem — um teto, anulado pelo texto vizinho ("cannot castle",
+    "perdeu o roque"…), e marcado `roque_inferido` em `avisos` —, e o en passant só quando o lance
+    seguinte o exige. Devolve `None`, e nunca a posição inicial, para FEN que não se lê ou que não
+    é posição (dois reis, rei faltando, peão na primeira fila)."""
+    import chess
+
+    campos = str(fen or "").split()
+    if not campos:
+        return None
+    try:
+        board = chess.Board(None)
+        board.set_board_fen(campos[0])
+    except ValueError:
+        return None
+    lado = lado_lido or (campos[1] if len(campos) > 1 and campos[1] in ("w", "b") else "w")
+    if replay is not None and replay.board_fen() == board.board_fen() and (replay.turn == (lado == "w")):
+        return replay.copy(stack=False)
+    board.turn = lado == "w"
+    board.fullmove_number = numero_seguinte if numero_seguinte and numero_seguinte > 0 else 1
+    roques = ""
+    for cor, fila, rei, torres in (("w", "1", "K", (("h", "K"), ("a", "Q"))),
+                                   ("b", "8", "k", (("h", "k"), ("a", "q")))):
+        if board.piece_at(chess.parse_square("e" + fila)) != chess.Piece.from_symbol(rei):
+            continue
+        for coluna, letra in torres:
+            torre = "R" if cor == "w" else "r"
+            if board.piece_at(chess.parse_square(coluna + fila)) == chess.Piece.from_symbol(torre):
+                roques += letra
+    if roques and not _RE_SEM_ROQUE.search(texto_vizinho or ""):
+        board.set_castling_fen(roques)
+        if avisos is not None:
+            avisos.append("roque_inferido")
+    _en_passant_pedido(board, lance_seguinte)
+    status = board.status()
+    if any(status & getattr(chess, nome) for nome in _STATUS_SEM_POSICAO):
+        return None
+    return board
+
+
+def _en_passant_pedido(board: Any, lance: str) -> None:
+    """A tomada en passant que o lance seguinte exige: a casa de chegada vazia, na sexta fila
+    (terceira das negras), com o peão do outro atrás dela (o molde de `lado_a_jogar._lance_legal`)."""
+    import chess
+
+    m = re.match(r"^([a-h])[x:×]([a-h])([36])", lance_em_san(lance or ""))
+    if not m:
+        return
+    alvo = chess.parse_square(m.group(2) + m.group(3))
+    brancas = board.turn == chess.WHITE
+    if chess.square_rank(alvo) != (5 if brancas else 2) or board.piece_at(alvo) is not None:
+        return
+    atras = alvo + (-8 if brancas else 8)
+    if board.piece_at(atras) == chess.Piece(chess.PAWN, not brancas):
+        board.ep_square = alvo
+
+
+# ----------------------------------------------------------------------
+# O número que retrocede, em dicionário (M-66)
+# ----------------------------------------------------------------------
+
+class HistoricoDePosicoes:
+    """As posições **antes** de cada lance jogado, por `(número, brancas)`: o número que já
+    passou rebobina para uma delas (a variante). Antes era uma lista varrida do fim ao começo
+    (`notacao._posicoes_possiveis`); a ordem das candidatas é a mesma — a mais recente primeiro —,
+    e a foto é `copy(stack=False)` (com a pilha, 83 µs por cópia em 35 plies; sem ela, 1,5 µs)."""
+
+    def __init__(self) -> None:
+        self._por_chave: dict[tuple[int, bool], list[Any]] = {}
+
+    def limpar(self) -> None:
+        self._por_chave.clear()
+
+    def guardar(self, numero: int, brancas: bool, board: Any) -> None:
+        self._por_chave.setdefault((numero, brancas), []).append(board.copy(stack=False))
+
+    def candidatas(self, board: Any, alvo: tuple[int, bool]) -> list[Any]:
+        """Onde o lance `alvo` pode estar sendo jogado: a posição atual, se é a vez dele, e as
+        guardadas com essa chave, da mais recente para a mais antiga; posições iguais (o mesmo
+        tabuleiro, o mesmo lado, o mesmo número) contam uma vez só."""
+        saida: list[Any] = []
+        vistas: set[str] = set()
+
+        def junta(b: Any) -> None:
+            chave = b.board_fen() + str(b.turn) + str(b.fullmove_number)
+            if chave not in vistas:
+                vistas.add(chave)
+                saida.append(b)
+
+        if board is not None and (board.fullmove_number, board.turn) == alvo:
+            junta(board.copy(stack=False))
+        for anterior in reversed(self._por_chave.get(alvo, ())):
+            junta(anterior.copy(stack=False))
+        return saida

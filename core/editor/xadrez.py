@@ -59,6 +59,7 @@ from core.estrutura.cabecalho import RE_CABECALHO as _RE_CABECALHO  # noqa: F401
 from core.estrutura.replay import (  # noqa: F401
     CUSTO_INSERIR, CUSTO_REMOVER, _jogar, _novo_board, _posicao_do_fen, ancorados, custo_da_troca)
 from core.estrutura.replay import LinhaDeJogo as Linha
+from core.estrutura.replay import numero_depois_do_diagrama, posicao_de_partida
 from core.estrutura.replay import melhor_lance_legal as _melhor_lance_legal
 #: As letras das peças por idioma (a inicial de `KQRBN` em cada língua).
 LETRAS = {"en": "KQRBN", "pt": "RDTBC", "es": "RDTAC", "fr": "RDTFC", "de": "KDTLS", "it": "RDTAC"}
@@ -94,6 +95,38 @@ class Segmento:
     fen_inicial: str = ""          # "" = posição inicial
     diagrama_id: str = ""
     aviso: str = ""                # "diagrama n não bate com a linha" quando ele re-sincronizou uma linha
+    #: O diagrama do começo não é uma posição (FEN ilegível, dois reis, rei faltando, peão na
+    #: primeira fila): os lances do segmento não andam, e nada vira posição inicial (M-49).
+    sem_posicao: bool = False
+
+
+#: O tabuleiro vazio, onde nenhum lance joga: a linha de um diagrama que não é posição.
+_SEM_POSICAO = "8/8/8/8/8/8/8/8 w - - 0 1"
+#: Quantos blocos depois do diagrama se leem para o lado, o número e o lance seguinte.
+_BLOCOS_DEPOIS_DO_DIAGRAMA = 3
+
+
+def fen_do_diagrama(blocos: Sequence[Bloco], i: int, replay: Any = None) -> str | None:
+    """O FEN completo do diagrama `i` pelo `posicao_de_partida` do núcleo (M-49): o lado e o número
+    do primeiro número de lance depois dele (pulando o hipotético e o que está entre parênteses), o
+    roque inferido do rei e da torre nas casas de origem (anulado pelo texto vizinho), o en passant
+    que o lance seguinte pede. Antes, todo diagrama virava "brancas a jogar, sem roque, lance 1".
+    `None` quando o diagrama não é uma posição."""
+    d = blocos[i]
+    depois = []
+    for k in range(i + 1, min(len(blocos), i + 1 + _BLOCOS_DEPOIS_DO_DIAGRAMA)):
+        bloco = blocos[k]
+        if isinstance(bloco, (Diagrama, Titulo)):
+            break
+        if isinstance(bloco, Paragrafo):
+            depois.append(_texto_de_notacao(bloco) if e_notacao(bloco) else modelo.texto_de(bloco))
+    texto = " ".join(depois)
+    numero, lado = numero_depois_do_diagrama(texto)
+    seguinte = next((t.texto for t in tokens(texto) if t.tipo == "lance"), "")
+    antes = modelo.texto_de(blocos[i - 1]) if i > 0 and isinstance(blocos[i - 1], Paragrafo) else ""
+    board = posicao_de_partida(d.fen, numero, lado, replay=replay, texto_vizinho=antes + " " + texto,
+                               lance_seguinte=seguinte)
+    return board.fen() if board is not None else None
 
 
 def inventario_dos_blocos(blocos: Sequence[Bloco]):
@@ -145,14 +178,16 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     linha = Linha(mapa=inv.mapa)
     houve_lance = False
 
-    def abrir(i: int, fen: str = "", diagrama_id: str = "", aviso: str = "") -> None:
+    def abrir(i: int, fen: str = "", diagrama_id: str = "", aviso: str = "",
+              sem_posicao: bool = False) -> None:
         nonlocal atual, houve_lance
         if atual is not None:
             atual.fim = i
             if atual.fim > atual.inicio:
                 saida.append(atual)
-        atual = Segmento(inicio=i, fim=i, fen_inicial=fen, diagrama_id=diagrama_id, aviso=aviso)
-        linha.reiniciar(fen)
+        atual = Segmento(inicio=i, fim=i, fen_inicial=fen, diagrama_id=diagrama_id, aviso=aviso,
+                         sem_posicao=sem_posicao)
+        linha.reiniciar(_SEM_POSICAO if sem_posicao else fen)
         houve_lance = False
 
     for i, bloco in enumerate(blocos):
@@ -166,7 +201,8 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
                 if atual is not None and houve_lance:
                     rotulo = f"diagrama {bloco.numero}" if bloco.numero is not None else f"diagrama {bloco.id}"
                     aviso = f"{rotulo} não bate com a linha; a linha continua dele"
-                abrir(i, bloco.fen, bloco.id, aviso)
+                fen = fen_do_diagrama(blocos, i)
+                abrir(i, fen or bloco.fen, bloco.id, aviso, sem_posicao=fen is None)
             continue
         if not e_notacao(bloco):
             continue
@@ -223,6 +259,8 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
     if segmento is None:
         return Posicao(_novo_board(""), "w", None, ["o cursor não está numa linha de jogo"])
     inv = inventario_dos_blocos(blocos)
+    if segmento.sem_posicao:
+        return Posicao(_novo_board(_SEM_POSICAO), "w", None, ["o diagrama não é uma posição"])
     linha = Linha(segmento.fen_inicial, inv.mapa)
     avisos: list[str] = [segmento.aviso] if segmento.aviso else []
     for i in range(segmento.inicio, min(segmento.fim, i_alvo + 1)):
@@ -231,7 +269,7 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
             if i != segmento.inicio and _posicao_do_fen(bloco.fen) != linha.board.board_fen():
                 rotulo = f"diagrama {bloco.numero}" if bloco.numero is not None else f"diagrama {bloco.id}"
                 avisos.append(f"{rotulo} não bate com a linha; a linha continua dele")
-                linha.reiniciar(bloco.fen)
+                linha.reiniciar(fen_do_diagrama(blocos, i) or _SEM_POSICAO)
             continue
         if not e_notacao(bloco):
             continue
@@ -280,6 +318,8 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
     inv = inventario_dos_blocos(blocos)
     mapa = inv.mapa
     for segmento in segmentos(blocos):
+        if segmento.sem_posicao:
+            continue                               # o diagrama não é posição: nada a validar (M-49)
         linha = Linha(segmento.fen_inicial, mapa)
         # depois de um erro a linha continua com o lance sugerido (quando há um só) para
         # não marcar todo lance seguinte como ilegal por arrasto
@@ -287,7 +327,7 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
             bloco = blocos[i]
             if isinstance(bloco, Diagrama):
                 if i != segmento.inicio and _posicao_do_fen(bloco.fen) != linha.board.board_fen():
-                    linha.reiniciar(bloco.fen)
+                    linha.reiniciar(fen_do_diagrama(blocos, i) or _SEM_POSICAO)
                 continue
             if not e_notacao(bloco):
                 continue

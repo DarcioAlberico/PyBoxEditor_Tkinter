@@ -47,6 +47,7 @@ from core.box_model import BoxEntry
 # número do lance, que o tabuleiro acompanha de graça.
 from core.estrutura.tokens import FIGURINAS, GLIFOS_DE_XADREZ  # noqa: F401
 from core.estrutura import replay as _replay
+from core.estrutura.replay import HistoricoDePosicoes
 
 # Classe do modelo -> o caractere que ela significa no texto (F68).
 #
@@ -524,8 +525,9 @@ def analisar(boxes: Sequence[BoxEntry]) -> Analise:
     certo = False
     # Posições possíveis para o próximo lance. Vazia = usar `board`.
     pendentes: List[chess.Board] = []
-    # (numero, brancas, posição ANTES do lance), na ordem em que apareceram.
-    historico: List[Tuple[int, bool, chess.Board]] = []
+    # As posições ANTES de cada lance, por (numero, brancas): o número que retrocede, em
+    # dicionário (M-66 da ME-04a; antes, uma lista varrida do fim ao começo).
+    historico = HistoricoDePosicoes()
     pilha: List[Tuple[Optional[chess.Board], bool]] = []   # parênteses
 
     for linha in palavras_da_pagina(boxes):
@@ -542,12 +544,11 @@ def analisar(boxes: Sequence[BoxEntry]) -> Analise:
                 if pedaco.tipo == "numero":
                     if pedaco.numero == 1 and not pedaco.reticencias:
                         board, certo, pendentes = chess.Board(), True, []
-                        historico.clear()
+                        historico.limpar()
                         analise.partidas += 1
                         continue
-                    pendentes = _posicoes_possiveis(
-                        board, historico,
-                        (pedaco.numero, not pedaco.reticencias))
+                    pendentes = historico.candidatas(
+                        board, (pedaco.numero, not pedaco.reticencias))
                     if not pendentes:
                         board, certo = None, False
                     continue
@@ -576,7 +577,7 @@ def analisar(boxes: Sequence[BoxEntry]) -> Analise:
                                   "legal", san=board.san(movimento),
                                   partida=max(0, analise.partidas - 1),
                                   fen_antes=board.fen()))
-                    historico.append((numero, brancas, board.copy()))
+                    historico.guardar(numero, brancas, board)
                     board.push(movimento)
                     continue
 
@@ -612,7 +613,7 @@ def analisar(boxes: Sequence[BoxEntry]) -> Analise:
                                   fen_antes=board.fen()))
                     analise.correcoes.extend(
                         _diferencas(pedaco.simbolos, lido, melhor.rstrip("+#")))
-                    historico.append((numero, brancas, board.copy()))
+                    historico.guardar(numero, brancas, board)
                     board.push_san(melhor)
                 else:
                     situacao = ("ambiguo" if len(empatados) > 1 or not certo
@@ -633,39 +634,6 @@ def _tenta(board: chess.Board, san: str):
     except (chess.IllegalMoveError, chess.InvalidMoveError,
             chess.AmbiguousMoveError):
         return None
-
-
-def _posicoes_possiveis(board: Optional[chess.Board],
-                        historico: List[Tuple[int, bool, chess.Board]],
-                        alvo: Tuple[int, bool]) -> List[chess.Board]:
-    """
-    Onde o lance `alvo` pode estar sendo jogado.
-
-    Um número que já passou é variante: rebobina. Mas o mesmo número aparece
-    várias vezes ("12...Ra6; 12...Ra7; 12...Nb6"), e depois da variante o texto
-    volta para a principal sem marcar — de fora, "13." tanto continua a variante
-    quanto retoma a linha principal. Em vez de adivinhar, devolve todas as
-    posições plausíveis e deixa o lance seguinte desempatar.
-
-    Posições idênticas contam uma vez só: as três rebobinagens de "12..." dão o
-    mesmo tabuleiro, e tratá-las como três candidatas fabricaria uma ambiguidade
-    que não existe.
-    """
-    candidatas: List[chess.Board] = []
-    vistas = set()
-
-    def junta(b: chess.Board):
-        chave = b.board_fen() + str(b.turn) + str(b.fullmove_number)
-        if chave not in vistas:
-            vistas.add(chave)
-            candidatas.append(b)
-
-    if board is not None and _numero_da_vez(board) == alvo:
-        junta(board.copy())
-    for n, brancas, anterior in reversed(historico):
-        if (n, brancas) == alvo:
-            junta(anterior.copy())
-    return candidatas
 
 
 def _alinhar(lido: str, correto: str) -> List[Tuple[Optional[int], str]]:

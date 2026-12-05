@@ -117,14 +117,18 @@ class _Escritor:
             game.headers["White"] = _uma_linha(white)
             game.headers["Black"] = _uma_linha(black)
             game.headers["Result"] = "*"
+            if seg.sem_posicao:
+                # O diagrama não é posição (M-49): a partida não sai da posição inicial, que seria
+                # outra partida; ela fica de fora, com o aviso.
+                self.relatorio.aviso(f"partida {k}: o diagrama não é uma posição ({seg.fen_inicial}); "
+                                     f"a partida ficou de fora")
+                k -= 1
+                continue
             if seg.fen_inicial:
                 import chess
 
-                try:
-                    game.setup(chess.Board(seg.fen_inicial if len(seg.fen_inicial.split()) >= 2
-                                           else seg.fen_inicial + " w - - 0 1"))
-                except ValueError:
-                    self.relatorio.aviso(f"partida {k}: FEN inicial inválido ({seg.fen_inicial}); começa da inicial")
+                # O FEN completo do `fen_do_diagrama` (M-49): o lado, o roque e o número do livro.
+                game.setup(chess.Board(seg.fen_inicial))
             if seg.aviso:
                 self.relatorio.aviso(f"partida {k}: {seg.aviso}")
             resultado = self._lances(game, blocos[seg.inicio:seg.fim], k)
