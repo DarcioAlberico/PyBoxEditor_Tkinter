@@ -227,3 +227,18 @@ def test_validar_selecao_no_meio_da_partida():
     selecao = xadrez.validar(blocos, intervalo=(1, 1))
     assert [(pr.i_bloco, pr.texto, pr.sugestao) for pr in selecao] == [(1, "Bb6", "Bb5")]
     assert xadrez.validar(blocos, intervalo=(2, 2)) == []
+
+
+def test_posicao_apos_pela_arvore():
+    """A posição do cursor sai da árvore do núcleo (M-82): depois da hipótese ("If 3.Bc4 Bc5, but
+    3.Bb5"), a da linha que o texto retoma; depois do lema repetido, sem erro; e o lance que falha
+    é o `erro` até um número que case."""
+    hipotese = [p("1.e4 e5 2.Nf3 Nc6 If 3.Bc4 Bc5, but 3.Bb5 a6 4.Ba4", estilo="notacao")]
+    fim = len(m.texto_de(hipotese[0]))
+    posicao = xadrez.posicao_apos(hipotese, (0, fim))
+    assert posicao.erro is None and posicao.numero == 4 and posicao.lado == "b"
+    assert posicao.board.piece_at(__import__("chess").A4) is not None
+    lema = [p("1.e4 e5 2.Nf3! Forte. 2.Nf3 Nc6 3.Bb5", estilo="notacao")]
+    assert xadrez.posicao_apos(lema, (0, len(m.texto_de(lema[0])))).erro is None
+    falha = [p("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6", estilo="notacao")]
+    assert xadrez.posicao_apos(falha, (0, len(m.texto_de(falha[0])))).erro == "Bb6"

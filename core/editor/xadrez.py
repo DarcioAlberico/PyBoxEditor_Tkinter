@@ -43,7 +43,7 @@ tokens e a `Linha` vieram junto (`core/estrutura/tokens.py`); os nomes de hoje f
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Sequence
 
 from core import nags
@@ -166,12 +166,34 @@ def _tokens_ancorados(bloco: Paragrafo, inv) -> list:
     return [t for t, sim in zip(toks, ancorados(texto, toks)) if sim or t.tipo != "lance"]
 
 
+#: A memória dos segmentos por capítulo (M-82): a posição do cursor, o diagrama dos lances e a
+#: legenda pedem os segmentos a cada chamada, e o maior capítulo do Dvoretsky custava 1 s.
+_MEMORIA_DOS_SEGMENTOS: dict = {}
+
+
+def _assinatura(blocos: Sequence[Bloco]) -> tuple:
+    """O que os segmentos e a árvore leem de cada bloco: muda quando o texto muda."""
+    return tuple((type(b).__name__, b.id, getattr(b, "fen", None) or modelo.texto_de(b),
+                  getattr(b, "estilo", "")) for b in blocos)
+
+
 def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     """
     As partidas de um capítulo (§11.3): uma começa num `Titulo`, num `1.` das brancas
     depois de já haver lances, ou num `Diagrama` cujo FEN não bate com a linha (aí a
     linha re-sincroniza a partir dele).
     """
+    chave = _assinatura(blocos)
+    guardados = _MEMORIA_DOS_SEGMENTOS.get(chave)
+    if guardados is None:
+        guardados = _segmentos(blocos)
+        if len(_MEMORIA_DOS_SEGMENTOS) >= _TETO_DA_MEMORIA:
+            _MEMORIA_DOS_SEGMENTOS.pop(next(iter(_MEMORIA_DOS_SEGMENTOS)))
+        _MEMORIA_DOS_SEGMENTOS[chave] = guardados
+    return [replace(s) for s in guardados]                    # cópias: quem chama pode mexer
+
+
+def _segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     saida: list[Segmento] = []
     atual: Segmento | None = None
     inv = inventario_dos_blocos(blocos)
@@ -258,33 +280,24 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
     segmento = next((s for s in segmentos(blocos) if s.inicio <= i_alvo < s.fim), None)
     if segmento is None:
         return Posicao(_novo_board(""), "w", None, ["o cursor não está numa linha de jogo"])
-    inv = inventario_dos_blocos(blocos)
     if segmento.sem_posicao:
         return Posicao(_novo_board(_SEM_POSICAO), "w", None, ["o diagrama não é uma posição"])
-    linha = Linha(segmento.fen_inicial, inv.mapa)
     avisos: list[str] = [segmento.aviso] if segmento.aviso else []
-    for i in range(segmento.inicio, min(segmento.fim, i_alvo + 1)):
-        bloco = blocos[i]
-        if isinstance(bloco, Diagrama):
-            if i != segmento.inicio and _posicao_do_fen(bloco.fen) != linha.board.board_fen():
-                rotulo = f"diagrama {bloco.numero}" if bloco.numero is not None else f"diagrama {bloco.id}"
-                avisos.append(f"{rotulo} não bate com a linha; a linha continua dele")
-                linha.reiniciar(fen_do_diagrama(blocos, i) or _SEM_POSICAO)
+    # A posição é a do último passo da árvore do núcleo antes do cursor, dentro do segmento (M-82):
+    # o número que volta, o parêntese, o rótulo e a hipótese já foram decididos por ela.
+    saida, indices = _arvore_dos_blocos(blocos)
+    board, erro = None, None
+    for item, inicio, tabuleiro, falhou in saida.percurso:
+        i = indices[item]
+        if i < segmento.inicio or i > i_alvo:
             continue
-        if not e_notacao(bloco):
+        if i == i_alvo and inicio >= desloc_alvo:
             continue
-        for token in _tokens_ancorados(bloco, inv):
-            if i == i_alvo and token.inicio >= desloc_alvo:
-                break
-            if token.tipo == "abre":
-                linha.abre()
-            elif token.tipo == "fecha":
-                linha.fecha()
-            elif token.tipo == "lance" and not linha.jogar(token.texto):
-                board = linha.board
-                return Posicao(board, "w" if board.turn else "b", token.texto, avisos, board.fullmove_number)
-    board = linha.board
-    return Posicao(board, "w" if board.turn else "b", None, avisos, board.fullmove_number)
+        board, erro = tabuleiro, (falhou or None)
+    if board is None:
+        board = Linha(segmento.fen_inicial).board
+    board = board.copy()
+    return Posicao(board, "w" if board.turn else "b", erro, avisos, board.fullmove_number)
 
 
 # ----------------------------------------------------------------------
@@ -348,7 +361,7 @@ def _arvore_dos_blocos(blocos: Sequence[Bloco], notacao=None):
              (notacao.idioma, notacao.numero_sem_ponto) if notacao is not None else None)
     saida = _MEMORIA_DA_ARVORE.get(chave)
     if saida is None:
-        saida = arvore.arvore_do_livro(itens, notacao=notacao)
+        saida = arvore.arvore_do_livro(itens, notacao=notacao, percurso=True)
         if len(_MEMORIA_DA_ARVORE) >= _TETO_DA_MEMORIA:
             _MEMORIA_DA_ARVORE.pop(next(iter(_MEMORIA_DA_ARVORE)))
         _MEMORIA_DA_ARVORE[chave] = saida

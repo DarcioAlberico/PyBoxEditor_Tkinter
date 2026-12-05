@@ -114,6 +114,10 @@ class ReplayDoLivro:
     #: A proposta da M-21 por id de suspeita: a alternativa que os lances seguintes confirmam. O
     #: replay **não** segue sobre ela (a linha fica abandonada); quem a mostra é o editor ("talvez").
     propostas: dict = field(default_factory=dict)
+    #: O percurso, quando pedido (o editor, para a posição do cursor): `(item, início do token,
+    #: tabuleiro, lance que falhou ou "")`, na ordem do texto — a posição depois de cada lance, ao
+    #: abrir e fechar um parêntese e ao abrir uma partida.
+    percurso: tuple = ()
 
 
 def rotulo_de_ramo(texto: str) -> str:
@@ -160,6 +164,7 @@ class _Arvore:
         self.diagrama_ancora: Optional[Ancora] = None
         self._linha_seguinte: list[str] = []
         self.propostas: dict[str, str] = {}
+        self.percurso: Optional[list] = None
         self._depois: list[str] = []
         self.item_atual = -1
         self.suspeitas: list[SuspeitaDeEstrutura] = []
@@ -187,7 +192,12 @@ class _Arvore:
         self.pilha = []
         self.ultimo = None
 
+    def passo(self, inicio: int, board: Any, erro: str = "") -> None:
+        if self.percurso is not None and board is not None:
+            self.percurso.append((self.item_atual, inicio, board, erro))
+
     def abrir_partida(self, board: Any, ancora: Ancora) -> None:
+        self.passo(-1, board)
         self.partida = _Partida(_No(board), [ancora], idioma=self.idioma)
         self.partidas.append(self.partida)
         self.pilha = [_Quadro(self.partida.raiz)]
@@ -262,11 +272,16 @@ class _Arvore:
             if token.tipo == "abre":
                 if notacao:
                     self._abre()
+                    atual = self.pilha[-1].no if self.pilha else None
+                    self.passo(token.inicio, atual.pai.board if atual is not None and atual.pai else
+                               (atual.board if atual is not None else None))
                 continue
             if token.tipo == "fecha":
                 if token.inicio in fechos_do_rotulo:
                     continue                        # o `)` do rótulo de ramo não fecha nada
                 self._fecha()
+                if self.pilha and self.pilha[-1].no is not None:
+                    self.passo(token.inicio, self.pilha[-1].no.board)
                 continue
             if token.tipo == "numero":
                 numero_pendente = (token.numero, token.lado) if token.numero else None
@@ -459,6 +474,7 @@ class _Arvore:
         movimento = self._movimento(base.board, token)
         if isinstance(movimento, str):
             self._ilegal(token, base, ancora, movimento)
+            self.passo(token.inicio, base.board, token.texto)
             quadro.abandonado = True
             quadro.no = base if quadro.no is None else quadro.no
             return "falhou"
@@ -481,6 +497,7 @@ class _Arvore:
         quadro.no = no
         self.ultimo = no
         self.contar("jogado_lido")
+        self.passo(token.inicio, no.board)
         return "jogado"
 
     def _base(self, quadro: _Quadro, n: Optional[int], lado: str, no_tronco: bool) -> Optional[_No]:
@@ -693,7 +710,7 @@ class _Arvore:
             self.contar(p.estado)
         return ReplayDoLivro(partidas, tuple(sorted(
             self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
-            dict(self.contagens), dict(self.propostas))
+            dict(self.contagens), dict(self.propostas), tuple(self.percurso or ()))
 
     def _congelar(self, p: _Partida) -> PartidaDoLivro:
         primeira = p.ancoras[0]
@@ -766,7 +783,7 @@ def _alternativas_com_custo(board: Any, lido: str) -> list[tuple[float, str]]:
 
 
 def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "marcar",
-                    notacao: Any = None) -> ReplayDoLivro:
+                    notacao: Any = None, percurso: bool = False) -> ReplayDoLivro:
     """As partidas de um livro (ou capítulo), pela árvore do replay: o número que retrocede abre
     o ramo no ancestral que o tem, o parêntese de item de notação abre variante, o rótulo de ramo
     abre irmãos, o lema repetido é retomada, a linha que falha fica abandonada até um número que
@@ -779,7 +796,7 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
     if inv.indeciso and inv.letras and set(inv.letras) <= {"R", "B"}:
         # O resíduo {R, B} (inglês e português ao mesmo tempo) se desempata pela legalidade, com
         # margem ≥ 2×; sem margem, fica o mapa inglês e o `idioma_indeciso` (M-20 (i)).
-        jogados = {idioma: _percorrer(itens, idioma, MAPAS[idioma], inv.numero_sem_ponto, modo)
+        jogados = {idioma: _percorrer(itens, idioma, MAPAS[idioma], inv.numero_sem_ponto, modo, percurso)
                    for idioma in ("en", "pt")}
         en, pt = (jogados[i].contagens.get("jogado_lido", 0) for i in ("en", "pt"))
         if pt > 0 and pt >= MARGEM_DO_IDIOMA * en:
@@ -790,7 +807,7 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
         arvore.contar("idioma_indeciso")
         return arvore.saida()
     arvore = _percorrer(itens, inv.idioma if inv.idioma not in ("", "figurina") else "en", inv.mapa,
-                        inv.numero_sem_ponto, modo)
+                        inv.numero_sem_ponto, modo, percurso)
     if inv.indeciso:
         arvore.contar("idioma_indeciso")
     return arvore.saida()
@@ -801,12 +818,15 @@ MARGEM_DO_IDIOMA = 2
 
 
 def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numero_sem_ponto: bool,
-               modo: str) -> "_Arvore":
+               modo: str, percurso: bool = False) -> "_Arvore":
     from core.estrutura.tokens import Inventario
 
     inv = Inventario(idioma, mapa, (), 0, 0, False, numero_sem_ponto)
     arvore = _Arvore(idioma, mapa, numero_sem_ponto, modo)
+    if percurso:
+        arvore.percurso = []
     for k, item in enumerate(itens):
+        arvore.item_atual = k
         chave = getattr(item, "chave", None)
         pagina = chave[0] if isinstance(chave, tuple) else -1
         texto = getattr(item, "texto", "") or ""
