@@ -24,8 +24,8 @@ from core.estrutura.cabecalho import RE_CABECALHO
 from core.estrutura.itens import (Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, contexto_de,
                                   contexto_local, pagina_do_trecho)
 from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, SuspeitaDeEstrutura, Variante
-from core.estrutura.replay import (_jogar, _movimento_longo, ancorados, custo_da_troca,
-                                   posicao_de_partida)
+from core.estrutura.replay import (_empurrar, ancorados, custo_da_troca,
+                                   posicao_de_partida, _resolver)
 from core.estrutura.tokens import MAPAS, Token, codigo_nag, inventario, lance_em_san, tokens
 from core.log import logger
 
@@ -294,6 +294,8 @@ class _Arvore:
         self._nos_do_D: list = []
         self._partida_da_raiz: dict = {}
         self._movimentos_do_lance: dict = {}
+        #: O lance resolvido por posição e texto, durante a árvore inteira (`replay._resolver`, L-16).
+        self._resolvidos: dict = {}
         self._frase_aberta = False
         self._item_logico = -1
         self._frase = 0
@@ -786,7 +788,10 @@ class _Arvore:
             quadro.abandonado = True
             quadro.no = base if quadro.no is None else quadro.no
             return "falhou"
-        san = base.board.san(movimento)
+        # O SAN sai do lance jogado na cópia (L-16): o `san()` empurrava e desempilhava o lance, e o
+        # nó novo o empurrava de novo.
+        novo = base.board.copy(stack=False)
+        san = novo.san_and_push(movimento)
         existente = next((f for f in base.filhos if f.lance is not None and f.lance.san == san), None)
         secundario = bool(rotulo) or len(self.pilha) > 1 or self._em_prosa
         if existente is not None:
@@ -804,8 +809,6 @@ class _Arvore:
                     base.filhos.insert(0, existente)
         else:
             self._antes_do_lema = None
-            novo = base.board.copy(stack=False)
-            novo.push(movimento)
             lance = Lance(token.texto, san, n, lado or ("w" if base.board.turn else "b"), ancora)
             no = _No(novo, lance, base, rotulo=rotulo, rotulado=bool(rotulo), secundario=secundario,
                      item=self._item_logico, frase=self._frase)
@@ -986,10 +989,9 @@ class _Arvore:
         for texto, numero, lado in linha[desde:desde + LANCES_DO_EMPATE]:
             if numero is not None and (b.fullmove_number, "w" if b.turn else "b") != (numero, lado or "w"):
                 break
-            novo, deu = _jogar(b, texto, self.mapa)
-            if not deu:
+            if not _empurrar(b, texto, self.mapa, self._resolvidos):
                 break
-            b, alcance = novo, alcance + 1
+            alcance += 1
         return alcance
 
     def _sem_base(self, token: Token, n, lado, ancora: Ancora, quadro: _Quadro) -> None:
@@ -1020,18 +1022,7 @@ class _Arvore:
         return movimento
 
     def _calcular_movimento(self, board: Any, token: Token):
-        import chess
-
-        san = lance_em_san(token.texto, self.mapa).rstrip("!?")
-        movimento = _movimento_longo(board, san)
-        if movimento is not None:
-            return movimento
-        try:
-            return board.parse_san(san)
-        except chess.AmbiguousMoveError:
-            return "ambiguo"
-        except ValueError:
-            return "ilegal"
+        return _resolver(board, lance_em_san(token.texto, self.mapa).rstrip("!?"), self._resolvidos)
 
     def _ilegal(self, token: Token, base: _No, ancora: Ancora, motivo: str) -> None:
         """M-21: `lance_ilegal` com até 3 alternativas legais; em `marcar`/`propor` o replay não
@@ -1072,12 +1063,10 @@ class _Arvore:
         b.push(movimento)
         usa = False
         for texto in self._depois:
-            novo, deu = _jogar(b, texto, self.mapa)
-            if not deu:
+            if not _empurrar(b, texto, self.mapa, self._resolvidos):
                 return False, usa
-            ultimo = novo.peek()
+            ultimo = b.peek()
             usa = usa or movimento.to_square in (ultimo.from_square, ultimo.to_square)
-            b = novo
         return True, usa
 
     def _conferir_xeque(self, token: Token, no: _No, ancora: Ancora) -> None:
@@ -1133,10 +1122,8 @@ class _Arvore:
         for texto, numero, lado in linha[:MEIOS_LANCES_DA_RAIZ]:
             if numero is not None and (b.fullmove_number, "w" if b.turn else "b") != (numero, lado or "w"):
                 break
-            novo, deu = _jogar(b, texto, self.mapa)
-            if not deu:
+            if not _empurrar(b, texto, self.mapa, self._resolvidos):
                 return False
-            b = novo
         return True
 
     def _posicao_nova(self, token: Token, n: int, lado: str, ancora: Ancora) -> bool:
@@ -1302,9 +1289,29 @@ def _id_da_partida(p: _Partida) -> str:
 
 
 def _ocupadas(casas: str) -> int:
-    """A máscara das casas ocupadas de um `board_fen`."""
+    """A máscara das casas ocupadas de um `board_fen` (a do `chess.Board.occupied`), lida do texto:
+    montar o tabuleiro custava 120 µs por figura (L-16). O que não tem a forma de 8 fileiras de 8
+    casas vai ao `python-chess`, que o recusa como antes."""
     import chess
 
+    mascara, fileira, coluna, fileiras = 0, 7, 0, 1
+    for c in casas:
+        if c == "/":
+            if coluna != 8:
+                break
+            fileira, coluna, fileiras = fileira - 1, 0, fileiras + 1
+        elif c in "12345678":
+            coluna += int(c)
+        elif c in "pnbrqkPNBRQK" and coluna < 8:
+            mascara |= 1 << (fileira * 8 + coluna)
+            coluna += 1
+        else:
+            break
+        if coluna > 8:
+            break
+    else:
+        if fileiras == 8 and coluna == 8:
+            return mascara
     board = chess.Board(None)
     board.set_board_fen(casas)
     return board.occupied

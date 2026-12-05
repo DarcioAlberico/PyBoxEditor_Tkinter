@@ -1545,7 +1545,15 @@ exercícios: na base, nenhuma das 531 figuras com FEN conferia com o replay).
   aberta depois do mesmo delimitador, quando ele e o lance seguinte jogam lá ("And now, for the
   solution. 1.♘a1!!"). Para o L-16: a posição de cada nó calculada uma vez, a máscara das casas
   ocupadas antes do `board_fen`, os tokens da árvore reaproveitados pela ligação, o movimento guardado
-  durante o lance.
+  durante o lance; depois da L-05, com a saída idêntica (as cinco partes da `EstruturaDoLivro` do
+  Dvoretsky comparadas com as do `HEAD`): o alcance e a linha jogados num tabuleiro só, o SAN do nó pelo
+  `san_and_push`, o lance resolvido guardado pela posição e pelo texto durante a árvore (32% das
+  perguntas se repetem: o alcance de um empate refaz 7 dos 8 meios-lances do anterior) e a máscara das
+  casas ocupadas lida do texto do FEN — de 6,2 s para 5,7 s no melhor de três. Medidos e recusados: a
+  recusa antecipada do lance de peça que não alcança a casa (o custo nos lances legais passa o ganho) e o
+  prefixo dos primeiros caracteres no padrão do tokenizador (as letras de coluna estão em toda parte).
+  O que sobra é do `python-chess` (o `parse_san`, o SAN e o `push`, ~50 µs por lance, 2,3 s nos 46 mil
+  lances) e do padrão do tokenizador (0,5 s).
 
 **Medido até aqui** (Dvoretsky pela camada; o `HEAD` `b9034df` é a base):
 
@@ -1556,7 +1564,7 @@ exercícios: na base, nenhuma das 531 figuras com FEN conferia com o replay).
 | L-05: os não-`confere` | — | 14 `posicao_nova`, 5 `sem_lance` | — |
 | M-23: sugestões falsas nos 695 com 2 meios-lances (sem giro / girados) | — | **0 / 0** (teto 3/695 = 0,43%) | 0 — passa |
 | M-23: recall da orientação nos girados | — | 81,0% (563) | descritivo |
-| L-16: `estruturar` ÷ `extrair` | 9,1% | **12,1%** (6,45 s / 53,3 s) | ≤ 10% — **não passa** |
+| L-16: `estruturar` ÷ `extrair` | 9,1% | **10,7–11,6%** (5,8–6,3 s / 54 s; duas rodadas do script) | ≤ 10% — **não passa** |
 | lances jogados; abandonados; `lance_ilegal`; `xeque_nao_confere` | 39.758; 4.220; 838; 21 | 42.794; 1.767; 473; 18 | — |
 
 Os 10 exemplos abertos do gabarito continuam exatos. Os não-`confere` da L-05 foram casos de árvore,
@@ -1579,6 +1587,6 @@ seguintes jogando nos dois tabuleiros, a peça do replay entre as duas leituras)
 nenhum; a base, que chamava de `difere` todo diagrama diferente do replay, dava 51. Três
 `lado_sugerido`. **AbbyChessCraft**: as mesmas 6 falhas.
 
-**Falta**: o L-16 (0,7 s); a paridade de lado com os conjuntos versionados; a L-02
+**Falta**: o L-16 (0,5 a 0,9 s); a paridade de lado com os conjuntos versionados; a L-02
 do IR; o p95 da M-82; o termo "Ligação de diagrama" no `CONTEXT.md`.
 

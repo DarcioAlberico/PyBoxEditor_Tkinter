@@ -87,6 +87,46 @@ def _jogar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN) -> tuple[A
     return novo, True
 
 
+def _resolver(board: Any, san: str, cache: Optional[dict] = None):
+    """O movimento do `san` (já traduzido) na posição — a algébrica longa pela casa de origem, senão
+    o `parse_san` —, ou o motivo de não jogar (`"ilegal"`, `"ambiguo"`). Com `cache`, guardado pela
+    posição (as peças, o lado, o roque e o en passant; não o número do lance, que não muda a
+    legalidade) e pelo texto: a árvore pergunta o mesmo lance na mesma posição muitas vezes — o
+    alcance do empate de um lance repete 7 dos 8 meios-lances do alcance do lance anterior, e o lance
+    jogado repete o que o alcance já resolveu —, e o `parse_san` que recusa monta a mensagem com o
+    FEN inteiro (L-16)."""
+    import chess
+
+    chave = None
+    if cache is not None:
+        chave = (board.pawns, board.knights, board.bishops, board.rooks, board.queens, board.kings,
+                 board.occupied_co[chess.WHITE], board.turn, board.castling_rights, board.ep_square, san)
+        conhecido = cache.get(chave)
+        if conhecido is not None:
+            return conhecido
+    movimento = _movimento_longo(board, san)
+    if movimento is None:
+        try:
+            movimento = board.parse_san(san)
+        except chess.AmbiguousMoveError:
+            movimento = "ambiguo"
+        except ValueError:
+            movimento = "ilegal"
+    if chave is not None:
+        cache[chave] = movimento
+    return movimento
+
+
+def _empurrar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN, cache: Optional[dict] = None) -> bool:
+    """O lance de `_jogar` jogado no próprio `board` (o laço que só anda e não guarda as posições do
+    caminho não paga uma cópia por meio-lance, L-16); `False`, e o board intacto, quando não joga."""
+    movimento = _resolver(board, lance_em_san(lance, mapa).rstrip("!?"), cache)
+    if isinstance(movimento, str):
+        return False
+    board.push(movimento)
+    return True
+
+
 def sentido_da_cruz(board: Any, lance: str) -> str | None:
     """`"xeque"`, `"mate"` ou `"nota"`: o que a cruz (`†`/`‡`) colada a um lance quer dizer, pelo
     replay (M-10). Os livros usam a cruz para o xeque e para a nota de rodapé; o lance que não

@@ -795,3 +795,51 @@ def test_planos_ficam_fora_da_linha():
 def _tokens_e_ancoragem(texto):
     toks = tokens.tokens(texto)
     return toks, replay.ancorados(texto, toks)
+
+
+def test_resolver_com_cache_responde_como_sem_cache():
+    """O lance resolvido pela posição e pelo texto (L-16) responde o mesmo com o cache e sem ele: o
+    lance legal, o ilegal, o ambíguo, o roque, a algébrica longa — e duas posições iguais com o número
+    do lance diferente dividem a entrada."""
+    import chess
+
+    cache: dict = {}
+    board = chess.Board("r3k2r/8/8/8/8/2N3N1/8/R3K2R w KQkq - 0 1")
+    for san in ("Nce4", "Ne4", "Nb5", "O-O", "O-O-O", "Ra8", "Kd1", "Nb6", "a1-b1", "Ra1-b1", "Nge4"):
+        sem = replay._resolver(board, san)
+        assert replay._resolver(board, san, cache) == sem
+        assert replay._resolver(board, san, cache) == sem          # agora do cache
+    assert replay._resolver(board, "Ne4") == "ambiguo" and replay._resolver(board, "Nb6") == "ilegal"
+    outra = board.copy()
+    outra.fullmove_number = 40
+    assert len(cache) == 11 and replay._resolver(outra, "Nb5", cache) == replay._resolver(board, "Nb5")
+    assert len(cache) == 11
+
+
+def test_empurrar_joga_no_proprio_tabuleiro():
+    """O `_empurrar` joga o lance no tabuleiro que recebe, e o deixa intacto quando não joga."""
+    import chess
+
+    board = chess.Board()
+    assert replay._empurrar(board, "♘f3") and board.board_fen() == chess.Board(
+        "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1").board_fen()
+    antes = board.fen()
+    assert not replay._empurrar(board, "♘f3") and board.fen() == antes
+
+
+def test_ocupadas_le_a_mascara_do_fen():
+    """A máscara das casas ocupadas lida do texto do FEN é a do `chess.Board`; o FEN fora da forma
+    vai ao python-chess, que o recusa."""
+    import random
+
+    import chess
+
+    sorteio = random.Random(7)
+    for _ in range(500):
+        board = chess.Board(None)
+        for casa in sorteio.sample(range(64), sorteio.randint(0, 32)):
+            board.set_piece_at(casa, chess.Piece(sorteio.randint(1, 6), sorteio.random() < 0.5))
+        assert arvore._ocupadas(board.board_fen()) == board.occupied
+    for ruim in ("8/8/8", "x7/8/8/8/8/8/8/8", "9/8/8/8/8/8/8/8"):
+        with pytest.raises(ValueError):
+            arvore._ocupadas(ruim)
