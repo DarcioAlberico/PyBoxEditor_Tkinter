@@ -720,6 +720,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
+| ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -1492,4 +1493,38 @@ usuário).
 4. **p95 da M-82**: 11 / 11 / 14 ms (base 12 / 10 / 13).
 5. **AbbyChessCraft**: as mesmas 6 falhas (2.915 passed).
 6. Os testes passam.
+
+### Registro da ME-05b
+
+**Em andamento** (começou em 2026-12-05, com a ME-05a fechada; a ME-04a segue `em andamento` pela
+decisão do usuário).
+
+**Antes: a contagem da M-58 no Yusupov.** Dos 9 diagramas que o porteiro barrou no Yusupov CE1
+inteiro (pelo OCR, as páginas da base), lidos do recorte com a candidata da ME-05a, **nenhum** tem o
+`board_fen` igual a alguma das 2.159 posições da árvore do motor no livro — um teto mais largo que a
+condição da M-58, que ainda pede a raiz aprovada e todos os lances `jogado_lido`. Com ≤ 1, a **M-58
+fecha `transferida`** sem implementar (PD-29 no `ROADMAP_PENDENCIAS.md`); a injeção ♗↔♘, que mede a
+M-58, sai junto. Sete dos 9 são diagramas de exercício sem lance depois (o Yusupov é livro de
+exercícios: na base, nenhuma das 531 figuras com FEN conferia com o replay).
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase; a suíte da base é a do `b9034df`,
+4.666 passed):
+
+1. **L-05 no Dvoretsky pela camada**, com o oráculo independente da spec: nas **387** figuras que
+   continuam o número de antes, **`confere` ≥ 368** (95%; a base dá 84); `difere` **do motor** ≤ 2, o do
+   livro listado à parte; os não-`confere` repartidos por motivo; nenhuma das 84 que a base dá
+   `confere` vira `difere`.
+2. **M-23 nos 1.273 FEN do Dvoretsky girados 180°**: **zero sugestões falsas** (no FEN sem giro,
+   qualquer sugestão; no girado, a hipótese errada), registradas com o teto da regra de três (3/N, N
+   as figuras com 2 meios-lances); o recall da sugestão, descritivo.
+3. **Paridade de lado (M-24)** com os conjuntos versionados: `lados_dvoretsky.json` (1.235 legendas,
+   1.112 com lance numerado depois, 1.085 concordam, 27 discordam) e `lados_yusupov.json` (33 / 9 / 7
+   / 2); o motor não escreve na `Figura`.
+4. **L-16** com a ligação ligada: o `estruturar` no Dvoretsky ≤ 10% do `extrair` (base 9,1%).
+5. **p95 da M-82** ≤ 200 ms (base 11 / 11 / 14 ms).
+6. **L-02**: o IR do Dvoretsky, `desligado` e `marcar`, igual ao do `b9034df` (a ligação vive na
+   `EstruturaDoLivro`; o IR não a leva nesta fase).
+7. **A amostra de 20 `difere` do Yusupov**, classificada (leitura do diagrama / do texto / posição
+   fora da partida / erro do livro) — descritiva.
+8. **AbbyChessCraft**: o mesmo conjunto de 6 falhas.
 
