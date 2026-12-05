@@ -1,0 +1,359 @@
+{
+ "semente": 73,
+ "ramos": [
+  {
+   "partida": "cc02834d7be8",
+   "pagina": 44,
+   "sha": "7ef56c17946b5dab"
+  },
+  {
+   "partida": "9229317ff879",
+   "pagina": 45,
+   "sha": "2d7d8c73f9b078ec"
+  },
+  {
+   "partida": "f438813fb090",
+   "pagina": 46,
+   "sha": "04811cb1f316898f"
+  },
+  {
+   "partida": "42f2abcb9277",
+   "pagina": 80,
+   "sha": "27b03cfdd29250e0"
+  },
+  {
+   "partida": "80f4c0543c5d",
+   "pagina": 89,
+   "sha": "ad32b630348f05e8"
+  },
+  {
+   "partida": "5394eb3fbd12",
+   "pagina": 108,
+   "sha": "b2ab10a5d10a16c5"
+  },
+  {
+   "partida": "f78ae3891556",
+   "pagina": 130,
+   "sha": "35d14ee68859ef5f"
+  },
+  {
+   "partida": "fa1fdeeafa24",
+   "pagina": 149,
+   "sha": "537769d4282f7fbe"
+  },
+  {
+   "partida": "48ad0a8f6a27",
+   "pagina": 156,
+   "sha": "4e94b05b47ec9a48"
+  },
+  {
+   "partida": "5c557bcc932d",
+   "pagina": 166,
+   "sha": "6f085ca7a2567b2a"
+  },
+  {
+   "partida": "a7515b0469d4",
+   "pagina": 223,
+   "sha": "097b4a42be781d67"
+  },
+  {
+   "partida": "702cac3fc34f",
+   "pagina": 226,
+   "sha": "4e499c26656df8c6"
+  },
+  {
+   "partida": "b5c6b5896082",
+   "pagina": 243,
+   "sha": "b8987f0c1de89fa0"
+  },
+  {
+   "partida": "b5c6b5896082",
+   "pagina": 243,
+   "sha": "ee60e78fea9788ad"
+  },
+  {
+   "partida": "405bffd33aeb",
+   "pagina": 256,
+   "sha": "fe3aae2e3be75b46"
+  },
+  {
+   "partida": "207b5ce05fe0",
+   "pagina": 271,
+   "sha": "c4f110a684814f1e"
+  },
+  {
+   "partida": "7c06ad4068af",
+   "pagina": 275,
+   "sha": "f0dcc918547f623b"
+  },
+  {
+   "partida": "9a02935475f5",
+   "pagina": 291,
+   "sha": "1a66511d4b65674f"
+  },
+  {
+   "partida": "95f2c6b076b4",
+   "pagina": 303,
+   "sha": "912fbd997bd7bf1c"
+  },
+  {
+   "partida": "f16e11aefd4b",
+   "pagina": 308,
+   "sha": "d6727dcb154246cc"
+  },
+  {
+   "partida": "fb2956acd33e",
+   "pagina": 312,
+   "sha": "a7d9d99421a0336f"
+  },
+  {
+   "partida": "bd9b92ca3174",
+   "pagina": 320,
+   "sha": "068d2e38811eb2b2"
+  },
+  {
+   "partida": "979cb363dc58",
+   "pagina": 332,
+   "sha": "7680eb14fde1ed56"
+  },
+  {
+   "partida": "db9d3c3419fc",
+   "pagina": 336,
+   "sha": "62d031aae9e68ac9"
+  },
+  {
+   "partida": "640c7c589169",
+   "pagina": 391,
+   "sha": "f8756613243ef552"
+  },
+  {
+   "partida": "420a9c7dce67",
+   "pagina": 393,
+   "sha": "f31ddae747a6e463"
+  },
+  {
+   "partida": "7a658137b7f3",
+   "pagina": 442,
+   "sha": "fd1b19fff856ff66"
+  },
+  {
+   "partida": "08722eabf39a",
+   "pagina": 448,
+   "sha": "621c677b8ba35390"
+  },
+  {
+   "partida": "37668af2273b",
+   "pagina": 450,
+   "sha": "5f1e2434a1fa3c4d"
+  },
+  {
+   "partida": "2dcc218b7066",
+   "pagina": 455,
+   "sha": "d1cc1a3f98519677"
+  },
+  {
+   "partida": "ce84a4e985ad",
+   "pagina": 463,
+   "sha": "9c714200198bba6b"
+  },
+  {
+   "partida": "c9095a5eb357",
+   "pagina": 480,
+   "sha": "b1216b8d7f234fe2"
+  },
+  {
+   "partida": "b0a27b555d09",
+   "pagina": 489,
+   "sha": "fb1a88348228e86f"
+  },
+  {
+   "partida": "324d821b8d12",
+   "pagina": 491,
+   "sha": "9a762cdd844f2499"
+  },
+  {
+   "partida": "7d10bd50a458",
+   "pagina": 504,
+   "sha": "d8098a306ec48064"
+  },
+  {
+   "partida": "0c8dab0e1bd1",
+   "pagina": 508,
+   "sha": "dd89bf6846a0a0a1"
+  },
+  {
+   "partida": "d8cce2446a65",
+   "pagina": 516,
+   "sha": "8432f212fb853975"
+  },
+  {
+   "partida": "bbc7a8677a8e",
+   "pagina": 517,
+   "sha": "cfc62ec41e29ede8"
+  },
+  {
+   "partida": "499b5b01ceee",
+   "pagina": 518,
+   "sha": "1942e40690ca4f00"
+  },
+  {
+   "partida": "bce55194a89a",
+   "pagina": 520,
+   "sha": "18d4349a928cd522"
+  },
+  {
+   "partida": "443b423694ae",
+   "pagina": 535,
+   "sha": "538cf997f054c80e"
+  },
+  {
+   "partida": "d7aa571d5bbe",
+   "pagina": 567,
+   "sha": "171f8c90dd29d7b3"
+  },
+  {
+   "partida": "4343c23191d5",
+   "pagina": 570,
+   "sha": "c414e12b9185b20a"
+  },
+  {
+   "partida": "b1c8e05404cb",
+   "pagina": 574,
+   "sha": "2be3f5ca59a1feea"
+  },
+  {
+   "partida": "bdd404314651",
+   "pagina": 578,
+   "sha": "74dd8db50c230c55"
+  },
+  {
+   "partida": "335bf5a07fee",
+   "pagina": 595,
+   "sha": "d08cd57b3359f4f5"
+  },
+  {
+   "partida": "72fc5c0b8563",
+   "pagina": 603,
+   "sha": "04b9d4c14184c07c"
+  },
+  {
+   "partida": "b4d3b691d877",
+   "pagina": 726,
+   "sha": "d2227a34e5c0c31e"
+  },
+  {
+   "partida": "b70581584043",
+   "pagina": 730,
+   "sha": "31a6123fe737ed8a"
+  },
+  {
+   "partida": "6abaf9fb1345",
+   "pagina": 736,
+   "sha": "0ca4ca94c5bb3529"
+  }
+ ],
+ "partidas": [
+  {
+   "partida": "a2b15b5d5994",
+   "pagina": 74,
+   "lances": 11
+  },
+  {
+   "partida": "374404bc4778",
+   "pagina": 74,
+   "lances": 19
+  },
+  {
+   "partida": "30647d89cf9f",
+   "pagina": 77,
+   "lances": 4
+  },
+  {
+   "partida": "87b1ab3a4456",
+   "pagina": 107,
+   "lances": 25
+  },
+  {
+   "partida": "712767feaf46",
+   "pagina": 114,
+   "lances": 3
+  },
+  {
+   "partida": "93900955de62",
+   "pagina": 136,
+   "lances": 13
+  },
+  {
+   "partida": "f2787cd51f65",
+   "pagina": 151,
+   "lances": 3
+  },
+  {
+   "partida": "eb2fe8890bbb",
+   "pagina": 341,
+   "lances": 17
+  },
+  {
+   "partida": "704c5318019c",
+   "pagina": 347,
+   "lances": 13
+  },
+  {
+   "partida": "0efd4f1ee713",
+   "pagina": 364,
+   "lances": 5
+  },
+  {
+   "partida": "823e410c0dec",
+   "pagina": 382,
+   "lances": 2
+  },
+  {
+   "partida": "f5546c6dd431",
+   "pagina": 432,
+   "lances": 21
+  },
+  {
+   "partida": "a752d538c535",
+   "pagina": 483,
+   "lances": 6
+  },
+  {
+   "partida": "5f8e9c0a631b",
+   "pagina": 525,
+   "lances": 40
+  },
+  {
+   "partida": "06c3fc42e668",
+   "pagina": 550,
+   "lances": 4
+  },
+  {
+   "partida": "be68b206b4f1",
+   "pagina": 626,
+   "lances": 2
+  },
+  {
+   "partida": "30244018d8a0",
+   "pagina": 627,
+   "lances": 61
+  },
+  {
+   "partida": "ed771b59e997",
+   "pagina": 644,
+   "lances": 14
+  },
+  {
+   "partida": "c66ff4a3ab61",
+   "pagina": 732,
+   "lances": 13
+  },
+  {
+   "partida": "94f16890eb17",
+   "pagina": 741,
+   "lances": 2
+  }
+ ],
+ "livro": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf",
+ "caminho": "camada"
+}

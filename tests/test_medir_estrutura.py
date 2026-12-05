@@ -12,6 +12,7 @@ páginas e a contagem de glifos sem tradução (M-53).
 from __future__ import annotations
 
 import ast
+import json
 import sys
 from pathlib import Path
 
@@ -253,3 +254,65 @@ def test_medir_tokens_sintetico():
     falhas = mt.comparar(base, pior)
     assert len(falhas) == 7
     assert mt.comparar(base, base) == []
+
+
+# ----------------------------------------------------------------------
+# ME-04a, M-73: o relatório de estrutura
+# ----------------------------------------------------------------------
+
+def _livro_do_relatorio():
+    from core.estrutura import arvore
+    from core.estrutura.itens import ItemDeTexto, ItemDeTitulo, Sinais
+
+    sinais = Sinais(None, None, None, None, "", "camada", "")
+    textos = ["t:Partida 1", "1.e4 e5 2.Nf3 Nc6 3.Bb5 (3.Bc4 Bc5) 3...a6 If 4.Bxc6 dxc6, but 4.Ba4 Nf6",
+              "t:Partida 2", "1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg9 Be7", "t:Partida 3",
+              "1.e4 c5 2.Nf3 d6 (2...Nc6 3.d4) 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6"]
+    itens = [ItemDeTitulo(t[2:], 1, None) if t.startswith("t:") else ItemDeTexto(t, (k, 0), sinais)
+             for k, t in enumerate(textos)]
+    return itens, arvore.arvore_do_livro(itens)
+
+
+def test_relatorio_de_estrutura_sintetico():
+    from scripts.medidas import relatorio_de_estrutura as rel
+
+    itens, saida = _livro_do_relatorio()
+    sorteio = rel.amostra(saida, itens, semente=1)
+    texto = rel.relatorio(saida, itens, "sintetico.pdf", "camada", sorteio)
+    assert "## Partidas" in texto and "## Decisões arriscadas" in texto and "## Amostra para julgar" in texto
+    assert "Bg9" in texto                                     # a primeira falha, com o texto lido
+    assert "### hipotese (1)" in texto
+    assert texto.count("[ ] sim") == 3 * (len(sorteio["ramos"]) + len(sorteio["partidas"]))
+    assert rel.wilson(48, 50) == (0.87, 0.99)
+
+
+def test_relatorio_pgn_ida_e_volta():
+    """O PGN de cada partida, com `{p. N}` em cada lance, volta igual pelo python-chess."""
+    import io
+
+    import chess.pgn
+
+    from scripts.medidas import relatorio_de_estrutura as rel
+
+    _itens, saida = _livro_do_relatorio()
+    primeira = saida.partidas[0]
+    assert rel.pgn_ida_e_volta(primeira)
+    jogo = chess.pgn.read_game(io.StringIO(rel.pgn_da_partida(primeira)))
+    assert [m.uci() for m in jogo.mainline_moves()][:5] == ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"]
+    assert jogo.next().comment == "p. 2"
+    no_bb5 = jogo.next().next().next().next()
+    assert [v.san() for v in no_bb5.variations] == ["Bb5", "Bc4"]
+    assert all(rel.pgn_ida_e_volta(p) for p in saida.partidas if p.principal.lances)
+
+
+def test_amostra_por_semente():
+    """A mesma semente sorteia os mesmos ramos e partidas, com a âncora pelo SHA do texto; outra
+    semente, outros."""
+    from scripts.medidas import relatorio_de_estrutura as rel
+
+    itens, saida = _livro_do_relatorio()
+    a = rel.amostra(saida, itens, semente=7, ramos=1, partidas=2)
+    assert a == rel.amostra(saida, itens, semente=7, ramos=1, partidas=2)
+    assert len(a["ramos"]) == 1 and len(a["partidas"]) == 2 and len(a["ramos"][0]["sha"]) == 16
+    sorteios = {json.dumps(rel.amostra(saida, itens, semente=s, ramos=1, partidas=1)) for s in range(12)}
+    assert len(sorteios) > 1

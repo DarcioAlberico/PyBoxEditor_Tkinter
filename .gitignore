@@ -112,6 +112,10 @@ benchmarks/corpus_v2/source/
 # A tabela de paridade do Kasparov (ME-03): ela é do livro do usuário, que também fica fora.
 *.paridade.jsonl
 
+# O relatório de estrutura (ME-04a, M-73): o relatório e o PGN levam o texto do livro. A amostra
+# congelada (benchmarks/estrutura/amostra_m73_*.json), só com SHA, página e partida, fica no git.
+benchmarks/estrutura/relatorios/
+
 # A base sintetica de linhas e gerada por core/linha_sintetica.py a partir das fontes.
 training_data_linhas_sintetico/
 

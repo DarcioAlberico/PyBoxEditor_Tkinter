@@ -118,6 +118,10 @@ class ReplayDoLivro:
     #: tabuleiro, lance que falhou ou "")`, na ordem do texto — a posição depois de cada lance, ao
     #: abrir e fechar um parêntese e ao abrir uma partida.
     percurso: tuple = ()
+    #: As decisões que o relatório da M-73 mostra e sorteia: `(tipo, id da partida, âncora, texto)`,
+    #: com `tipo` em `ramo` (cada `(` aberto), `hipotese`, `lema`, `empate`, `raiz`, `proposta` e
+    #: `roque_inferido` — as **arriscadas** são todas menos `ramo`.
+    decisoes: tuple = ()
 
 
 def rotulo_de_ramo(texto: str) -> str:
@@ -165,6 +169,7 @@ class _Arvore:
         self._linha_seguinte: list[str] = []
         self.propostas: dict[str, str] = {}
         self.percurso: Optional[list] = None
+        self.decisoes: list = []
         self._depois: list[str] = []
         self.item_atual = -1
         self.suspeitas: list[SuspeitaDeEstrutura] = []
@@ -191,6 +196,9 @@ class _Arvore:
         self.partida = None
         self.pilha = []
         self.ultimo = None
+
+    def decidir(self, tipo: str, ancora: Ancora, texto: str) -> None:
+        self.decisoes.append((tipo, self.partida, ancora, texto))
 
     def passo(self, inicio: int, board: Any, erro: str = "") -> None:
         if self.percurso is not None and board is not None:
@@ -272,6 +280,9 @@ class _Arvore:
             if token.tipo == "abre":
                 if notacao:
                     self._abre()
+                    if self.partida is not None:
+                        self.decidir("ramo", Ancora(ancora.pagina, ancora.item, token.inicio, token.fim,
+                                                    ancora.contexto), texto[token.inicio:token.inicio + 60])
                     atual = self.pilha[-1].no if self.pilha else None
                     self.passo(token.inicio, atual.pai.board if atual is not None and atual.pai else
                                (atual.board if atual is not None else None))
@@ -451,6 +462,7 @@ class _Arvore:
             # A hipótese abre profundidade +1 a partir do nó corrente (M-20 (e)).
             self.pilha.append(_Quadro(quadro.no, "hipotese", base=quadro.no, pendente=False))
             quadro = self.pilha[-1]
+            self.decidir("hipotese", ancora, token.texto)
         base = self._base(quadro, n, lado, no_tronco)
         quadro = self.pilha[-1]                     # o `_base` pode ter fechado uma hipótese
         if no_tronco and (base is None or isinstance(self._movimento(base.board, token), str)):
@@ -459,7 +471,8 @@ class _Arvore:
             self.contar("sem_posicao")
             return "sem_posicao"
         if base is not None and n is not None and len(self.pilha) == 1 and not no_tronco:
-            base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")))
+            base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")),
+                                               ancora)
         if base is None:
             if not quadro.abandonado:
                 self._sem_base(token, n, lado, ancora, quadro)
@@ -470,6 +483,7 @@ class _Arvore:
         if temporal and base.filhos and base is not quadro.no:
             self.pilha.append(_Quadro(base, "hipotese", base=base))
             quadro = self.pilha[-1]
+            self.decidir("hipotese", ancora, token.texto)
         self.contar("tentado")
         movimento = self._movimento(base.board, token)
         if isinstance(movimento, str):
@@ -482,6 +496,8 @@ class _Arvore:
         existente = next((f for f in base.filhos if f.lance is not None and f.lance.san == san), None)
         if existente is not None:
             no = existente                          # referência: o lance igual a um nó que já existe
+            if base is not quadro.no:
+                self.decidir("lema", ancora, san)
         else:
             novo = base.board.copy(stack=False)
             novo.push(movimento)
@@ -540,7 +556,7 @@ class _Arvore:
                 return no
         return None
 
-    def _empate_pela_principal(self, base: _No, token: Token, alvo: tuple[int, str]) -> _No:
+    def _empate_pela_principal(self, base: _No, token: Token, alvo: tuple[int, str], ancora: Ancora) -> _No:
         """O número que casa com a posição corrente (numa alternativa) e com a da linha principal:
         joga onde o lance é legal, e no empate vai à linha principal (M-20 (b)). Sem isso, o
         parágrafo que segue uma alternativa ("4...♔f7!= was necessary." "5.♔e3!") a continuava."""
@@ -561,6 +577,7 @@ class _Arvore:
         na_principal = not isinstance(self._movimento(principal.board, token), str)
         if na_base and na_principal:
             self.contar("empates")
+            self.decidir("empate", ancora, token.texto)
         return principal if na_principal else base
 
     def _sem_base(self, token: Token, n, lado, ancora: Ancora, quadro: _Quadro) -> None:
@@ -608,6 +625,7 @@ class _Arvore:
         proposta = self._proposta(base.board, custos)
         if proposta:
             self.propostas[self.suspeitas[-1].id] = proposta
+            self.decidir("proposta", ancora, f"{token.texto} → {proposta}")
 
     def _proposta(self, board: Any, custos: list) -> str:
         """A regra de proposta da M-21: a mais barata, com custo ≤ `CUSTO_DA_PROPOSTA` e folga ≥
@@ -653,8 +671,9 @@ class _Arvore:
         import chess
 
         candidatas = []
+        avisos: list = []
         if self.diagrama is not None:
-            board = posicao_de_partida(self.diagrama.fen, 1, lado or "w")
+            board = posicao_de_partida(self.diagrama.fen, 1, lado or "w", avisos=avisos)
             if board is not None:
                 candidatas.append(board)
         inicial = chess.Board()
@@ -670,6 +689,10 @@ class _Arvore:
                 self.delimitado = True
                 return False
         self.abrir_partida(boas[0], ancora)
+        self.decidir("raiz", ancora, f"{len(candidatas)} candidatas: "
+                     + ("o diagrama" if boas[0] is not inicial else "a posição inicial"))
+        if "roque_inferido" in avisos and boas[0] is not inicial:
+            self.decidir("roque_inferido", ancora, boas[0].fen())
         self.diagrama = None
         return True
 
@@ -689,7 +712,8 @@ class _Arvore:
     def _posicao_nova(self, token: Token, n: int, lado: str, ancora: Ancora) -> bool:
         """A `posicao_nova` mínima da ME-04a (M-20 (f)): o diagrama não ligado mais o próximo número
         jogando só nele abre a partida a partir dele."""
-        board = posicao_de_partida(self.diagrama.fen, n, lado or "w")
+        avisos: list = []
+        board = posicao_de_partida(self.diagrama.fen, n, lado or "w", avisos=avisos)
         self.diagrama = None
         if board is None:
             return False
@@ -701,6 +725,8 @@ class _Arvore:
             if atual.chave() == (n, lado or "w") and not isinstance(self._movimento(atual.board, token), str):
                 return False                        # joga nos dois: a linha continua
         self.abrir_partida(board, ancora)
+        if "roque_inferido" in avisos:
+            self.decidir("roque_inferido", ancora, board.fen())
         return True
 
     # ---------------------------------------------------------------- a saída
@@ -710,11 +736,11 @@ class _Arvore:
             self.contar(p.estado)
         return ReplayDoLivro(partidas, tuple(sorted(
             self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
-            dict(self.contagens), dict(self.propostas), tuple(self.percurso or ()))
+            dict(self.contagens), dict(self.propostas), tuple(self.percurso or ()),
+            tuple((tipo, _id_da_partida(p) if p is not None else "", a, t) for tipo, p, a, t in self.decisoes))
 
     def _congelar(self, p: _Partida) -> PartidaDoLivro:
-        primeira = p.ancoras[0]
-        ident = _sha12(f"{primeira.pagina}|{primeira.item}|{primeira.contexto}")
+        ident = _id_da_partida(p)
         principal = _variante(p.raiz.filhos[0]) if p.raiz.filhos else Variante((), ())
         if len(p.raiz.filhos) > 1:
             principal = Variante(principal.lances, ((*principal.filhas[0], *(_variante(f) for f in p.raiz.filhos[1:])),
@@ -728,6 +754,12 @@ class _Arvore:
             ultimo.append(no.lance.san)
         return PartidaDoLivro(ident, p.raiz.board.fen(), principal, {}, p.estado, p.motivo,
                               tuple(p.ancoras), p.idioma, p.resultado, tuple(ultimo), "")
+
+
+def _id_da_partida(p: _Partida) -> str:
+    """O sha12 de `pagina|item|contexto` da primeira âncora (§4.5)."""
+    primeira = p.ancoras[0]
+    return _sha12(f"{primeira.pagina}|{primeira.item}|{primeira.contexto}")
 
 
 def _variante(inicio: _No) -> Variante:
