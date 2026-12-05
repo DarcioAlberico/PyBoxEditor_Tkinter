@@ -536,7 +536,10 @@ def _metadata_de_antes(block: EditorialBlock, metadata: Mapping[str, Any],
     estilo = metadata.get("style")
     chaves_de_estilo = set(estilo) if isinstance(estilo, Mapping) else set()
     if texto_muda:
-        chaves_de_estilo.update(FAIXAS_DO_TEXTO)
+        # A junção entre páginas (M-19) só existe no bloco que a paginação partiu: sem ela, o evento
+        # que vai ao diário fica como era.
+        chaves_de_estilo.update(chave for chave in FAIXAS_DO_TEXTO
+                                if chave != "junctions" or chave in block.style)
     if chaves_de_estilo:
         antes["style"] = {chave: copy.deepcopy(block.style.get(chave)) for chave in sorted(chaves_de_estilo)}
     for chave in metadata:

@@ -717,7 +717,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
-| ME-04b | em andamento | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 | o deste registro | — | — |
+| ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 
 ### Registro da ME-00a
 
@@ -1281,7 +1281,7 @@ células dos controles. **AbbyChessCraft**: as mesmas 6 falhas da base. **L-02**
 
 ### Registro da ME-04b
 
-**Em andamento** (começou em 2026-12-05). **Começou com a ME-04a `em andamento`**, por decisão do
+**Fechada em 2026-12-05.** **Começou com a ME-04a `em andamento`**, por decisão do
 usuário: a dependência dura da tabela pede a ME-04a fechada, e o que a segura é dele (a amostra da
 M-73, os 30 abandonos, as duas células dos controles e o gabarito da ME-01); a ME-04b não usa nenhum
 desses (mexe na junção entre páginas e na âncora).
@@ -1303,3 +1303,44 @@ desses (mexe na junção entre páginas e na âncora).
    e o `ParagrafoExportado` dele herda dele; o texto `fim + " " + começo` e o
    `seguinte.blocos[0] is primeiro` da junção não mudam).
 5. Os testes da M-19 e da M-44 (`tests/test_estrutura_ancora.py`) passam.
+
+**Entregue** (o commit deste registro):
+
+- **A junção entre páginas** (M-19): `juntar_entre_paginas` grava `Paragrafo.juncoes =
+  [(deslocamento, página seguinte, len(texto))]` (último campo, com padrão), uma por parágrafo; o IR a
+  leva em `style.junctions` só quando há, e a volta (`blocos_de_volta`) a repõe; `junctions` entra em
+  `FAIXAS_DO_TEXTO` (o evento que muda o valor a tira, e o desfazer a repõe — o `before_metadata` só a
+  guarda quando o bloco a tem: no primeiro "depois", todo evento de texto ia ao diário com
+  `"junctions": None` a mais, e dois testes da ponte acusaram); `_bloco_revisado` zera a
+  lista numa cópia nova (o `copy.copy` a compartilhava); `DERIVADOS_DO_METADATA = ("estrutura",)` faz
+  o `_fundir_metadata` tirar `metadata.estrutura` quando o valor muda; `id_do_bloco` dá o id que o
+  adapter usa (e o adapter passa a usá-lo).
+- **A âncora** (M-19, M-44): `ItemDeTexto.juncoes`; o lance, o parêntese e o resultado ganham a
+  página pela junção (`pagina_do_trecho`, que ignora a junção cujo comprimento não é o do texto) e o
+  contexto **local** (`contexto_local`: as margens de 24 contadas no texto normalizado e o trecho à
+  parte — normalizada a janela inteira, a que começava um caractere antes, com um espaço na ponta,
+  dava o mesmo contexto, achado pelo teste); `relocalizar` acha a âncora no texto novo e devolve
+  `None` (a `ancora_desatualizada`) quando o contexto some ou se repete. O id da suspeita não muda
+  com uma edição longe do lance.
+- **O intervalo** (M-44): `arvore_do_livro(..., intervalo_cortado=(começo, fim))`; a partida que a
+  posição nova abre antes do primeiro delimitador de um pedido cortado no começo, e a que segue aberta
+  no fim de um pedido cortado no fim, saem `parcial`/`fora_do_intervalo`; os lances sem raiz do começo
+  ficam sem posição, sem suspeita.
+- `tests/test_estrutura_ancora.py` (os nove da Verificação e o `test_id_do_bloco`).
+
+**Medido** (os limiares acima):
+
+1. **L-02 no Dvoretsky**: o IR do commit da fase contra o do `8c17a1e` (SHA-256 `b6579773…648ca62c`;
+   o de depois, 39.151.210 bytes): pelo diff estrutural, **nenhum caminho difere fora de
+   `style.junctions`** — nem carimbo de hora —, e os 10.475 blocos de texto são iguais. São **185
+   junções**, cada uma com o comprimento igual ao do texto do bloco, um espaço antes do deslocamento
+   e a página seguinte igual à do bloco mais um.
+2. **L-02 no corpus**: as predições das quatro páginas são **byte a byte as mesmas** (SHA-256
+   `730dbcf656b1…` antes e depois; rodadas `2026-12-05-135129` e `-135213`, fora do git).
+3. **p95 da M-82**: 10 / 9 / 13 ms (`posicao_apos`, `diagrama_dos_lances`, `legenda_sugerida`; base
+   9 / 9 / 12).
+4. **AbbyChessCraft**: as mesmas 6 falhas (2.915 passed).
+5. Os testes passam; a árvore é a mesma em dois processos com `PYTHONHASHSEED` 0 e 1. Numa das
+   rodadas da suíte, o `test_replay_linear` (de tempo: o replay contra 3× um laço de `push_san` no
+   mesmo processo) falhou sob carga e passou sozinho cinco vezes; a rodada seguinte, inteira, passou.
+

@@ -272,6 +272,14 @@ def _bloco_suspeito(reason_codes: list[str], motivos: Sequence[Motivo],
     metadata["review_required"] = True
 
 
+def id_do_bloco(numero: int, ordem: int, *, document_id: str = "document") -> str:
+    """O id do bloco do IR que o bloco `ordem` da página `numero` (base 0) vira no adapter.
+
+    O motor de estrutura roda antes do adapter, quando o id ainda não existe: os itens dele levam a
+    chave `(numero, ordem)`, e é esta função que a converte (ME-04b, §4.2 da spec do motor)."""
+    return f"block-{document_id}-p{int(numero) + 1:04d}-b{int(ordem):04d}"
+
+
 def pagina_extraida_para_pagina(pagina, *, document_id: str = "document") -> EditorialPage:
     """Converte uma ``PaginaExtraida`` sem alterar o objeto histórico.
 
@@ -320,6 +328,9 @@ def pagina_extraida_para_pagina(pagina, *, document_id: str = "document") -> Edi
             # continua byte a byte o de antes.
             if getattr(legado, "italico", None):
                 style["italic_spans"] = [list(item) for item in legado.italico]
+            # A junção entre páginas (M-19) também só quando há.
+            if getattr(legado, "juncoes", None):
+                style["junctions"] = [list(item) for item in legado.juncoes]
             metadata = {"legacy_type": tipo, "top": legado.topo, "bottom": legado.pe,
                         # As linhas impressas de que este parágrafo saiu: o
                         # começo de cada uma no texto e o registro de
@@ -442,7 +453,7 @@ def pagina_extraida_para_pagina(pagina, *, document_id: str = "document") -> Edi
             metadata["linhas"] = linhas
         _bloco_suspeito(reason_codes, motivos, metadata)
         blocks.append(EditorialBlock(
-            id=f"block-{page_id}-b{order:04d}", kind=kind, order=order,
+            id=id_do_bloco(indice, order, document_id=document_id), kind=kind, order=order,
             source_refs=[bloco_ref],
             decision=Decision(value, evidence_ids, status, reason_codes),
             style=style, metadata=metadata,
@@ -647,6 +658,7 @@ def _bloco_de_volta(block: EditorialBlock, *, estado_da_revisao: bool = False) -
         registros=[int(i) for i in block.metadata.get("routing_rows") or []],
         # O cabeçalho voltava parágrafo comum, e entrava no corpo do livro (RG-17, R-36).
         papel=block.kind if block.kind in PAPEIS_DO_PARAGRAFO else "",
+        juncoes=[(int(d), int(n), int(c)) for d, n, c in estilo.get("junctions") or []],
     )
 
 

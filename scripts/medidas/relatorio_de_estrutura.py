@@ -63,7 +63,8 @@ def itens_das_paginas(paginas: Iterable, leitura: str = "camada") -> list:
                 if bloco.titulo:
                     itens.append(ItemDeTitulo(bloco.texto, 1, None))
                 else:
-                    itens.append(ItemDeTexto(bloco.texto, (pagina.numero, k), sinais))
+                    itens.append(ItemDeTexto(bloco.texto, (pagina.numero, k), sinais,
+                                             tuple(tuple(j) for j in getattr(bloco, "juncoes", ()) or ())))
     return itens
 
 

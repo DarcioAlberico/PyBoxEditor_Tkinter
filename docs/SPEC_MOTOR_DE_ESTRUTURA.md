@@ -474,7 +474,9 @@ limitada da M-42.
   (M-19) — **não** a página impressa, que os dados não têm (o fólio é detectado e descartado,
   `pdf_nativo.py:2703-2716`); `item: int` é a posição na lista de itens (o id do bloco mora na
   `chave` do item); `contexto` é o sha12 de `texto[max(0, inicio−24):fim+24]` com os espaços
-  normalizados — uma assinatura **local**: se o texto do item mudou, procura-se esse contexto no texto
+  normalizados (as duas margens de 24 contadas no texto normalizado e o trecho à parte,
+  `contexto_local`: normalizada a janela inteira, a que começa um caractere antes, com um espaço na
+  ponta, dava o mesmo contexto) — uma assinatura **local**: se o texto do item mudou, procura-se esse contexto no texto
   novo; com um achado só, `inicio` e `fim` andam; senão, a suspeita vira `ancora_desatualizada` e não
   se aplica (M-44; o molde da identidade do diário, invariante 19). Trocar uma vírgula longe do
   trecho não invalida nada.
@@ -601,6 +603,7 @@ class Sinais:            negrito: bool; italico: bool; corpo: float | None; recu
 class Ancora:            pagina: int; item: int; inicio: int; fim: int; contexto: str
 @dataclass(frozen=True)
 class ItemDeTexto:       texto: str; chave: tuple[int, int] | str; sinais: Sinais
+                         juncoes: tuple[tuple[int, int, int], ...] = ()   # a do Paragrafo (M-19)
 @dataclass(frozen=True)
 class Casa2:             casa: str; pecas: tuple[str, str]; confiancas: tuple[float, float]
 @dataclass(frozen=True)
@@ -808,6 +811,12 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `junctions` | chave | `core/editorial_adapters.py` | ME-04b | sim |
 | `id_do_bloco` | função | `core/editorial_adapters.py` | ME-04b | sim |
 | `DERIVADOS_DO_METADATA` | constante | `core/editorial_model.py` | ME-04b | sim |
+| `juncoes` | campo | `core/estrutura/itens.py` (`ItemDeTexto`) | ME-04b | sim |
+| `contexto_local` | função | `core/estrutura/itens.py` | ME-04b | sim |
+| `relocalizar` | função | `core/estrutura/itens.py` | ME-04b | sim |
+| `pagina_do_trecho` | função | `core/estrutura/itens.py` | ME-04b | sim |
+| `intervalo_cortado` | parâmetro | `core/estrutura/arvore.py` (`arvore_do_livro`) | ME-04b | sim |
+| `tests/test_estrutura_ancora.py` | teste | — | ME-04b | sim |
 | `core/estrutura/motor.py` | módulo | — | ME-04c | sim |
 | `estruturar` | função | `core/estrutura/motor.py` | ME-04c | sim |
 | `core/estrutura/da_pagina.py` | módulo | — | ME-04c | sim |

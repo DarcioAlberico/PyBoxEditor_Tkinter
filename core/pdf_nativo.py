@@ -2880,6 +2880,10 @@ def juntar_entre_paginas(paginas: Sequence["PaginaExtraida"], *, lex=None) -> in
             else:
                 setattr(antes, nome, None)
         antes.texto = f"{fim} {comeco}"
+        # Onde a página seguinte começa no texto juntado (M-19): a âncora de um lance depois daqui
+        # é da página seguinte. Uma por parágrafo: a página que fica sem blocos não junta de novo.
+        antes.juncoes = list(getattr(antes, "juncoes", None) or []) + [
+            (len(fim) + 1, seguinte.numero, len(antes.texto))]
         seguinte.blocos = seguinte.blocos[1:]
         atual.caracteres += len(comeco) + 1
         seguinte.caracteres -= len(depois.texto)

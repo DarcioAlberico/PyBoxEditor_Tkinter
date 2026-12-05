@@ -100,6 +100,13 @@ class Paragrafo:
     #: página volta de um IR que o diz (RG-17, R-36); vazio no texto corrido, que é tudo o que
     #: o leitor produz. O cabeçalho e o rodapé ficam na página e fora do corpo do livro.
     papel: str = ""
+    #: Onde o texto que veio da página seguinte começa, quando a paginação partiu o parágrafo e
+    #: `juntar_entre_paginas` o juntou (ME-04b do motor de estrutura, M-19): `(deslocamento,
+    #: numero_da_pagina_seguinte, len(texto) na hora da junção)`. No máximo uma por parágrafo. É o
+    #: que dá a página certa à âncora de um lance depois da junção; quem lê ignora a junção se o
+    #: comprimento do texto já não é o gravado (o texto mudou depois dela). Último campo de
+    #: propósito: o `ParagrafoExportado` do AbbyChessCraft herda deste.
+    juncoes: List[Tuple[int, int, int]] = field(default_factory=list)
 
     @property
     def linhas_impressas(self) -> int:

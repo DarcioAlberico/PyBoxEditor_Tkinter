@@ -576,8 +576,12 @@ def _motivos_da_decisao(codigos: tuple[str, ...]) -> tuple[str, ...]:
     return resto
 
 
-#: As chaves de `block.style` que andam caractere a caractere com o texto.
-FAIXAS_DO_TEXTO = ("bold_spans", "italic_spans")
+#: As chaves de `block.style` que andam caractere a caractere com o texto (a junção entre
+#: páginas, M-19, é um deslocamento no texto como as faixas).
+FAIXAS_DO_TEXTO = ("bold_spans", "italic_spans", "junctions")
+#: As chaves de `block.metadata` derivadas do valor (a estrutura do motor, M-19): saem quando o
+#: valor muda, e se recalculam — nunca voltam velhas ao `Paragrafo`.
+DERIVADOS_DO_METADATA = ("estrutura",)
 
 
 def _fundir_metadata(bloco: EditorialBlock, event: ReviewEvent) -> None:
@@ -595,6 +599,8 @@ def _fundir_metadata(bloco: EditorialBlock, event: ReviewEvent) -> None:
     if event.after != event.before:
         for chave in FAIXAS_DO_TEXTO:
             bloco.style.pop(chave, None)
+        for chave in DERIVADOS_DO_METADATA:
+            bloco.metadata.pop(chave, None)
     if isinstance(estilo, Mapping):
         for chave, valor in estilo.items():
             if valor is None:

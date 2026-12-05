@@ -742,6 +742,9 @@ def _bloco_revisado(legado: Any, block: Any, opcoes: OpcoesDeFigura) -> Any:
             novo.pesos = novo.lacunas = None
             novo.inicios = []
             novo.registros = []
+            # A junção é um deslocamento no texto velho; o `copy.copy` compartilha a lista, e
+            # zerá-la no lugar mudaria o legado (M-19).
+            novo.juncoes = []
         novo.negrito = negrito
         novo.italico = italico
         return novo

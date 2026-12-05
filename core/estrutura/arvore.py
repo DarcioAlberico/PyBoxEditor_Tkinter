@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence
 
 from core.estrutura.cabecalho import RE_CABECALHO
-from core.estrutura.itens import Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, contexto_de
+from core.estrutura.itens import (Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, contexto_de,
+                                  contexto_local, pagina_do_trecho)
 from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, SuspeitaDeEstrutura, Variante
 from core.estrutura.replay import (_jogar, _movimento_longo, ancorados, custo_da_troca,
                                    posicao_de_partida)
@@ -216,6 +217,11 @@ class _Arvore:
         self._nos_do_item: list[_No] = []
         self._negacao = False
         self._no_do_diagrama: Optional[_No] = None
+        #: A junção entre páginas do item corrente (M-19) e o pedido cortado no começo (M-44): a
+        #: partida que a posição nova abre antes do primeiro delimitador atravessa a borda.
+        self._juncoes: tuple = ()
+        self._cortado_no_comeco = False
+        self._viu_delimitador = False
         #: O último nó jogado na partida fora de parênteses — na principal ou numa hipótese (o
         #: `ultimo` volta ao quadro que fica quando a hipótese fecha).
         self._ultimo_jogado: Optional[_No] = None
@@ -268,6 +274,13 @@ class _Arvore:
         if self.partida is not None and self.pilha:
             self.pilha = self.pilha[:1]
         self.delimitado = True
+        self._viu_delimitador = True
+
+    def _trecho(self, ancora: Ancora, texto: str, inicio: int, fim: int) -> Ancora:
+        """A âncora de um trecho do item (o lance, o parêntese, o resultado): a página pela junção
+        entre páginas (M-19) e o contexto local, que uma edição longe dele não muda (M-44)."""
+        return Ancora(pagina_do_trecho(ancora.pagina, texto, self._juncoes, inicio), ancora.item, inicio, fim,
+                      contexto_local(texto, inicio, fim))
 
     # ---------------------------------------------------------------- itens
     def item_de_diagrama(self, item: ItemDeDiagrama, ancora: Ancora) -> None:
@@ -343,8 +356,8 @@ class _Arvore:
                 if notacao:
                     self._abre()
                     if self.partida is not None:
-                        self.decidir("ramo", Ancora(ancora.pagina, ancora.item, token.inicio, token.fim,
-                                                    ancora.contexto), texto[token.inicio:token.inicio + 60])
+                        self.decidir("ramo", self._trecho(ancora, texto, token.inicio, token.fim),
+                                     texto[token.inicio:token.inicio + 60])
                     atual = self.pilha[-1].no if self.pilha else None
                     self.passo(token.inicio, atual.pai.board if atual is not None and atual.pai else
                                (atual.board if atual is not None else None))
@@ -381,7 +394,7 @@ class _Arvore:
             else:
                 numero = None
             numero_pendente = None
-            lance_ancora = Ancora(ancora.pagina, ancora.item, token.inicio, token.fim, ancora.contexto)
+            lance_ancora = self._trecho(ancora, texto, token.inicio, token.fim)
             resultado = self._lance(token, numero, lance_ancora, rotulo, hipotese_pendente,
                                     temporal_pendente, no_tronco)
             self.baldes.append((self.item_atual, token.inicio, token.fim,
@@ -498,11 +511,12 @@ class _Arvore:
             return
         if k > ultimo_lance_k:
             # O resultado no fim do item, em profundidade 0, fecha a partida.
-            self.partida.resultado = CampoDoCabecalho(token.texto, Ancora(
-                ancora.pagina, ancora.item, token.inicio, token.fim, ancora.contexto))
+            self.partida.resultado = CampoDoCabecalho(token.texto, self._trecho(ancora, texto, token.inicio,
+                                                                                token.fim))
             self._conferir_resultado(token.texto, ancora)
             self.fechar_partida()
             self.delimitado = True
+            self._viu_delimitador = True
 
     def _conferir_resultado(self, resultado: str, ancora: Ancora) -> None:
         if self.ultimo is None:
@@ -873,6 +887,9 @@ class _Arvore:
                     and _casas_diferentes(atual.board, board) <= CASAS_DO_DIAGRAMA:
                 return False                        # joga nos dois, e é a posição dela: a linha continua
         self.abrir_partida(board, ancora)
+        if self._cortado_no_comeco and not self._viu_delimitador:
+            # O pedido começa no meio do livro, e esta partida já vinha de antes dele (M-44).
+            self.parcial("fora_do_intervalo")
         if "roque_inferido" in avisos:
             self.decidir("roque_inferido", ancora, board.fen())
         return True
@@ -964,20 +981,24 @@ def _alternativas_com_custo(board: Any, lido: str) -> list[tuple[float, str]]:
 
 
 def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "marcar",
-                    notacao: Any = None, percurso: bool = False) -> ReplayDoLivro:
+                    notacao: Any = None, percurso: bool = False,
+                    intervalo_cortado: tuple[bool, bool] = (False, False)) -> ReplayDoLivro:
     """As partidas de um livro (ou capítulo), pela árvore do replay: o número que retrocede abre
     o ramo no ancestral que o tem, o parêntese de item de notação abre variante, o rótulo de ramo
     abre irmãos, o lema repetido é retomada, a linha que falha fica abandonada até um número que
     case, e o `1.` só abre partida depois de um delimitador (M-13, M-20, M-21, M-49, M-50).
 
     `itens` são os da entrada neutra (`itens.py`): `ItemDeTexto`, `ItemDeDiagrama`, `ItemDeTitulo`.
-    O idioma da notação sai do inventário de letras do livro (M-12)."""
+    O idioma da notação sai do inventário de letras do livro (M-12). `intervalo_cortado` diz se o
+    pedido começa e se acaba no meio do livro (um intervalo de páginas, M-44): a partida que
+    atravessa a borda sai `parcial`/`fora_do_intervalo`, e nenhuma suspeita nasce do corte."""
     textos = [i.texto for i in itens if isinstance(i, ItemDeTexto)]
     inv = notacao if notacao is not None else inventario(textos)
     if inv.indeciso and inv.letras and set(inv.letras) <= {"R", "B"}:
         # O resíduo {R, B} (inglês e português ao mesmo tempo) se desempata pela legalidade, com
         # margem ≥ 2×; sem margem, fica o mapa inglês e o `idioma_indeciso` (M-20 (i)).
-        jogados = {idioma: _percorrer(itens, idioma, MAPAS[idioma], inv.numero_sem_ponto, modo, percurso)
+        jogados = {idioma: _percorrer(itens, idioma, MAPAS[idioma], inv.numero_sem_ponto, modo, percurso,
+                                      intervalo_cortado)
                    for idioma in ("en", "pt")}
         en, pt = (jogados[i].contagens.get("jogado_lido", 0) for i in ("en", "pt"))
         if pt > 0 and pt >= MARGEM_DO_IDIOMA * en:
@@ -988,7 +1009,7 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
         arvore.contar("idioma_indeciso")
         return arvore.saida()
     arvore = _percorrer(itens, inv.idioma if inv.idioma not in ("", "figurina") else "en", inv.mapa,
-                        inv.numero_sem_ponto, modo, percurso)
+                        inv.numero_sem_ponto, modo, percurso, intervalo_cortado)
     if inv.indeciso:
         arvore.contar("idioma_indeciso")
     return arvore.saida()
@@ -999,11 +1020,13 @@ MARGEM_DO_IDIOMA = 2
 
 
 def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numero_sem_ponto: bool,
-               modo: str, percurso: bool = False) -> "_Arvore":
+               modo: str, percurso: bool = False,
+               intervalo_cortado: tuple[bool, bool] = (False, False)) -> "_Arvore":
     from core.estrutura.tokens import Inventario
 
     inv = Inventario(idioma, mapa, (), 0, 0, False, numero_sem_ponto)
     arvore = _Arvore(idioma, mapa, numero_sem_ponto, modo)
+    arvore._cortado_no_comeco = bool(intervalo_cortado[0])
     if percurso:
         arvore.percurso = []
     # Os tokens e a linha de cada item, antes: a primeira linha que escolhe a raiz atravessa os
@@ -1040,8 +1063,12 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
         elif isinstance(item, ItemDeTexto):
             toks, sim, _linha = preparados[k]
             arvore._linha_seguinte = linha_desde(k)
+            arvore._juncoes = tuple(getattr(item, "juncoes", ()) or ())
             arvore.item_de_texto(texto, ancora, k, estilo=item.sinais.estilo if item.sinais else "",
                                  toks=toks, sim=sim)
+            arvore._juncoes = ()
+    if intervalo_cortado[1] and arvore.partida is not None and not arvore.delimitado:
+        arvore.parcial("fora_do_intervalo")         # a partida passa do fim do pedido (M-44)
     return arvore
 
 
