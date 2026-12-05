@@ -714,6 +714,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
+| ME-03b | em andamento | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | — | — | — | — |
 
 ### Registro da ME-00a
 
@@ -1018,3 +1019,24 @@ ME-03; **o wheel** construído com `pip wheel` passa no `verificar_empacotamento
 `core/estrutura/`. **AbbyChessCraft**: as mesmas 6 falhas da base. Um teste de janela do editor (o
 zoom da página do PDF, ED-28) falhou uma vez numa suíte inteira e passou 3 de 3 sozinho e na suíte
 seguinte: intermitente, de fora da ME-03.
+
+### Registro da ME-03b
+
+**Em andamento.** O primeiro commit grava a régua dos tokens (M-80,
+`scripts/medidas/medir_tokens.py`) e a **base dela, medida antes de qualquer mudança no
+tokenizador** (`HEAD` `2451959`, a leitura da rodada `2026-12-04-230532`;
+`benchmarks/estrutura/tokens_base.json`):
+
+| | Aagaard p30 | Nunn p237 | Yusupov p34 | Yusupov p47 | Kasparov (EPUB) | Dvoretsky (camada) |
+|---|---:|---:|---:|---:|---:|---:|
+| tokenização: lances da leitura iguais aos da referência | 73 / 77 | 86 / 86 | 113 / 113 | 42 / 42 | — | — |
+| jogados pelo replay (referência / leitura) | 0 / 0 | 0 / 0 | 1 / 1 | 0 / 0 | 5.699 | 22.211 |
+| falso jogado; lado trocado | 0; 0 | 0; 0 | 0; 0 | 0; 0 | —; 0 | —; 0 |
+
+O controle negativo (`a1-h8 diagonal`, `h7-g6-f7`) não joga nada. **As quatro regras**, que cada
+commit da fase confere com `--comparar-com benchmarks/estrutura/tokens_base.json`: os jogados não
+caem em nenhum livro; o falso jogado e o lado trocado não sobem; o controle negativo fica em zero;
+nenhuma página fica com a tokenização abaixo da base. As quatro páginas começam no meio da partida,
+sem `1.` nem diagrama de raiz, e quase nada joga nelas: ali quem decide é a tokenização. A Nunn p237
+dá 86/86 (eram 83/86 na rodada 15 da revisão da spec; a leitura melhorou desde então).
+`tests/dados/estrutura/formas.json` traz as formas reais das duas páginas e as grafias da M-10.

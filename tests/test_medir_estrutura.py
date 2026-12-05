@@ -225,3 +225,31 @@ def test_adaptador_do_texto_para_o_analisar():
     caixas = me.caixas_do_texto("1.e4 e5")
     assert "".join(c.char for c in caixas) == "1.e4e5"
     assert caixas[2].x1 > caixas[1].x2
+
+
+# ----------------------------------------------------------------------
+# M-80: a régua dos tokens da ME-03b
+# ----------------------------------------------------------------------
+
+def test_medir_tokens_sintetico():
+    """A régua dos tokens joga pelo tokenizador do núcleo, conta o falso jogado e o lado
+    trocado, e o `comparar` acusa cada uma das quatro regras e a tokenização."""
+    from scripts.medidas import medir_tokens as mt
+
+    blocos = mt._blocos_de_texto("1.e4 e5 2.Nf3 Nc6 3.Bb5")
+    jogados, trocados = mt._jogados(blocos)
+    assert jogados == ["e4", "e5", "Nf3", "Nc6", "Bb5"] and trocados == 0
+    assert mt._iguais("1.e4 e5 2.Nf3", "1.e4 e5 2.Nf3") == (3, 3)
+    assert mt._iguais("1.e4 e5 2.Nf3", "1.e4 c5 2.Nf3") == (2, 3)
+    assert mt.controle_negativo() == {texto: 0 for texto in mt.CONTROLES_NEGATIVOS}
+    base = {"paginas": {"p": {"jogados_referencia": 5, "jogados_leitura": 5, "falso_jogado": 0,
+                              "lado_trocado_referencia": 0, "lado_trocado_leitura": 0,
+                              "tokenizacao": {"iguais": 10, "da_referencia": 10}}},
+            "controle_negativo": {}, "kasparov": {"jogados": 100, "lado_trocado": 0}}
+    pior = {"paginas": {"p": {"jogados_referencia": 5, "jogados_leitura": 4, "falso_jogado": 1,
+                              "lado_trocado_referencia": 0, "lado_trocado_leitura": 1,
+                              "tokenizacao": {"iguais": 9, "da_referencia": 10}}},
+            "controle_negativo": {"x": 1}, "kasparov": {"jogados": 99, "lado_trocado": 1}}
+    falhas = mt.comparar(base, pior)
+    assert len(falhas) == 7
+    assert mt.comparar(base, base) == []

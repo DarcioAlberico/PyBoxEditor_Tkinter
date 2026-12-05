@@ -187,9 +187,14 @@ def _guardar(historico: dict, board: chess.Board) -> None:
 
 
 def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
-                   perturbados: Optional[dict] = None) -> Resultado:
+                   perturbados: Optional[dict] = None, tokenizador=None) -> Resultado:
     """O replay da base (spec §5) sobre os blocos, com os lances de `perturbados`
-    (`{índice em A: texto}`) trocados — é o controle (A)."""
+    (`{índice em A: texto}`) trocados — é o controle (A).
+
+    `tokenizador(texto)` devolve os tokens no formato da régua; o padrão é o da régua. A
+    régua dos tokens da ME-03b (`medir_tokens.py`, M-80) passa o tokenizador do núcleo,
+    traduzido, para medir o que ele muda no replay."""
+    tokenizador = tokenizador or regua.tokens
     perturbados = perturbados or {}
     resultado = Resultado()
     boards: list[chess.Board] = []
@@ -230,7 +235,7 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
                 casas = min(_casas_diferentes(a, n) for a in atual for n in novas[:1])
                 veredito = "confere" if casas == 0 else "difere"
             numerado_perto = any(t.tipo == "numero" for texto in recentes
-                                 for t in regua.tokens(texto))
+                                 for t in tokenizador(texto))
             resultado.ligacao.append({"pagina": bloco.pagina, "veredito": veredito,
                                       "casas": casas, "com_fen": bool(novas),
                                       "lance_numerado_antes": numerado_perto,
@@ -244,7 +249,7 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
             trecho = (len(resultado.ligacao) - 1, lado, []) if novas else None
             continue
         recentes.append(bloco.texto)
-        for token in regua.tokens(bloco.texto):
+        for token in tokenizador(bloco.texto):
             if token.tipo == "numero":
                 if figura_aberta is not None:
                     entrada, antes = figura_aberta

@@ -1,0 +1,30 @@
+{
+ "sobre": "As formas reais de notação das referências da Nunn p237 e da Aagaard p30 (benchmarks/corpus_v2/references), e a lista de grafias de NAG da M-10: a fixture dos testes da ME-03b do motor de estrutura. A lista que vale no programa mora em core/estrutura/tokens.py; esta é só para conferir.",
+ "nunn_p237": [
+  "In all cases W♖g1, ♙c3 and B♔h7: W=White to play B=Black to play",
+  "W♔d1 W♔c1 W♔b1",
+  "B♖h2 W: Win (1 ♖e1!) B: Draw (1...♖a2!) W: Draw B: Draw (1...♔h6/h8)",
+  "the b-file, winning as in diagram 392) draws after 5 ♖b5 ♖a2! or 5 ♔c2 ♔e5.",
+  "W2) 1 ♖b8 ♔g5 2 ♖b2 ♖a1+ 3 ♔c2 ♔f5 draws comfortably.",
+  "W3) 1 ♔d1 (D) and now:",
+  "W3a) 1...♖b2? (1...♖f2? 2 ♖e8! is similar) 2 ♖e8! ♔g4 3 ♖e2! ♖b8 4 ♔c2!",
+  "399a =/=",
+  "2 ♖e8 ♔g6 3 ♖e2 ♖a8 4 ♔c1 ♔f6 (not 4...♔f7? 5 ♔b2! and wins – see diagram"
+ ],
+ "aagaard_p30": [
+  "8. Gashimov – Navara, Wijk aan Zee 2012",
+  "25.♖xc7! Amazingly Gashimov missed his chance and only drew on move 40 after: 25.g4? ♖g6 26.♘g3± 25...♕xc7",
+  "26.♕g5 g6 Perhaps Gashimov's chess blindness was related to 26...♖g6 27.♕xg6!. 27.♕xh6 gxh5 28.♕g5+ Black is mated.",
+  "The unprotected knight on c6 is a target. 18.♗g3 ♕h6 19.g5! ♕xg5 20.f4 ♕g4 21.♗xc6±",
+  "In reply to 57...♖xc4? White could have taken with the pawn and been winning, but instead played 58.♘xc4?, allowing 58...♕e1! 59.♕xd5 ♕g3+ 60.♔g1 with perpetual check.",
+  "27...♕c2! with the very strong threat of ...♗c3+. I suspect he was too focused on king safety! A possible line could be: 28.♖xf7+ ♔e6 29.♖b4!? ♗c3+ 30.♔f1 ♕d1+ 31.♔g2 ♕d2+ and Black wins a piece."
+ ],
+ "grafias": [
+  ["!", 1], ["?", 2], ["!!", 3], ["??", 4], ["!?", 5], ["?!", 6], ["□", 7],
+  ["=", 10], ["∞", 13], ["oo", 13], ["⩲", 14], ["+/=", 14], ["⩱", 15], ["=/+", 15],
+  ["±", 16], ["+/-", 16], ["∓", 17], ["-/+", 17],
+  ["+-", 18], ["+–", 18], ["+−", 18], ["-+", 19], ["–+", 19], ["−+", 19],
+  ["⨀", 22], ["⊙", 22], ["ʘ", 22], ["⟳", 32], ["↑", 36], ["→", 40], ["⯹", 44],
+  ["⇄", 132], ["⇆", 132], ["⨁", 138], ["Δ", 140], ["∆", 140], ["⌓", 142], ["N", 146]
+ ]
+}

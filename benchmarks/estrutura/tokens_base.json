@@ -1,0 +1,62 @@
+{
+ "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945",
+ "predicoes": "2026-12-04-230532.predicoes.jsonl",
+ "paginas": {
+  "aagaard-calculation-p030": {
+   "jogados_referencia": 0,
+   "jogados_leitura": 0,
+   "falso_jogado": 0,
+   "lado_trocado_referencia": 0,
+   "lado_trocado_leitura": 0,
+   "tokenizacao": {
+    "iguais": 73,
+    "da_referencia": 77
+   }
+  },
+  "nunn-rook-endings-p237": {
+   "jogados_referencia": 0,
+   "jogados_leitura": 0,
+   "falso_jogado": 0,
+   "lado_trocado_referencia": 0,
+   "lado_trocado_leitura": 0,
+   "tokenizacao": {
+    "iguais": 86,
+    "da_referencia": 86
+   }
+  },
+  "yusupov-evolution-1-p034": {
+   "jogados_referencia": 1,
+   "jogados_leitura": 1,
+   "falso_jogado": 0,
+   "lado_trocado_referencia": 0,
+   "lado_trocado_leitura": 0,
+   "tokenizacao": {
+    "iguais": 113,
+    "da_referencia": 113
+   }
+  },
+  "yusupov-evolution-1-p047": {
+   "jogados_referencia": 0,
+   "jogados_leitura": 0,
+   "falso_jogado": 0,
+   "lado_trocado_referencia": 0,
+   "lado_trocado_leitura": 0,
+   "tokenizacao": {
+    "iguais": 42,
+    "da_referencia": 42
+   }
+  }
+ },
+ "controle_negativo": {
+  "1.e4 e5 and the a1-h8 diagonal is open": 0,
+  "1.e4 e5 the march h7-g6-f7 is slow": 0
+ },
+ "kasparov": {
+  "jogados": 5699,
+  "lado_trocado": 0
+ },
+ "dvoretsky": {
+  "jogados": 22211,
+  "lado_trocado": 0
+ }
+}
