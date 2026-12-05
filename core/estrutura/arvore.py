@@ -111,6 +111,9 @@ class ReplayDoLivro:
     partidas: tuple[PartidaDoLivro, ...]
     suspeitas: tuple[SuspeitaDeEstrutura, ...]
     contagens: dict
+    #: A proposta da M-21 por id de suspeita: a alternativa que os lances seguintes confirmam. O
+    #: replay **não** segue sobre ela (a linha fica abandonada); quem a mostra é o editor ("talvez").
+    propostas: dict = field(default_factory=dict)
 
 
 def rotulo_de_ramo(texto: str) -> str:
@@ -156,6 +159,8 @@ class _Arvore:
         self.diagrama: Optional[ItemDeDiagrama] = None
         self.diagrama_ancora: Optional[Ancora] = None
         self._linha_seguinte: list[str] = []
+        self.propostas: dict[str, str] = {}
+        self._depois: list[str] = []
         self.item_atual = -1
         self.suspeitas: list[SuspeitaDeEstrutura] = []
         self.contagens: dict[str, int] = {}
@@ -279,6 +284,8 @@ class _Arvore:
             if token.tipo != "lance":
                 continue
             ancorados_no_item += 1
+            self._depois = [t.texto for j, t in enumerate(toks[k + 1:], k + 1)
+                            if t.tipo == "lance" and sim[j]][:LANCES_DA_PROPOSTA]
             if token.numero:
                 numero = (token.numero, token.lado)
             elif numero_pendente is not None and not texto[fim_do_numero:token.inicio].strip():
@@ -431,6 +438,11 @@ class _Arvore:
             quadro = self.pilha[-1]
         base = self._base(quadro, n, lado, no_tronco)
         quadro = self.pilha[-1]                     # o `_base` pode ter fechado uma hipótese
+        if no_tronco and (base is None or isinstance(self._movimento(base.board, token), str)):
+            # O título com lance que não casa com o tronco é só título: não acusa nada nem
+            # abandona a linha de fora (o capítulo "4.f3" de um livro de aberturas).
+            self.contar("sem_posicao")
+            return "sem_posicao"
         if base is not None and n is not None and len(self.pilha) == 1 and not no_tronco:
             base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")))
         if base is None:
@@ -572,9 +584,45 @@ class _Arvore:
         if motivo == "ambiguo":
             self.suspeitar("lance_ambiguo", ancora, token.texto, f"{token.texto} é ambíguo nesta posição")
             return
-        alternativas = alternativas_legais(base.board, lance_em_san(token.texto, self.mapa))
-        self.suspeitar("lance_ilegal", ancora, token.texto, f"{token.texto} não é legal aqui",
-                       tuple(alternativas))
+        lido = lance_em_san(token.texto, self.mapa)
+        custos = _alternativas_com_custo(base.board, lido)
+        alternativas = tuple(san for _custo, san in custos[:3])
+        self.suspeitar("lance_ilegal", ancora, token.texto, f"{token.texto} não é legal aqui", alternativas)
+        proposta = self._proposta(base.board, custos)
+        if proposta:
+            self.propostas[self.suspeitas[-1].id] = proposta
+
+    def _proposta(self, board: Any, custos: list) -> str:
+        """A regra de proposta da M-21: a mais barata, com custo ≤ `CUSTO_DA_PROPOSTA` e folga ≥
+        `FOLGA_DA_PROPOSTA` sobre a segunda, e só se os até 4 meios-lances seguintes da mesma linha
+        jogam depois dela **e** falham depois da segunda — ou se um deles usa a casa ou a peça
+        proposta (os 2 lances seguintes sozinhos não separam: a alternativa plausível passa neles
+        em 59,6% dos casos, rodada 16)."""
+        if not custos or custos[0][0] > CUSTO_DA_PROPOSTA:
+            return ""
+        if len(custos) > 1 and custos[1][0] - custos[0][0] < FOLGA_DA_PROPOSTA:
+            return ""
+        if not self._depois:
+            return ""
+        primeira = custos[0][1]
+        joga, usa = self._joga_depois(board, primeira)
+        segunda_joga = len(custos) > 1 and self._joga_depois(board, custos[1][1])[0]
+        return primeira if (joga and not segunda_joga) or usa else ""
+
+    def _joga_depois(self, board: Any, san: str) -> tuple[bool, bool]:
+        """Os lances seguintes jogam depois de `san`? E algum usa a casa de chegada dele?"""
+        b = board.copy(stack=False)
+        movimento = b.parse_san(san)
+        b.push(movimento)
+        usa = False
+        for texto in self._depois:
+            novo, deu = _jogar(b, texto, self.mapa)
+            if not deu:
+                return False, usa
+            ultimo = novo.peek()
+            usa = usa or movimento.to_square in (ultimo.from_square, ultimo.to_square)
+            b = novo
+        return True, usa
 
     def _conferir_xeque(self, token: Token, no: _No, ancora: Ancora) -> None:
         texto = token.texto
@@ -645,7 +693,7 @@ class _Arvore:
             self.contar(p.estado)
         return ReplayDoLivro(partidas, tuple(sorted(
             self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
-            dict(self.contagens))
+            dict(self.contagens), dict(self.propostas))
 
     def _congelar(self, p: _Partida) -> PartidaDoLivro:
         primeira = p.ancoras[0]
@@ -684,9 +732,21 @@ def _variante(inicio: _No) -> Variante:
     return Variante(tuple(lances), tuple(filhas), rotulo=inicio.rotulo, coordenada=coordenada)
 
 
+#: A regra de proposta (M-21): o custo máximo e a folga sobre a segunda (as de `notacao.py`).
+CUSTO_DA_PROPOSTA = 1.6
+FOLGA_DA_PROPOSTA = 0.35
+#: Quantos meios-lances seguintes conferem a proposta.
+LANCES_DA_PROPOSTA = 4
+
+
 def alternativas_legais(board: Any, lido: str, maximo: int = 3) -> list[str]:
-    """As até `maximo` alternativas legais mais baratas para o lido (M-21), da lista de SAN montada
-    **só** no token que falha e filtrada pela casa de destino e pelas casas confundíveis."""
+    """As até `maximo` alternativas legais mais baratas para o lido (M-21)."""
+    return [san for _custo, san in _alternativas_com_custo(board, lido)[:maximo]]
+
+
+def _alternativas_com_custo(board: Any, lido: str) -> list[tuple[float, str]]:
+    """`(custo, san)` das alternativas, da lista de SAN montada **só** no token que falha e
+    filtrada pela casa de destino e pelas casas confundíveis, na ordem do custo."""
     destinos = set(re.findall(r"[a-h][1-8]", lido)[-1:])
     confusoes = {"h": "b", "b": "h", "3": "8", "8": "3", "5": "6", "6": "5", "e": "c", "c": "e",
                  "1": "l", "l": "1"}
@@ -702,10 +762,11 @@ def alternativas_legais(board: Any, lido: str, maximo: int = 3) -> list[str]:
         san = board.san(m).rstrip("+#")
         candidatos.append((custo_da_troca(lido.rstrip("+#"), san, ()), san))
     candidatos.sort()
-    return [san for _custo, san in candidatos[:maximo]]
+    return candidatos
 
 
-def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "marcar") -> ReplayDoLivro:
+def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "marcar",
+                    notacao: Any = None) -> ReplayDoLivro:
     """As partidas de um livro (ou capítulo), pela árvore do replay: o número que retrocede abre
     o ramo no ancestral que o tem, o parêntese de item de notação abre variante, o rótulo de ramo
     abre irmãos, o lema repetido é retomada, a linha que falha fica abandonada até um número que
@@ -714,7 +775,7 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
     `itens` são os da entrada neutra (`itens.py`): `ItemDeTexto`, `ItemDeDiagrama`, `ItemDeTitulo`.
     O idioma da notação sai do inventário de letras do livro (M-12)."""
     textos = [i.texto for i in itens if isinstance(i, ItemDeTexto)]
-    inv = inventario(textos)
+    inv = notacao if notacao is not None else inventario(textos)
     if inv.indeciso and inv.letras and set(inv.letras) <= {"R", "B"}:
         # O resíduo {R, B} (inglês e português ao mesmo tempo) se desempata pela legalidade, com
         # margem ≥ 2×; sem margem, fica o mapa inglês e o `idioma_indeciso` (M-20 (i)).

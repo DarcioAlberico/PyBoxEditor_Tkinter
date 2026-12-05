@@ -406,6 +406,9 @@ def test_raiz_pela_linha_inteira():
     assert partida.fen_inicial.startswith("4k3/8/8/8/8/8/4P3/4K3 w")
     inicial = _arvore("t:Abertura", "1.e4 e5 2.Nf3 Nc6")
     assert inicial.partidas[0].fen_inicial == chess.STARTING_FEN
+    # Sem diagrama e sem `1.`, o `56.` não tem raiz: nada vira partida da posição inicial.
+    sem_raiz = _arvore("56.Kf3 Kf5 57...Bd5 58.Ke2")
+    assert sem_raiz.partidas == () and sem_raiz.contagens["sem_posicao"] == 4
 
 
 def test_titulo_com_lance_no_tronco_najdorf():
@@ -475,3 +478,15 @@ def test_prosa_no_comentario_nao_joga():
     partida, = _arvore("t:P", "1.e4 e5 2.Nf3 The knight on f3 attacks e5; White should play Rd1 later.").partidas
     assert _linha(partida.principal) == ["e4", "e5", "Nf3"]
     assert "knight on f3" in partida.principal.lances[-1].comentario
+
+
+def test_proposta_pelos_lances_seguintes():
+    """A alternativa vira proposta só quando os lances seguintes a confirmam (M-21): `Bb6` → `Bb5`
+    com `a6 4.Ba4` depois; sem lances seguintes, ou com uma alternativa que eles não confirmam
+    (`Dxd4` → `d4`, num livro em português), fica só a lista de alternativas."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4")
+    ilegal, = [s for s in saida.suspeitas if s.codigo == "lance_ilegal"]
+    assert saida.propostas == {ilegal.id: "Bb5"}
+    assert _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6").propostas == {}
+    assert _arvore("t:P", "1.e4 e5 2.Cf3 Cc6 3.Bb5 a6 4.Dxd4").propostas == {}
+

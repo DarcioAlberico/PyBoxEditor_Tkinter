@@ -332,6 +332,8 @@ class Xadrez:
         resultados: list[Resultado] = []
         problemas_do_capitulo: list[xadrez_mod.Problema] = []
         capitulos = projeto.livro.capitulos if escopo == "livro" else [None]
+        # O idioma da notação é do livro (M-12), e o "Validar" roda por capítulo (M-82).
+        notacao = xadrez_mod.inventario_dos_blocos([b for c in projeto.livro.capitulos for b in c.blocos])
         aba = j.aba_ativa()
         texto = aba.widget if aba is not None and aba.modo == "texto" and aba.tipo == "capitulo" else None
         for cap in capitulos:
@@ -349,17 +351,16 @@ class Xadrez:
                     b, _db = texto.posicao_de(selecao[1])
                     ids = [x.id for x in blocos]
                     if a in ids and b in ids:
+                        # O capítulo inteiro, filtrado pela seleção (M-82): no recorte, o meio de
+                        # uma partida não tem posição e não acusaria nada.
                         ia, ib = sorted((ids.index(a), ids.index(b)))
-                        recorte = blocos[ia:ib + 1]
-                        problemas = [p_ for p_ in xadrez_mod.validar(recorte)]
-                        for p_ in problemas:
-                            p_.i_bloco += ia
+                        problemas = xadrez_mod.validar(blocos, notacao=notacao, intervalo=(ia, ib))
                     else:
-                        problemas = xadrez_mod.validar(blocos)
+                        problemas = xadrez_mod.validar(blocos, notacao=notacao)
                 else:
-                    problemas = xadrez_mod.validar(blocos)
+                    problemas = xadrez_mod.validar(blocos, notacao=notacao)
             else:
-                problemas = xadrez_mod.validar(blocos)
+                problemas = xadrez_mod.validar(blocos, notacao=notacao)
             if texto is not None and (escopo != "livro" or (aba is not None and aba.arquivo == cap.arquivo)):
                 problemas_do_capitulo = problemas
             for p_ in problemas:

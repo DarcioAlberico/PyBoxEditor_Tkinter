@@ -308,45 +308,81 @@ def melhor_lance_legal(board: Any, lido: str, confiancas: Sequence[float] | None
     return _melhor_lance_legal(board, lido, confiancas, desempate_por_prefixo=True)
 
 
-def validar(blocos: Sequence[Bloco]) -> list[Problema]:
+#: Os códigos da árvore que o "Validar" mostra (os que apontam erro num lance).
+CODIGOS_DO_VALIDAR = ("lance_ilegal", "numero_fora_de_ordem", "lance_ambiguo")
+
+
+def _itens_dos_blocos(blocos: Sequence[Bloco]) -> tuple[list, list[int]]:
+    """Os itens neutros do capítulo, para a árvore do núcleo, e o índice do bloco de cada item.
+    Entram os títulos, os diagramas e os parágrafos de notação — os mesmos que o editor sempre
+    percorreu (o resto do texto é comentário)."""
+    from core.estrutura.itens import ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais
+
+    sinais = Sinais(None, None, None, None, "", "editor", "notacao")
+    itens, indices = [], []
+    for i, bloco in enumerate(blocos):
+        if isinstance(bloco, Titulo):
+            itens.append(ItemDeTitulo(modelo.texto_de(bloco), bloco.nivel, None))
+        elif isinstance(bloco, Diagrama):
+            itens.append(ItemDeDiagrama(bloco.fen, None, "", "", "", "", (), None))
+        elif e_notacao(bloco):
+            itens.append(ItemDeTexto(_texto_de_notacao(bloco), (0, i), sinais))
+        else:
+            continue
+        indices.append(i)
+    return itens, indices
+
+
+#: A memória por capítulo (M-82): a árvore de um capítulo se recalcula só quando o texto muda, e o
+#: "Validar", a posição do cursor e a legenda não pagam o livro inteiro a cada chamada.
+_MEMORIA_DA_ARVORE: dict = {}
+_TETO_DA_MEMORIA = 8
+
+
+def _arvore_dos_blocos(blocos: Sequence[Bloco], notacao=None):
+    from core.estrutura import arvore
+
+    itens, indices = _itens_dos_blocos(blocos)
+    chave = (tuple((type(item).__name__, getattr(item, "texto", None) or getattr(item, "fen", ""))
+                   for item in itens), tuple(indices),
+             (notacao.idioma, notacao.numero_sem_ponto) if notacao is not None else None)
+    saida = _MEMORIA_DA_ARVORE.get(chave)
+    if saida is None:
+        saida = arvore.arvore_do_livro(itens, notacao=notacao)
+        if len(_MEMORIA_DA_ARVORE) >= _TETO_DA_MEMORIA:
+            _MEMORIA_DA_ARVORE.pop(next(iter(_MEMORIA_DA_ARVORE)))
+        _MEMORIA_DA_ARVORE[chave] = saida
+    return saida, indices
+
+
+def validar(blocos: Sequence[Bloco], *, notacao=None,
+            intervalo: tuple[int, int] | None = None) -> list[Problema]:
     """
-    Todos os lances de todas as linhas de todos os segmentos (§11.4), com a sugestão do
-    lance legal mais parecido. Não corrige nada: devolve a lista para o painel e as
-    marcas no texto.
+    Os lances que não jogam, pela árvore do núcleo (M-82): o lance ilegal com a proposta da M-21
+    ("talvez"), o número fora de ordem e o lance ambíguo. A linha que falha fica abandonada até um
+    número que case, e não acusa o lance seguinte por arrasto nem segue sobre a proposta. Não
+    corrige nada.
+
+    `notacao` é o inventário do **livro** (o idioma da notação se vota por livro, e o "Validar"
+    roda por capítulo); `intervalo = (primeiro, último)` filtra os problemas por bloco — o
+    "Validar seleção" valida o capítulo e filtra, porque a seleção no meio de uma partida não tem
+    posição.
     """
+    saida, indices = _arvore_dos_blocos(blocos, notacao)
     problemas: list[Problema] = []
-    inv = inventario_dos_blocos(blocos)
-    mapa = inv.mapa
-    for segmento in segmentos(blocos):
-        if segmento.sem_posicao:
-            continue                               # o diagrama não é posição: nada a validar (M-49)
-        linha = Linha(segmento.fen_inicial, mapa)
-        # depois de um erro a linha continua com o lance sugerido (quando há um só) para
-        # não marcar todo lance seguinte como ilegal por arrasto
-        for i in range(segmento.inicio, segmento.fim):
-            bloco = blocos[i]
-            if isinstance(bloco, Diagrama):
-                if i != segmento.inicio and _posicao_do_fen(bloco.fen) != linha.board.board_fen():
-                    linha.reiniciar(fen_do_diagrama(blocos, i) or _SEM_POSICAO)
-                continue
-            if not e_notacao(bloco):
-                continue
-            for token in _tokens_ancorados(bloco, inv):
-                if token.tipo == "abre":
-                    linha.abre()
-                elif token.tipo == "fecha":
-                    linha.fecha()
-                elif token.tipo == "lance":
-                    board = linha.board
-                    if linha.jogar(token.texto):
-                        continue
-                    lido = lance_em_san(token.texto, mapa).rstrip("+#!?")
-                    melhor, empatados, custo = melhor_lance_legal(board, lido)
-                    sugestao = melhor if melhor and len(empatados) == 1 and custo <= 1.6 else ""
-                    mensagem = f"{token.texto} não é legal aqui" + (f"; talvez {sugestao}" if sugestao else "")
-                    problemas.append(Problema(i, bloco.id, token.inicio, token.fim, token.texto, sugestao, mensagem))
-                    if sugestao:
-                        linha.jogar(sugestao)
+    for suspeita in saida.suspeitas:
+        if suspeita.codigo not in CODIGOS_DO_VALIDAR:
+            continue
+        i = indices[suspeita.ancora.item]
+        if intervalo is not None and not intervalo[0] <= i <= intervalo[1]:
+            continue
+        bloco = blocos[i]
+        texto = _texto_de_notacao(bloco)[suspeita.ancora.inicio:suspeita.ancora.fim]
+        sugestao = saida.propostas.get(suspeita.id, "")
+        mensagem = suspeita.mensagem + (f"; talvez {sugestao}" if sugestao else "")
+        problemas.append(Problema(i, bloco.id, suspeita.ancora.inicio, suspeita.ancora.fim, texto,
+                                  sugestao, mensagem))
+    problemas.sort(key=lambda p: (p.i_bloco, p.inicio))
     return problemas
 
 

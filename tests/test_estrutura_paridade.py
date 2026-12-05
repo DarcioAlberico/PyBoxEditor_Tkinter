@@ -130,3 +130,18 @@ def test_desempate_por_prefixo_obrigatorio(monkeypatch):
     melhor, empatados, _custo = notacao._melhor_lance_legal(board, "Bb6", [1.0] * 3)
     assert pedidos == [True, False]
     assert len(empatados) > 1
+
+
+def test_segundo_tempo():
+    """O segundo tempo da função única (M-82): `segmentos`, `posicao_apos`, `validar`, `sugerir`,
+    `legenda_sugerida`, o índice e o PGN do editor saem da árvore do núcleo, e a tabela de paridade
+    só difere nas linhas marcadas com um desvio da lista fechada."""
+    _cabecalho, linhas = _linhas(paridade.TABELA)
+    do_editor = [linha for linha in linhas if linha["funcao"] in ("cenario", "indice_partidas")]
+    assert len(do_editor) >= 20
+    for linha in do_editor:
+        agora = paridade.calcular(linha)
+        if "desvio" in linha:
+            assert linha["desvio"] in DESVIOS_ADMITIDOS and agora == linha["saida_desvio"], linha["id"]
+        else:
+            assert agora == linha["saida"], linha["id"]

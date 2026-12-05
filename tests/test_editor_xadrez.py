@@ -92,7 +92,11 @@ def test_ac4_validar_marca_o_ilegal_com_sugestao_e_o_ilegal_dentro_de_variante()
     blocos = [p("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4", estilo="notacao"),
               p("4...Nf6 5.O-O (5.d3 exf5) Be7", estilo="notacao")]
     problemas = xadrez.validar(blocos)
-    assert [(pr.i_bloco, pr.texto, pr.sugestao) for pr in problemas] == [(0, "Bb6", "Bb5"), (1, "exf5", "")]
+    # Desde a M-82 (ME-04a) a linha não segue sobre a proposta (M-21): depois do `Bb6` ela fica
+    # abandonada, e o `exf5` da variante só se acusa quando a linha de cima joga.
+    assert [(pr.i_bloco, pr.texto, pr.sugestao) for pr in problemas] == [(0, "Bb6", "Bb5")]
+    certos = [p("1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4", estilo="notacao"), blocos[1]]
+    assert [(pr.i_bloco, pr.texto, pr.sugestao) for pr in xadrez.validar(certos)] == [(1, "exf5", "")]
     assert problemas[0].mensagem == "Bb6 não é legal aqui; talvez Bb5" and problemas[0].bloco_id == blocos[0].id
     assert (problemas[0].inicio, problemas[0].fim) == (len("1.e4 e5 2.Nf3 Nc6 3."), len("1.e4 e5 2.Nf3 Nc6 3.Bb6"))
     assert m.texto_de(blocos[0]) == "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4"           # o texto não muda
@@ -205,3 +209,21 @@ def test_diagrama_dos_lances_grava_o_lado_proposto():
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider", "-o", "addopts="]))
+
+
+def test_problema_mutavel():
+    """O `Problema` continua mutável (M-82): a janela soma o deslocamento do recorte ao bloco."""
+    problema, = xadrez.validar([p("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4", estilo="notacao")])
+    problema.i_bloco += 3
+    assert problema.i_bloco == 3
+
+
+def test_validar_selecao_no_meio_da_partida():
+    """"Validar seleção" valida o capítulo e filtra pelo intervalo (M-82): o recorte no meio da
+    partida, validado sozinho, não teria posição e não acusaria nada."""
+    blocos = [p("1.e4 e5 2.Nf3 Nc6", estilo="notacao"), p("3.Bb6 a6 4.Ba4", estilo="notacao"),
+              p("4...Nf6 5.O-O", estilo="notacao")]
+    assert xadrez.validar(blocos[1:2]) == []                     # o recorte sozinho: sem posição
+    selecao = xadrez.validar(blocos, intervalo=(1, 1))
+    assert [(pr.i_bloco, pr.texto, pr.sugestao) for pr in selecao] == [(1, "Bb6", "Bb5")]
+    assert xadrez.validar(blocos, intervalo=(2, 2)) == []
