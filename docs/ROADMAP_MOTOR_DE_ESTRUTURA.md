@@ -717,6 +717,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
+| ME-04b | em andamento | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -1277,3 +1278,28 @@ usuário** (ou da M-75 sem ele), com o intervalo de Wilson no registro.
 gabarito do agente não há a "árvore conferida" nos 10 exemplos não trancados da M-74 nem o falso
 jogado; (2) o julgamento da amostra da M-73 e dos 30 abandonos; (3) a decisão sobre as duas
 células dos controles. **AbbyChessCraft**: as mesmas 6 falhas da base. **L-02**: no registro do fecho.
+
+### Registro da ME-04b
+
+**Em andamento** (começou em 2026-12-05). **Começou com a ME-04a `em andamento`**, por decisão do
+usuário: a dependência dura da tabela pede a ME-04a fechada, e o que a segura é dele (a amostra da
+M-73, os 30 abandonos, as duas células dos controles e o gabarito da ME-01); a ME-04b não usa nenhum
+desses (mexe na junção entre páginas e na âncora).
+
+**Limiares, escritos antes do "depois"** (este é o primeiro commit da fase; a suíte da base é a do
+`8c17a1e`, 4.635 passed):
+
+1. **L-02 no Dvoretsky inteiro pela camada** (`Dvoretsky's Endgame Manual 6ª Edição (2025).pdf`,
+   SHA-256 `87dc42e2…f9179a`, 816 páginas): o IR da fachada de produção
+   (`scripts/processar_editorial.py`, sem opção) no `8c17a1e` — SHA-256 `b6579773…648ca62c`, fora do
+   git — contra o do commit da fase: o texto de toda página e de todo bloco igual, e o JSON diferindo
+   **só** em `style.junctions` (o diff estrutural da M-18: carregar os dois, apagar essa chave,
+   normalizar `metadata.source_path` e os carimbos de hora). As junções do IR são tantas quanto os
+   parágrafos que `juntar_entre_paginas` juntou.
+2. **L-02 na rodada do corpus** (`rodada_do_corpus.py --gravar-predicoes`): as predições das quatro
+   páginas iguais às do `8c17a1e` (as quatro são páginas soltas: a junção não as toca por construção).
+3. **p95 da M-82** ≤ 200 ms nas três ações do editor (a base é 9 / 9 / 12 ms, da ME-04a).
+4. **AbbyChessCraft**: o mesmo conjunto de 6 falhas (o `Paragrafo` ganha um último campo com padrão,
+   e o `ParagrafoExportado` dele herda dele; o texto `fim + " " + começo` e o
+   `seguinte.blocos[0] is primeiro` da junção não mudam).
+5. Os testes da M-19 e da M-44 (`tests/test_estrutura_ancora.py`) passam.
