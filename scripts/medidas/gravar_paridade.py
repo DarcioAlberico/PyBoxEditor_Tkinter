@@ -128,6 +128,64 @@ CONVERSOES = [
     ("_para_en", "1.Sf3 Sf6 2.Lb5 Dxd4 Tb1", {"letras": "KDTLS"}),
 ]
 
+#: Os cenários da ME-04a, gravados antes dela (`--acrescentar`, no `HEAD` `aee953e`): o que o replay
+#: e a árvore vão mudar — o diagrama com as negras a jogar ou com roque, o lado errado depois de
+#: uma falha, os rótulos de ramo, o `(D)` no meio da linha, a hipótese, o `1.` sem delimitador,
+#: a fonte dentro da variante e a lacuna de lances.
+#: Na forma em que o editor guarda o diagrama (`w - - 0 1`): é o defeito que a M-49 corrige.
+FEN_NEGRAS_A_JOGAR = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+FEN_COM_ROQUE = "r3k2r/pppq1ppp/2npbn2/2b1p3/2B1P3/2NPBN2/PPPQ1PPP/R3K2R w - - 0 1"
+FEN_DE_E4_E5_DO_EDITOR = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w - - 0 1"
+CENARIOS_DA_ME04A = {
+    "diagrama_negras_a_jogar": [{"d": FEN_NEGRAS_A_JOGAR, "numero": 4},
+                                {"p": "1...Kd5 2.Kd3 Kc5", "estilo": "notacao"}],
+    "roque_depois_do_diagrama": [{"d": FEN_COM_ROQUE, "numero": 5},
+                                 {"p": "9.O-O O-O-O 10.a3", "estilo": "notacao"}],
+    "numero_do_livro_no_diagrama": [{"d": FEN_DE_E4_E5_DO_EDITOR, "numero": 6},
+                                    {"p": "2.Nf3 Nc6 3.Bb5", "estilo": "notacao"}],
+    "lado_errado_depois_da_falha": [{"t": "Partida"},
+                                    {"p": "1.e4 e5 2.Nf3 Nc6 3.Bb9 a6 4.Ba4 Nf6 5.O-O", "estilo": "notacao"}],
+    "rotulos_de_ramo": [{"t": "Abertura"},
+                        {"p": "1.e4 e5 2.Nf3 Nc6 3.Bb5", "estilo": "notacao"},
+                        {"p": "a) 3...a6 4.Ba4 Nf6", "estilo": "notacao"},
+                        {"p": "b) 3...Nf6 4.O-O", "estilo": "notacao"},
+                        {"p": "W3a) 3...d6 4.d4", "estilo": "notacao"}],
+    "D_no_meio_da_linha": [{"t": "Partida"},
+                           {"p": "1.e4 e5 2.Nf3 (D) 2...Nc6 3.Bb5 a6", "estilo": "notacao"}],
+    "hipotese_e_but": [{"t": "Partida"},
+                       {"p": "1.e4 e5 2.Nf3 Nc6 If 3.Bc4 Bc5, but 3.Bb5 a6 4.Ba4", "estilo": "notacao"}],
+    "um_ponto_sem_delimitador": [{"t": "Partida"},
+                                 {"p": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6", "estilo": "notacao"},
+                                 {"p": "como em 1.d4 d5 2.c4", "estilo": "notacao"}],
+    "fonte_dentro_da_variante": [{"t": "Partida"},
+                                 {"p": "1.e4 e5 2.Nf3 (2.Bc4 Nf6 Kasparov – Karpov, Moscow 1985, 1-0) "
+                                       "2...Nc6 3.Bb5", "estilo": "notacao"}],
+    "lacuna_de_lances": [{"t": "Partida"},
+                         {"p": "1.e4 e5 … 9.h3 Nf6 10.d4", "estilo": "notacao"}],
+    "lema_repetido": [{"t": "Partida"},
+                      {"p": "1.e4 e5 2.Nf3! Forte. 2.Nf3 Nc6 3.Bb5", "estilo": "notacao"}],
+    "resultado_no_fim": [{"t": "Partida"},
+                         {"p": "1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7# 1-0", "estilo": "notacao"},
+                         {"p": "1.d4 d5 2.c4", "estilo": "notacao"}],
+}
+
+#: O `notacao.analisar` (o consumidor da regra do número que retrocede, que a ME-04a reescreve
+#: em dicionário, M-66): as palavras de cada página, um box por caractere.
+ANALISES = [
+    "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 3...d6 4.d4 4.Ba4 Nf6",
+    "1.d4 Nf6 2.c4 e6 2...g6 3.Nc3 Bg7 3.Nc3 Bb4",
+    "1.e4 ( 1.d4 d5 ) e5 2.Nf3",
+    "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4",
+    "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 5...g6 6.Be3 6.Be2 e5",
+    "1.e4 e5 2.Nf3 Nc6 2...d6 2...Nf6 3.Nxe5",
+]
+
+#: O índice do livro (`indice._partidas`): os capítulos de mentira, cada um uma lista de cenários.
+LIVROS_DO_INDICE = {
+    "dois_capitulos": [["partida_com_ilegal", "duas_partidas"], ["variantes", "comentario_com_nags"]],
+    "da_me04a": [["rotulos_de_ramo", "um_ponto_sem_delimitador"], ["resultado_no_fim", "lacuna_de_lances"]],
+}
+
 #: O que se digita: `(texto, deslocamento, idioma, estilo)`.
 DIGITACOES = [("1.Nf3", 5, "en", "notacao"), ("1.Cf3", 5, "pt", "notacao"),
               ("1.Nf3", 5, "en", "corpo"), ("1.e4", 4, "en", "notacao"),
@@ -210,6 +268,37 @@ def _cenario(nome: str, especificacao: list) -> dict:
     return saida
 
 
+def _boxes_de(texto: str) -> list:
+    """Um box por caractere, as palavras separadas por espaço numa linha só."""
+    from core.box_model import BoxEntry
+    saida, x = [], 0
+    for palavra in texto.split():
+        for c in palavra:
+            saida.append(BoxEntry(c, x, 0, x + 10, 20, confidence=0.99, source="neural"))
+            x += 11
+        x += 30
+    return saida
+
+
+def _analisar(entrada: dict) -> dict:
+    from core import notacao
+    analise = notacao.analisar(_boxes_de(entrada["texto"]))
+    return {"lances": [[x.texto, x.situacao, x.numero, x.brancas, x.san, x.correto, list(x.candidatos)]
+                       for x in analise.lances],
+            "partidas": analise.partidas, "dessincronizou": analise.dessincronizou}
+
+
+def _indice(entrada: dict) -> dict:
+    from core.editor import indice, modelo
+    todos = {**CENARIOS, **CENARIOS_DA_ME04A}
+    capitulos = []
+    for k, nomes in enumerate(entrada["capitulos"]):
+        especificacao = [item for nome in nomes for item in todos[nome]]
+        capitulos.append(modelo.Capitulo(arquivo=f"c{k}.xhtml", titulo=f"c{k}", blocos=_blocos(especificacao)))
+    livro = modelo.Livro(metadados=modelo.Metadados(titulo="indice"), capitulos=capitulos)
+    return {arquivo: [list(f) for f in faixas] for arquivo, faixas in indice._partidas(livro).items()}
+
+
 def _linha(texto: str) -> list:
     """A `Linha` sobre os tokens do texto: o resultado e a posição depois de cada passo."""
     from core.editor import xadrez
@@ -281,6 +370,8 @@ CALCULAR = {
                                for t in _tokens(e["texto"]) if t[0] == "lance"],
     "linha": lambda e: _linha(e["texto"]),
     "cenario": lambda e: _cenario(e["nome"], e["blocos"]),
+    "analisar": _analisar,
+    "indice_partidas": _indice,
     "melhor_lance_legal": _melhor,
     "custo_da_troca": _custo,
     "conversao": _conversao,
@@ -312,6 +403,14 @@ def casos() -> list[dict]:
                       "entrada": {"texto": texto, "deslocamento": deslocamento, "idioma": idioma,
                                   "estilo": estilo}})
     saida.append({"id": "constantes", "funcao": "constantes", "entrada": {}})
+    # Os da ME-04a, acrescentados no HEAD de antes dela (`--acrescentar`).
+    for nome, blocos in CENARIOS_DA_ME04A.items():
+        saida.append({"id": f"cenario-{nome}", "funcao": "cenario",
+                      "entrada": {"nome": nome, "blocos": blocos}})
+    for k, texto in enumerate(ANALISES):
+        saida.append({"id": f"analisar-{k:02d}", "funcao": "analisar", "entrada": {"texto": texto}})
+    for nome, capitulos in LIVROS_DO_INDICE.items():
+        saida.append({"id": f"indice-{nome}", "funcao": "indice_partidas", "entrada": {"capitulos": capitulos}})
     return saida
 
 
@@ -392,12 +491,32 @@ def marcar(ids: list[str], desvio: str, teste: str) -> list[str]:
     return marcadas
 
 
+def acrescentar() -> list[str]:
+    """Grava, no `HEAD` de agora, os casos que a tabela ainda não tem, sem tocar nos gravados:
+    cada linha nova leva o commit em `gravado_em`, e o cabeçalho, a contagem nova. É como uma fase
+    seguinte fixa o comportamento de antes dela (a ME-04a: o `analisar`, o índice, os cenários da
+    árvore)."""
+    linhas = [json.loads(linha) for linha in TABELA.read_text(encoding="utf-8").splitlines()
+              if linha.strip()]
+    gravados = {linha["id"] for linha in linhas[1:]}
+    commit = _commit()
+    novas = [{**caso, "saida": calcular(caso), "gravado_em": commit}
+             for caso in casos() if caso["id"] not in gravados]
+    linhas[0]["cabecalho"]["casos"] = len(linhas) - 1 + len(novas)
+    with open(TABELA, "w", encoding="utf-8", newline="\n") as arquivo:
+        for linha in [*linhas, *novas]:
+            arquivo.write(json.dumps(linha, ensure_ascii=False, sort_keys=True) + "\n")
+    return [linha["id"] for linha in novas]
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--kasparov", action="store_true",
                         help="grava também a tabela do Kasparov (fora do git)")
     parser.add_argument("--marcar", nargs="+", metavar="ID", default=None,
                         help="marca estas linhas com --desvio e --teste, em vez de gravar")
+    parser.add_argument("--acrescentar", action="store_true",
+                        help="grava só os casos que a tabela ainda não tem, no HEAD de agora")
     parser.add_argument("--desvio", default=None)
     parser.add_argument("--teste", default=None)
     return parser
@@ -405,6 +524,10 @@ def construir_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
+    if args.acrescentar:
+        novas = acrescentar()
+        print(f"{TABELA}: {len(novas)} casos acrescentados")
+        return 0
     if args.marcar:
         if not (args.desvio and args.teste):
             raise SystemExit("--marcar pede --desvio e --teste")
