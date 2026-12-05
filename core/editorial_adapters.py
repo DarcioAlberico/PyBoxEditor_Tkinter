@@ -752,3 +752,83 @@ def documento_para_paginas_extraidas(documento: EditorialDocument, *,
     return [pagina_editorial_para_extraida(page, incluir_rejeitados=incluir_rejeitados,
                                            estado_da_revisao=estado_da_revisao)
             for page in documento.pages]
+
+
+# ----------------------------------------------------------------------
+# A estrutura do livro no IR (ME-04c do motor de estrutura: M-18, M-39, M-81)
+# ----------------------------------------------------------------------
+
+def projecao_da_marca(marca: Any, versao: int) -> tuple[dict[str, Any], str]:
+    """O que a marca de estrutura vira no IR: `metadata["estrutura"]` (com a versão das regras) e a
+    projeção dela em `style["chess_role"]`, para o HTML e o `importar_ir` — saídas da mesma função,
+    para as duas nunca divergirem (§4.5)."""
+    estrutura = {"versao": int(versao), "funcao": marca.funcao, "profundidade": int(marca.profundidade),
+                 "partida": marca.partida, "sinal": marca.sinal, "confianca": float(marca.confianca)}
+    return estrutura, marca.funcao
+
+
+def gravar_estrutura(paginas: Sequence[EditorialPage], estrutura: Any, chaves: Sequence[tuple[int, int]], *,
+                     document_id: str) -> int:
+    """Grava a marca de cada item no bloco do IR que ele é (a chave `(número, ordem)` do item, pelo
+    `id_do_bloco`): `metadata["estrutura"]` e `style["chess_role"]`. O texto não muda (invariante
+    22). Devolve quantos blocos ganharam marca."""
+    from core.estrutura.modelo import VERSAO_DA_ESTRUTURA
+
+    por_id = {block.id: block for page in paginas for block in page.blocks}
+    gravados = 0
+    for indice, marca in sorted(estrutura.marcas.items()):
+        numero, ordem = chaves[indice]
+        block = por_id.get(id_do_bloco(numero, ordem, document_id=document_id))
+        if block is None:
+            continue
+        metadata, papel = projecao_da_marca(marca, VERSAO_DA_ESTRUTURA)
+        block.metadata["estrutura"] = metadata
+        block.style["chess_role"] = papel
+        gravados += 1
+    return gravados
+
+
+#: A memória da `estrutura_do_documento`: poucas entradas (um documento aberto por vez, e o mesmo
+#: pedido ao abrir a fila e ao exportar).
+_MEMORIA_DA_ESTRUTURA: dict = {}
+_ENTRADAS_DA_MEMORIA = 4
+
+
+def _sha12_do_valor(valor: Any) -> str:
+    import hashlib
+    import json
+
+    texto = valor if isinstance(valor, str) else json.dumps(valor, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:12]
+
+
+def estrutura_do_documento(documento: EditorialDocument, *, modo: str = "marcar", idioma: str | None = None,
+                           cancelar: Any = None) -> Any:
+    """A estrutura de um documento editorial reaberto (M-81, §4.3 item 4): do IR aos itens pelos
+    blocos de volta (o valor revisado, sem os rejeitados), e `estruturar` sobre a lista inteira.
+    Memoizada por `(VERSAO_DA_ESTRUTURA, modo, idioma, ((block.id, sha12 do valor), ...))`: o valor
+    que muda num bloco invalida a memória. Quem chama o roda num `BackgroundTask`."""
+    from core.estrutura import da_pagina
+    from core.estrutura.modelo import VERSAO_DA_ESTRUTURA
+    from core.estrutura.motor import estruturar
+
+    idioma = idioma or documento.language or "en"
+    paginas = sorted(documento.pages, key=lambda page: page.page_index)
+    pares_por_pagina = [(page, blocos_de_volta(page)) for page in paginas]
+    chave = (VERSAO_DA_ESTRUTURA, modo, idioma,
+             tuple((block.id, _sha12_do_valor(block.decision.value))
+                   for _page, pares in pares_por_pagina for block, _legado in pares))
+    if chave in _MEMORIA_DA_ESTRUTURA:
+        return _MEMORIA_DA_ESTRUTURA[chave]
+    itens: list = []
+    for page, pares in pares_por_pagina:
+        legado = page.observations.get("legacy_page") or {}
+        numero = int(legado.get("numero", page.page_index))
+        leitura = str(legado.get("leitura") or "imagem")
+        itens.extend(item for item, _chave in da_pagina.itens_dos_blocos(
+            numero, ((block.order, bloco) for block, bloco in pares if bloco is not None), leitura))
+    estrutura = estruturar(itens, idioma=idioma, modo=modo, cancelar=cancelar)
+    if len(_MEMORIA_DA_ESTRUTURA) >= _ENTRADAS_DA_MEMORIA:
+        _MEMORIA_DA_ESTRUTURA.pop(next(iter(_MEMORIA_DA_ESTRUTURA)))
+    _MEMORIA_DA_ESTRUTURA[chave] = estrutura
+    return estrutura

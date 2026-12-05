@@ -372,21 +372,27 @@ class Inventario:
     numero_sem_ponto: bool = False
 
 
-def inventario(textos) -> Inventario:
+def inventario(textos, *, tokenizados: dict | None = None) -> Inventario:
     """O idioma da notação pelo **inventário de letras**, sem replay (M-12).
 
     Contam só os lances com letra de peça. O idioma é o cujo conjunto de letras **contém todas** as
     vistas (`{D, T, R, B}` dá português; `Q` ou `N` dá inglês). Com menos de `LANCES_PARA_DECIDIR`
     lances com letra e ≥ 80% dos lances em figurina, o livro é de figurinas (e não indeciso). O
     resíduo — `{R, B}`, que é inglês e português ao mesmo tempo — fica indeciso, com o mapa inglês:
-    o desempate pela legalidade é do replay (M-20 (i), na ME-04a). O `R` não decide sozinho."""
+    o desempate pela legalidade é do replay (M-20 (i), na ME-04a). O `R` não decide sozinho.
+
+    `tokenizados`, quando vem, recebe os tokens de cada texto (com o mapa inglês e o número sem
+    ponto): a árvore os reaproveita em vez de tokenizar o livro de novo (L-16, ME-04c)."""
     vistas: dict[str, int] = {}
     com_letra = com_figurina = 0
     # Uma tokenização só, com o número sem ponto ligado: o número com ponto e os lances saem
     # iguais aos de sem ele, e o sem ponto se distingue pelo texto (só dígitos).
     com_ponto = sem_ponto = 0
     for texto in textos:
-        for token in tokens(texto, numero_sem_ponto=True):
+        toks = tokens(texto, numero_sem_ponto=True)
+        if tokenizados is not None:
+            tokenizados[texto] = toks
+        for token in toks:
             if token.tipo == "numero":
                 if token.texto.isdigit():
                     sem_ponto += 1

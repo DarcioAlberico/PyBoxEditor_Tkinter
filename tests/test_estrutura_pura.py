@@ -47,7 +47,7 @@ def _permitido(nome: str, arquivo: Path) -> bool:
         return True
     if any(nome == p or nome.startswith(p + ".") for p in PERMITIDOS):
         return True
-    return arquivo.name == "da_pagina.py" and any(nome == p for p in SO_NO_ADAPTADOR)
+    return arquivo.name == "da_pagina.py" and any(nome == p or nome.startswith(p + ".") for p in SO_NO_ADAPTADOR)
 
 
 def test_lista_permitida():

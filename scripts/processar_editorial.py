@@ -53,6 +53,9 @@ def construir_parser() -> argparse.ArgumentParser:
                         default="clean",
                         help="estratégia de preservação editorial (HTML e PDF do documento)")
     parser.add_argument("--idioma", default="en")
+    parser.add_argument("--motor-de-estrutura", choices=("desligado", "marcar"), default="desligado",
+                        help="o motor de estrutura (ME-04c): `marcar` grava a função de xadrez de cada "
+                             "parágrafo no IR, sem mudar o texto")
     parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--paginas", nargs="*", type=int, metavar="N",
                         help="páginas 1-based; por padrão, todas")
@@ -130,7 +133,7 @@ def main(argv: list[str] | None = None, *, servicos=None) -> int:
     source = DocumentSource.from_path(args.origem, page_indices=indices)
     options = ProcessOptions(
         dpi=args.dpi, language=args.idioma, page_indices=indices,
-        use_cache=not args.sem_cache,
+        use_cache=not args.sem_cache, motor_de_estrutura=args.motor_de_estrutura,
         cache_prune_max_age_seconds=(None if args.cache_max_idade_horas is None
                                      else args.cache_max_idade_horas * 3600),
         cache_prune_max_bytes=(None if args.cache_max_mb is None

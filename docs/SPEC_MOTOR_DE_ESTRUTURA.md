@@ -826,6 +826,18 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `estrutura_do_documento` | função | `core/editorial_adapters.py` | ME-04c | sim |
 | `chess_role` | chave | `core/editorial_adapters.py` | ME-04c | sim |
 | `motor_de_estrutura` | chave | `config/settings.py` | ME-04c | sim |
+| `DERIVADOS_DO_ESTILO` | constante | `core/editorial_model.py` | ME-04c | sim |
+| `gravar_estrutura` | função | `core/editorial_adapters.py` | ME-04c | sim |
+| `projecao_da_marca` | função | `core/editorial_adapters.py` | ME-04c | sim |
+| `itens_e_chaves` | função | `core/estrutura/da_pagina.py` | ME-04c | sim |
+| `itens_dos_blocos` | função | `core/estrutura/da_pagina.py` | ME-04c | sim |
+| `MODOS` | constante | `core/estrutura/motor.py` | ME-04c | sim |
+| `marca_do_item` | função | `core/estrutura/motor.py` | ME-04c | sim |
+| `modo_do_motor` | função | `config/settings.py` | ME-04c | sim |
+| `motor_de_estrutura` | campo | `core/editorial_pipeline.py` (`ProcessOptions`) | ME-04c | sim |
+| `--motor-de-estrutura` | opção | `scripts/processar_editorial.py` | ME-04c | sim |
+| `cancelar` | parâmetro | `core/estrutura/arvore.py` (`arvore_do_livro`) | ME-04c | sim |
+| `tests/test_estrutura_modo.py` | teste | — | ME-04c | sim |
 | `LeituraCandidata` | classe | `core/pagina.py` | ME-05a | sim |
 | `ORIGENS_DO_LADO` | constante | `core/pagina.py` | ME-05a | sim |
 | `leitura_candidata` | campo | `core/pagina.py` (`Figura`) | ME-05a | sim |

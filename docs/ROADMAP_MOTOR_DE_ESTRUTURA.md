@@ -718,7 +718,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
 | ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
-| ME-04c | em andamento | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 | o deste registro | — | — |
+| ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 
 ### Registro da ME-00a
 
@@ -1347,8 +1347,8 @@ desses (mexe na junção entre páginas e na âncora).
 
 ### Registro da ME-04c
 
-**Em andamento** (começou em 2026-12-05, com a ME-04b fechada e a ME-04a ainda `em andamento`, pela
-mesma decisão do usuário).
+**Fechada em 2026-12-05** (começou com a ME-04b fechada e a ME-04a ainda `em andamento`, pela mesma
+decisão do usuário).
 
 **Limiares, escritos antes do "depois"** (primeiro commit da fase; a suíte da base é a do `7d487be`,
 4.646 passed):
@@ -1367,3 +1367,59 @@ mesma decisão do usuário).
 6. Um IR gravado com as chaves novas abre no código de antes (teste, para o desfazer); os testes da
    M-18, M-39, M-65 e M-81 (`tests/test_estrutura_modo.py`) passam.
 
+**Entregue** (o commit deste registro):
+
+- **`estruturar(itens, *, idioma, modo, cancelar, progresso)`** (`core/estrutura/motor.py`): a
+  `EstruturaDoLivro` com as partidas, as suspeitas, as contagens e a **marca de estrutura** de cada
+  item, pela árvore (§4.6c (b), (c)): o título é `titulo`; o parágrafo que cria nó é `principal` (na
+  profundidade 0) ou `variante`, e `misto` quando a prosa passa da metade das palavras (contadas no
+  próprio percurso da árvore); o que não cria nó é `comentario`. Os modos desta fase são `desligado`
+  (o padrão) e `marcar`. `VERSAO_DA_ESTRUTURA = 1`, `MarcaDeEstrutura` e `EstruturaDoLivro` em
+  `modelo.py`.
+- **O adaptador do leitor** (`core/estrutura/da_pagina.py`): `PaginaExtraida` → itens, com a chave
+  `(número, ordem)` de cada um, a junção da ME-04b e sem o parágrafo com `papel` (M-45).
+- **A fachada** (`_process_legacy`): com `ProcessOptions.motor_de_estrutura = "marcar"`, chama o
+  `estruturar` uma vez, sobre a lista inteira de páginas, e grava em cada bloco
+  `metadata["estrutura"]` (com a versão) e a projeção `style["chess_role"]` (`gravar_estrutura`,
+  `projecao_da_marca`); o caminho por página fica `desligado`. **O motor nunca derruba a exportação**
+  (M-65): o `Cancelled` passa; qualquer outra exceção vira o `desligado` efetivo, com WARNING, e o
+  documento sai igual ao do `desligado`; o erro num item deixa a partida dele `parcial`/`erro_interno`
+  e as outras seguem; o `cancelar` se chama a cada item e a cada partida, sempre fora da guarda do
+  núcleo (o núcleo não importa o `Cancelled`, M-29).
+- **As preferências**: a chave `motor_de_estrutura` (`desligado` de padrão; valor desconhecido vira
+  `desligado` com WARNING, `modo_do_motor`), que a janela passa à fachada no "Exportar → Documento
+  editorial"; o `scripts/processar_editorial.py` ganha `--motor-de-estrutura`.
+- **O documento reaberto** (M-81): `estrutura_do_documento(doc)`, dos blocos de volta (o valor
+  revisado, sem os rejeitados) aos itens e ao `estruturar`, memoizada pela versão, o modo, o idioma e
+  o SHA de cada valor. **Quem a chama no `BackgroundTask` ao abrir a fila e ao exportar** são as fases
+  que consomem a estrutura reaberta (a fila do motor, M-42, na ME-08b; o PGN, na ME-09): aqui ela
+  não tem consumidor ainda.
+- **Os derivados**: `style.chess_role` sai quando o valor muda (`DERIVADOS_DO_ESTILO`), como a
+  `metadata.estrutura` da ME-04b; a volta ao `Paragrafo` nunca os leva.
+- **O L-16 pediu dois cortes**: a árvore reaproveita os tokens que o inventário de letras já fez
+  (iguais aos dela nos 18.789 textos dos três livros, e por teste), e o `_prosa` testa os marcadores
+  por conjunto; a marca conta a prosa no percurso, sem tokenizar o item de novo.
+- O `tests/test_estrutura_pura.py` aceitava o `core.pagina` no adaptador só na forma `import
+  core.pagina`: o `from core.pagina import Paragrafo` dava o nome `core.pagina.Paragrafo`, e a
+  comparação era exata. Agora aceita o módulo e o que vem dele, como faz com os permitidos.
+- `CONTEXT.md`: as invariantes 22 e 24 e os termos "Estrutura do livro" e "Marca de estrutura".
+
+**Medido** (os limiares acima):
+
+1. **L-02 do `desligado`**: o IR do Dvoretsky inteiro (816 páginas) no modo padrão é **byte a byte o
+   do `7d487be`** (normalizada a origem).
+2. **M-18 no `marcar`**: sem `style.chess_role` e `metadata.estrutura`, o IR do `marcar` é **byte a
+   byte o do `desligado`**; nenhuma medida de execução no IR; o `PIPELINE_VERSION` continua
+   `editorial-pipeline/v4`. As marcas: 4.481 `comentario`, 2.396 `principal`, 1.668 `misto`, 1.081
+   `variante`, 849 `titulo` (10.475 blocos), e a `chess_role` é a função em todos. As predições das
+   quatro páginas do corpus são as do `7d487be` (SHA-256 `730dbcf656b1…`).
+3. **L-16**: no Dvoretsky pela camada, o `estruturar` leva **5,16 s contra 56,5 s do `extrair`
+   (9,1%; o teto é 10%)**, com 102 MB de pico; antes dos dois cortes, 6,79 s (11,9%) — a árvore tinha
+   ficado mais cara com as regras da árvore conferida (a busca do nó do diagrama, a última linha
+   jogada) e com o contexto local da ME-04b. A `estrutura_do_documento` do IR reaberto leva 5,98 s, e
+   a da memória 0,75 s (o SHA de cada valor, com o PNG do diagrama); **a estrutura reaberta é a que a
+   fachada gravou**: as 10.475 marcas iguais.
+4. **p95 da M-82**: 12 / 10 / 13 ms (base 10 / 9 / 13).
+5. **AbbyChessCraft**: as mesmas 6 falhas (2.915 passed).
+6. Os testes passam, inclusive o do IR gravado com as chaves novas, que valida e volta ao leitor
+   sem elas.

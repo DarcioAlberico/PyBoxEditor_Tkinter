@@ -105,6 +105,17 @@ de implementação pertencem às specs e aos ADRs.
   `caixas`, `inicios`), um valor por caractere (não confundir com "medida", a medição de
   uma fase).
 
+## Termos do motor de estrutura
+
+- **Estrutura do livro**: as partidas como árvores de lances, com variantes, comentários, NAGs e
+  resultado; a ligação de cada diagrama; a função de cada parágrafo; os pares exercício ↔ solução; e
+  as suspeitas (`EstruturaDoLivro`, `core/estrutura/`). É derivada do texto e recalculada, nunca
+  gravada como verdade.
+- **Marca de estrutura**: a função de xadrez de um parágrafo (`principal`, `variante`, `misto`,
+  `comentario`, `titulo`…), com sinal e confiança (`MarcaDeEstrutura`, no IR em
+  `metadata["estrutura"]` e projetada em `style["chess_role"]`); distinta do `papel` do IR
+  (cabeçalho, rodapé, legenda), que tem precedência; nunca muda o texto.
+
 ## Invariantes do domínio
 
 1. A imagem e o texto original do documento-fonte nunca são destruídos.
@@ -146,3 +157,7 @@ de implementação pertencem às specs e aos ADRs.
     entra na árvore só em `aplicar`, com a leitura anterior guardada como alternativa. Nada se
     insere sem um box lido; a legalidade nunca cria lance, peça nem casa — amplia a 7 (motor de
     estrutura, ME-04a).
+22. Marca de estrutura não muda o texto: o modo `marcar` sai, byte a byte, igual ao `desligado`
+    (motor de estrutura, ME-04c).
+24. A estrutura é derivada: recalcula-se do livro; o que persiste é a decisão humana sobre ela
+    (motor de estrutura, ME-04c). A 23 vem com o cabeçalho de partida (ME-06).

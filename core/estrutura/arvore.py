@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Optional, Sequence
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from core.estrutura.cabecalho import RE_CABECALHO
 from core.estrutura.itens import (Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, contexto_de,
@@ -27,6 +27,9 @@ from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, Suspe
 from core.estrutura.replay import (_jogar, _movimento_longo, ancorados, custo_da_troca,
                                    posicao_de_partida)
 from core.estrutura.tokens import MAPAS, Token, codigo_nag, inventario, lance_em_san, tokens
+from core.log import logger
+
+log = logger(__name__)
 
 
 # ----------------------------------------------------------------------
@@ -59,6 +62,18 @@ ADVERSATIVOS = frozenset({"but", "mas", "aber", "pero", "mais", "ma", "however",
 NEGATIVOS = frozenset({"otherwise", "senão", "senao", "sonst", "sinon", "altrimenti"})
 #: Os NAG de lance ruim (`?`, `??`, `?!`): a alternativa marcada assim cede a principal à retomada.
 _NAGS_RUINS = frozenset({2, 4, 6})
+#: As palavras da prosa, e os condicionais de uma palavra e de várias ("em vez"), separados para o
+#: teste por conjunto (o `_prosa` roda a cada intervalo entre tokens: L-16).
+_RE_PALAVRA_DA_PROSA = re.compile(r"[^\W\d_]+")
+_CONDICIONAIS_DE_UMA = frozenset(c for c in CONDICIONAIS if " " not in c)
+_CONDICIONAIS_DE_VARIAS = tuple(tuple(c.split()) for c in CONDICIONAIS if " " in c)
+
+
+def _tem_a_sequencia(palavras: list, sequencia: tuple) -> bool:
+    n = len(sequencia)
+    return any(tuple(palavras[i:i + n]) == sequencia for i in range(len(palavras) - n + 1))
+
+
 #: O item que começa em prosa: uma palavra antes do primeiro número ou lance.
 _RE_PALAVRA = re.compile(r"[^\W\d_]{2,}")
 #: O rótulo de ramo (M-13): `a)`, `A1)`, `W3a)`, com ao menos uma letra ou dígito, e não uma casa
@@ -144,6 +159,11 @@ class ReplayDoLivro:
     #: `sem_posicao`, `abandonado`, `tentado` (tentado e não jogado) e `jogado` — o que a régua de
     #: estrutura casa com os lances achados dela (L-04).
     baldes: tuple = ()
+    #: Os nós que cada item criou: `{item: (profundidade mínima, id da partida)}` — de onde sai a
+    #: marca de estrutura do parágrafo (ME-04c, §4.6c (b)).
+    criados: dict = field(default_factory=dict)
+    #: `{item: (palavras de prosa, lances ancorados)}` de cada item de texto percorrido.
+    proporcoes: dict = field(default_factory=dict)
 
 
 def rotulo_de_ramo(texto: str) -> str:
@@ -217,6 +237,10 @@ class _Arvore:
         self._nos_do_item: list[_No] = []
         self._negacao = False
         self._no_do_diagrama: Optional[_No] = None
+        #: `{item: (palavras de prosa, lances ancorados)}`, contadas no percurso: o `misto` da marca
+        #: de estrutura sai daqui sem tokenizar o item de novo (L-16).
+        self.proporcoes: dict[int, tuple[int, int]] = {}
+        self._palavras_no_item = 0
         #: A junção entre páginas do item corrente (M-19) e o pedido cortado no começo (M-44): a
         #: partida que a posição nova abre antes do primeiro delimitador atravessa a borda.
         self._juncoes: tuple = ()
@@ -336,6 +360,7 @@ class _Arvore:
                     and self.pilha[-1].abandonado and not self.pilha[-1].jogou:
                 self.pilha.pop()
         falhas = seguidas = jogados_no_item = ancorados_no_item = 0
+        self._palavras_no_item = 0
         numero_pendente: Optional[tuple[int, str]] = None
         fim_do_numero = 0
         cursor = 0
@@ -408,6 +433,7 @@ class _Arvore:
                 falhas += 1
                 seguidas += 1
         self._prosa(texto[cursor:], False, False)
+        self.proporcoes[indice] = (self._palavras_no_item, ancorados_no_item)
         # O ruído (M-21): uma suspeita só para o item, e nenhuma proposta.
         if ancorados_no_item and (falhas * 2 > ancorados_no_item or seguidas > FALHAS_SEGUIDAS_DE_RUIDO) \
                 and falhas >= 3:
@@ -450,16 +476,18 @@ class _Arvore:
         da frase e no adversativo (M-20 (e)). A prosa vai ao comentário do último nó."""
         if not prosa.strip():
             return hipotese, temporal
-        palavras = [p.lower() for p in re.findall(r"[^\W\d_]+", prosa)]
-        if _RE_FIM_DE_FRASE.search(prosa) or ADVERSATIVOS.intersection(palavras):
+        palavras = _RE_PALAVRA_DA_PROSA.findall(prosa.lower())
+        self._palavras_no_item += len(palavras)
+        conjunto = set(palavras)
+        if _RE_FIM_DE_FRASE.search(prosa) or not ADVERSATIVOS.isdisjoint(conjunto):
             self._fechar_hipoteses()
             hipotese = temporal = self._negacao = False
-        if NEGATIVOS.intersection(palavras):
+        if not NEGATIVOS.isdisjoint(conjunto):
             self._negacao = True
-        texto_baixo = " " + " ".join(palavras) + " "
-        if any(f" {c} " in texto_baixo for c in CONDICIONAIS):
+        if not _CONDICIONAIS_DE_UMA.isdisjoint(conjunto) or any(
+                _tem_a_sequencia(palavras, c) for c in _CONDICIONAIS_DE_VARIAS if c[0] in conjunto):
             hipotese = True
-        elif TEMPORAIS.intersection(palavras):
+        elif not TEMPORAIS.isdisjoint(conjunto):
             temporal = True
         if self.ultimo is not None and self.partida is not None:
             self.ultimo.comentario.append(prosa.strip())
@@ -903,7 +931,22 @@ class _Arvore:
             self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
             dict(self.contagens), dict(self.propostas), tuple(self.percurso or ()),
             tuple((tipo, _id_da_partida(p) if p is not None else "", a, t) for tipo, p, a, t in self.decisoes),
-            tuple(self.baldes))
+            tuple(self.baldes), self._criados(), dict(self.proporcoes))
+
+    def _criados(self) -> dict:
+        """`{item: (profundidade mínima, id da partida)}` dos nós que cada item criou."""
+        saida: dict = {}
+        for partida in self.partidas:
+            ident = _id_da_partida(partida)
+            pilha = [(f, 0) for f in partida.raiz.filhos[:1]] + [(f, 1) for f in partida.raiz.filhos[1:]]
+            while pilha:
+                no, profundidade = pilha.pop()
+                atual = saida.get(no.item)
+                if atual is None or profundidade < atual[0]:
+                    saida[no.item] = (profundidade, ident)
+                pilha.extend([(f, profundidade) for f in no.filhos[:1]]
+                             + [(f, profundidade + 1) for f in no.filhos[1:]])
+        return saida
 
     def _congelar(self, p: _Partida) -> PartidaDoLivro:
         ident = _id_da_partida(p)
@@ -982,7 +1025,8 @@ def _alternativas_com_custo(board: Any, lido: str) -> list[tuple[float, str]]:
 
 def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "marcar",
                     notacao: Any = None, percurso: bool = False,
-                    intervalo_cortado: tuple[bool, bool] = (False, False)) -> ReplayDoLivro:
+                    intervalo_cortado: tuple[bool, bool] = (False, False),
+                    cancelar: Optional[Callable[[], None]] = None) -> ReplayDoLivro:
     """As partidas de um livro (ou capítulo), pela árvore do replay: o número que retrocede abre
     o ramo no ancestral que o tem, o parêntese de item de notação abre variante, o rótulo de ramo
     abre irmãos, o lema repetido é retomada, a linha que falha fica abandonada até um número que
@@ -991,14 +1035,17 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
     `itens` são os da entrada neutra (`itens.py`): `ItemDeTexto`, `ItemDeDiagrama`, `ItemDeTitulo`.
     O idioma da notação sai do inventário de letras do livro (M-12). `intervalo_cortado` diz se o
     pedido começa e se acaba no meio do livro (um intervalo de páginas, M-44): a partida que
-    atravessa a borda sai `parcial`/`fora_do_intervalo`, e nenhuma suspeita nasce do corte."""
+    atravessa a borda sai `parcial`/`fora_do_intervalo`, e nenhuma suspeita nasce do corte.
+    `cancelar` se chama antes de cada item, fora da guarda do item: o cancelamento atravessa a árvore
+    sem virar `erro_interno` (M-65)."""
     textos = [i.texto for i in itens if isinstance(i, ItemDeTexto)]
-    inv = notacao if notacao is not None else inventario(textos)
+    tokenizados: dict = {}
+    inv = notacao if notacao is not None else inventario(textos, tokenizados=tokenizados)
     if inv.indeciso and inv.letras and set(inv.letras) <= {"R", "B"}:
         # O resíduo {R, B} (inglês e português ao mesmo tempo) se desempata pela legalidade, com
         # margem ≥ 2×; sem margem, fica o mapa inglês e o `idioma_indeciso` (M-20 (i)).
         jogados = {idioma: _percorrer(itens, idioma, MAPAS[idioma], inv.numero_sem_ponto, modo, percurso,
-                                      intervalo_cortado)
+                                      intervalo_cortado, cancelar, tokenizados)
                    for idioma in ("en", "pt")}
         en, pt = (jogados[i].contagens.get("jogado_lido", 0) for i in ("en", "pt"))
         if pt > 0 and pt >= MARGEM_DO_IDIOMA * en:
@@ -1009,7 +1056,7 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
         arvore.contar("idioma_indeciso")
         return arvore.saida()
     arvore = _percorrer(itens, inv.idioma if inv.idioma not in ("", "figurina") else "en", inv.mapa,
-                        inv.numero_sem_ponto, modo, percurso, intervalo_cortado)
+                        inv.numero_sem_ponto, modo, percurso, intervalo_cortado, cancelar, tokenizados)
     if inv.indeciso:
         arvore.contar("idioma_indeciso")
     return arvore.saida()
@@ -1021,7 +1068,9 @@ MARGEM_DO_IDIOMA = 2
 
 def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numero_sem_ponto: bool,
                modo: str, percurso: bool = False,
-               intervalo_cortado: tuple[bool, bool] = (False, False)) -> "_Arvore":
+               intervalo_cortado: tuple[bool, bool] = (False, False),
+               cancelar: Optional[Callable[[], None]] = None,
+               tokenizados: Optional[dict] = None) -> "_Arvore":
     from core.estrutura.tokens import Inventario
 
     inv = Inventario(idioma, mapa, (), 0, 0, False, numero_sem_ponto)
@@ -1035,7 +1084,9 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
     for k, item in enumerate(itens):
         if isinstance(item, ItemDeTexto):
             texto = item.texto or ""
-            toks = tokens(texto, mapa=mapa, numero_sem_ponto=numero_sem_ponto)
+            toks = _tokens_do_inventario(tokenizados, texto, mapa, numero_sem_ponto)
+            if toks is None:
+                toks = tokens(texto, mapa=mapa, numero_sem_ponto=numero_sem_ponto)
             sim = ancorados(texto, toks)
             preparados[k] = (toks, sim, _linha_dos_tokens(toks, sim))
 
@@ -1050,26 +1101,56 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
         return saida
 
     for k, item in enumerate(itens):
+        if cancelar is not None:
+            cancelar()                              # fora da guarda: o cancelamento não vira erro
         arvore.item_atual = k
-        chave = getattr(item, "chave", None)
-        pagina = chave[0] if isinstance(chave, tuple) else -1
-        texto = getattr(item, "texto", "") or ""
-        ancora = Ancora(pagina, k, 0, len(texto), contexto_de(texto))
-        if isinstance(item, ItemDeDiagrama):
-            arvore.item_de_diagrama(item, ancora)
-        elif isinstance(item, ItemDeTitulo):
-            arvore._linha_seguinte = _linha_do_item(item.texto or "", inv)
-            arvore.item_de_titulo(item, ancora, k)
-        elif isinstance(item, ItemDeTexto):
-            toks, sim, _linha = preparados[k]
-            arvore._linha_seguinte = linha_desde(k)
-            arvore._juncoes = tuple(getattr(item, "juncoes", ()) or ())
-            arvore.item_de_texto(texto, ancora, k, estilo=item.sinais.estilo if item.sinais else "",
-                                 toks=toks, sim=sim)
+        try:
+            _um_item(arvore, k, item, preparados, linha_desde, inv)
+        except Exception:
+            # O erro num item deixa a partida dele `parcial`/`erro_interno`, e as outras seguem
+            # (M-65): a pilha zera como num delimitador.
+            log.warning("o motor de estrutura falhou no item %d; a partida fica parcial", k, exc_info=True)
+            arvore.parcial("erro_interno")
+            arvore.delimitar()
             arvore._juncoes = ()
     if intervalo_cortado[1] and arvore.partida is not None and not arvore.delimitado:
         arvore.parcial("fora_do_intervalo")         # a partida passa do fim do pedido (M-44)
     return arvore
+
+
+def _um_item(arvore: "_Arvore", k: int, item: Any, preparados: dict, linha_desde, inv) -> None:
+    """Um item da lista, dentro da guarda do `_percorrer`."""
+    chave = getattr(item, "chave", None)
+    pagina = chave[0] if isinstance(chave, tuple) else -1
+    texto = getattr(item, "texto", "") or ""
+    ancora = Ancora(pagina, k, 0, len(texto), contexto_de(texto))
+    if isinstance(item, ItemDeDiagrama):
+        arvore.item_de_diagrama(item, ancora)
+    elif isinstance(item, ItemDeTitulo):
+        arvore._linha_seguinte = _linha_do_item(item.texto or "", inv)
+        arvore.item_de_titulo(item, ancora, k)
+    elif isinstance(item, ItemDeTexto):
+        toks, sim, _linha = preparados[k]
+        arvore._linha_seguinte = linha_desde(k)
+        arvore._juncoes = tuple(getattr(item, "juncoes", ()) or ())
+        arvore.item_de_texto(texto, ancora, k, estilo=item.sinais.estilo if item.sinais else "",
+                             toks=toks, sim=sim)
+        arvore._juncoes = ()
+
+
+def _tokens_do_inventario(tokenizados: Optional[dict], texto: str, mapa: Mapping[str, str],
+                          numero_sem_ponto: bool) -> Optional[list]:
+    """Os tokens que o inventário já fez deste texto, quando servem: ele tokeniza com o mapa
+    inglês e o número sem ponto; sem o número sem ponto, os tokens são os mesmos menos os números só
+    de dígitos (conferido nos 18.789 textos do Dvoretsky, do Yusupov CE1 e da Nunn, e por teste)."""
+    if not tokenizados or mapa is not MAPAS["en"]:
+        return None
+    toks = tokenizados.get(texto)
+    if toks is None:
+        return None
+    if numero_sem_ponto:
+        return toks
+    return [t for t in toks if not (t.tipo == "numero" and t.texto.isdigit())]
 
 
 def _linha_do_item(texto: str, inv) -> list[str]:

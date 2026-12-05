@@ -582,6 +582,8 @@ FAIXAS_DO_TEXTO = ("bold_spans", "italic_spans", "junctions")
 #: As chaves de `block.metadata` derivadas do valor (a estrutura do motor, M-19): saem quando o
 #: valor muda, e se recalculam — nunca voltam velhas ao `Paragrafo`.
 DERIVADOS_DO_METADATA = ("estrutura",)
+#: As chaves de `block.style` derivadas do valor: a projeção da marca de estrutura (ME-04c).
+DERIVADOS_DO_ESTILO = ("chess_role",)
 
 
 def _fundir_metadata(bloco: EditorialBlock, event: ReviewEvent) -> None:
@@ -601,6 +603,8 @@ def _fundir_metadata(bloco: EditorialBlock, event: ReviewEvent) -> None:
             bloco.style.pop(chave, None)
         for chave in DERIVADOS_DO_METADATA:
             bloco.metadata.pop(chave, None)
+        for chave in DERIVADOS_DO_ESTILO:
+            bloco.style.pop(chave, None)
     if isinstance(estilo, Mapping):
         for chave, valor in estilo.items():
             if valor is None:

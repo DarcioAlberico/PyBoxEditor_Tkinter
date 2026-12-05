@@ -31,6 +31,7 @@ import cv2
 import numpy as np
 
 from core.editorial_adapters import (
+    gravar_estrutura,
     pagina_extraida_para_pagina,
     page_result_para_pagina,
 )
@@ -42,6 +43,7 @@ from core.editorial_export import (
     ExportReport,
 )
 from core.editorial_model import EditorialDocument, EditorialPage, ReviewEvent
+from core.log import logger
 from core.ocr_result import (
     LineResult,
     PageResult,
@@ -57,6 +59,8 @@ from core.ocr_runtime import (
 )
 from core.preprocess import PreprocessConfig, preparar_adaptativo
 
+
+log = logger(__name__)
 
 # Fases 3 e 4 mudam a semântica da página: notação passa pelo fusionador e
 # diagramas passam a ser regiões de xadrez com FEN e estado de revisão. O salto
@@ -401,6 +405,9 @@ class ProcessOptions:
     per_worker_memory_mb: int | None = None
     cache_prune_max_age_seconds: float | None = None
     cache_prune_max_bytes: int | None = None
+    #: O modo do motor de estrutura (ME-04c, M-39): `desligado` (o padrão) ou `marcar`. Só o caminho
+    #: do leitor (`_process_legacy`) o usa; não entra na chave do cache, que é de páginas lidas.
+    motor_de_estrutura: str = "desligado"
 
     def __post_init__(self) -> None:
         if self.dpi <= 0 or self.workers <= 0:
@@ -422,6 +429,8 @@ class ProcessOptions:
                            else tuple(int(i) for i in self.page_indices))
         if self.preprocess_method not in {"auto", "otsu", "adaptive", "fixed"}:
             raise ValueError("preprocess_method inválido")
+        if self.motor_de_estrutura not in {"desligado", "marcar"}:
+            raise ValueError("motor_de_estrutura deve ser desligado ou marcar")
 
     def cache_key(self, pipeline_version: str) -> dict[str, Any]:
         """A identidade do que produziu um resultado — inclusive os pesos.
@@ -1064,11 +1073,14 @@ class EditorialPipeline:
                 max_bytes=options.cache_prune_max_bytes,
             )
         paginas = self.legacy_extractor(source.path, options, token)
+        estrutura = _estrutura_ou_nada(paginas, options, token)
         paginas_editoriais = []
         for pagina in paginas:
             token.raise_if_cancelled()
             paginas_editoriais.append(pagina_extraida_para_pagina(
                 pagina, document_id=source.source_id))
+        if estrutura is not None:
+            gravar_estrutura(paginas_editoriais, estrutura[0], estrutura[1], document_id=source.source_id)
         documento = EditorialDocument(
             document_id=source.source_id, title=source.title or source.source_id,
             # `und` é "não informado", e cai no idioma das opções — como no
@@ -1087,6 +1099,30 @@ class EditorialPipeline:
         documento.metadata["cache_prune"] = cache_prune_report
         documento.validate()
         return documento
+
+
+def _estrutura_ou_nada(paginas: Sequence[Any], options: ProcessOptions,
+                       token: CancellationToken) -> tuple[Any, list] | None:
+    """A estrutura do livro inteiro, quando o modo não é `desligado` (ME-04c, M-39), com as chaves
+    dos itens. **O motor nunca derruba a exportação** (M-65): o cancelamento passa; qualquer outra
+    exceção vira o `desligado` efetivo, com WARNING, e o documento sai igual ao do `desligado`."""
+    if options.motor_de_estrutura == "desligado":
+        return None
+    from core.estrutura import da_pagina
+    from core.estrutura.motor import estruturar
+    from core.services.task_service import Cancelled
+
+    try:
+        itens, chaves = da_pagina.itens_e_chaves(paginas)
+        estrutura = estruturar(itens, idioma=options.language, modo=options.motor_de_estrutura,
+                               cancelar=token.raise_if_cancelled)
+    except Cancelled:
+        raise
+    except Exception:
+        log.warning("o motor de estrutura falhou; o documento sai sem as marcas (como no desligado)",
+                    exc_info=True)
+        return None
+    return estrutura, chaves
 
 
 @dataclass(frozen=True)

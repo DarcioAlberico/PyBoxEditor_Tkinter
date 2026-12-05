@@ -7,8 +7,9 @@ editor e a fila editorial consomem esta árvore; nenhum deles a grava de volta (
 se recalcula do texto.
 
 Tudo `frozen`, só tipos que o `json` serializa sem ajuda. Cada nome nasce na fase da §4.7 da
-spec: aqui, os da ME-04a (a partida, a árvore, as suspeitas e os códigos); a `EstruturaDoLivro`, a
-marca e a versão vêm na ME-04c, a ligação na ME-05b e o exercício na ME-06.
+spec: os da ME-04a (a partida, a árvore, as suspeitas e os códigos) e os da ME-04c (a
+`EstruturaDoLivro`, a marca e a versão); a ligação vem na ME-05b e o exercício na ME-06 — até lá as
+tuplas deles saem vazias.
 """
 
 from __future__ import annotations
@@ -18,6 +19,12 @@ from typing import Final, Literal, Optional
 
 from core.estrutura.itens import Ancora
 
+#: A versão das regras do motor: vai em `metadata["estrutura"]["versao"]` no IR e na chave da memória
+#: da `estrutura_do_documento`; toda fase que muda uma regra a incrementa (§4.5).
+VERSAO_DA_ESTRUTURA: Final[int] = 1
+
+Funcao = Literal["principal", "variante", "comentario", "misto", "cabecalho_partida", "enunciado",
+                 "solucao", "titulo", "regra", ""]
 EstadoDaPartida = Literal["integra", "parcial", "descritiva", "sem_posicao"]
 MotivoParcial = Literal["dessincronia", "fora_do_intervalo", "ruido", "parentese_sem_par",
                         "profundidade", "erro_interno", "lacuna"]
@@ -127,3 +134,31 @@ class SuspeitaDeEstrutura:
     ancora: Ancora
     mensagem: str
     alternativas: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class MarcaDeEstrutura:
+    """A função de xadrez de um parágrafo (§4.5): a `funcao`, a profundidade da variante, a partida
+    (o `id` dela), o sinal de onde veio e a confiança. Vai ao IR em `metadata["estrutura"]`, com a
+    versão, e a `style["chess_role"]` é a projeção dela; nunca muda o texto (invariante 22)."""
+
+    funcao: Funcao
+    profundidade: int
+    partida: str
+    sinal: str
+    confianca: float
+
+
+@dataclass(frozen=True)
+class EstruturaDoLivro:
+    """A estrutura de um livro (ou de um trecho): as partidas, as ligações de diagrama (ME-05b), os
+    exercícios (ME-06), as suspeitas, a marca de cada item (pelo índice na lista de itens) e as
+    contagens dos baldes. Derivada: recalcula-se do texto, nunca se grava como verdade
+    (invariante 24)."""
+
+    partidas: tuple[PartidaDoLivro, ...] = ()
+    ligacoes: tuple = ()
+    exercicios: tuple = ()
+    suspeitas: tuple[SuspeitaDeEstrutura, ...] = ()
+    marcas: dict[int, MarcaDeEstrutura] = field(default_factory=dict)
+    contagens: dict[str, int] = field(default_factory=dict)

@@ -199,9 +199,11 @@ class Exportacao:
                 progresso=lambda atual, total: handle.progress(
                     atual, total, f"página {atual}/{total}"))
             source = DocumentSource.from_path(origem)
+            from config.settings import modo_do_motor
             options = ProcessOptions(
                 language=idioma, use_cache=False,
-                page_indices=tuple(paginas) if paginas is not None else None)
+                page_indices=tuple(paginas) if paginas is not None else None,
+                motor_de_estrutura=modo_do_motor(getattr(self.janela, "_configuracoes", lambda: None)()))
             documento = pipeline.process(source, options, Token())
             handle.raise_if_cancelled()
             handle.log("Escrevendo o arquivo...")

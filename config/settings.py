@@ -134,6 +134,22 @@ class Settings:
         self.data[key] = value
 
 
+#: A chave do modo do motor de estrutura no nível de cima das preferências (ME-04c, M-39).
+CHAVE_DO_MOTOR = "motor_de_estrutura"
+#: Os modos que existem; o padrão é o primeiro.
+MODOS_DO_MOTOR = ("desligado", "marcar")
+
+
+def modo_do_motor(settings) -> str:
+    """O modo do motor de estrutura das preferências: `desligado` quando a chave falta, e também
+    quando o valor é desconhecido — com WARNING, para quem editou o arquivo à mão saber."""
+    valor = settings.get(CHAVE_DO_MOTOR, MODOS_DO_MOTOR[0]) if settings is not None else MODOS_DO_MOTOR[0]
+    if valor in MODOS_DO_MOTOR:
+        return valor
+    log.warning("modo do motor de estrutura desconhecido nas preferências (%r): fica desligado", valor)
+    return MODOS_DO_MOTOR[0]
+
+
 def _mesclar(no_disco: dict, visto: dict, novo: dict) -> dict:
     """Um nível abaixo: do `novo`, só as subchaves que mudaram desde o `visto`; o resto, do disco."""
     mesclado = dict(no_disco)
