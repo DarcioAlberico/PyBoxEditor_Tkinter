@@ -16,7 +16,8 @@ depois de cada uma**, com o tokenizador do núcleo e o replay estrito da régua 
 - **(c) lado trocado** — lance jogado pelo lado contrário ao que o número diz; não sobe;
 - **(d) controle negativo** — `a1-h8 diagonal`, `h7-g6-f7` não jogam;
 - **a tokenização** — os lances de `tokens(leitura)` contra os de `tokens(referência)`, por
-  página (iguais ÷ os da referência); nenhuma página abaixo da base.
+  página (iguais ÷ os da referência); nenhuma página com a fração abaixo da da base (a fração, e
+  não o número: o token que deixa de ser lance — a colocação `W♔d1` — sai dos dois lados).
 
 Sobre as referências das quatro páginas do corpus e a leitura do OCR delas (a última rodada com
 predições), o Kasparov (o EPUB, parágrafos de notação) e o Dvoretsky pela camada. As quatro
@@ -186,6 +187,11 @@ def medir(predicoes: Path, kasparov: Optional[Path], dvoretsky: Optional[Path]) 
     return medida
 
 
+def _fracao(tokenizacao: dict) -> float:
+    total = tokenizacao.get("da_referencia", 0)
+    return tokenizacao.get("iguais", 0) / total if total else 1.0
+
+
 def comparar(antes: dict, agora: dict) -> list[str]:
     """As quatro regras e a tokenização: o que piorou, em frase."""
     falhas = []
@@ -197,7 +203,10 @@ def comparar(antes: dict, agora: dict) -> list[str]:
         for chave in ("falso_jogado", "lado_trocado_leitura", "lado_trocado_referencia"):
             if b.get(chave, 0) > a[chave]:
                 falhas.append(f"{pid}: {chave} subiu ({a[chave]} → {b.get(chave)})")
-        if b.get("tokenizacao", {}).get("iguais", 0) < a["tokenizacao"]["iguais"]:
+        # A fração dos lances da referência que a leitura casa, e não o número: quando o
+        # tokenizador deixa de chamar de lance o que não é (a colocação `W♔d1`), a referência e
+        # a leitura perdem o mesmo token, e o número cai sem a leitura piorar.
+        if _fracao(b.get("tokenizacao", {})) < _fracao(a["tokenizacao"]) - 1e-9:
             falhas.append(f"{pid}: tokenização abaixo da base")
     for texto, n in agora["controle_negativo"].items():
         if n:

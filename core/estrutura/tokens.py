@@ -49,6 +49,21 @@ GLIFOS_DE_XADREZ = frozenset(FIGURINAS) | frozenset("♙♟")
 NAGS_AMBIGUOS = frozenset({"=", "∞", "+", "#"})
 #: As letras de peça da SAN inglesa, que é o padrão de `tokens`.
 MAPA_EN: Mapping[str, str] = {"K": "K", "Q": "Q", "R": "R", "B": "B", "N": "N"}
+#: As letras de peça de cada idioma da notação → a letra inglesa que o `python-chess` lê (M-12).
+#: O `R` é rei em português, espanhol, italiano e francês, e torre em inglês: quem decide é o
+#: inventário do livro (`inventario`), nunca o lance sozinho.
+MAPAS: Mapping[str, Mapping[str, str]] = {
+    "en": MAPA_EN,
+    "pt": {"R": "K", "D": "Q", "T": "R", "B": "B", "C": "N"},
+    "es": {"R": "K", "D": "Q", "T": "R", "A": "B", "C": "N"},
+    "it": {"R": "K", "D": "Q", "T": "R", "A": "B", "C": "N"},
+    "fr": {"R": "K", "D": "Q", "T": "R", "F": "B", "C": "N"},
+    "de": {"K": "K", "D": "Q", "T": "R", "L": "B", "S": "N"},
+    "nl": {"K": "K", "D": "Q", "T": "R", "L": "B", "P": "N"},
+}
+#: Os prefixos de cor da colocação de peças (`W♔d1`, `B♖h2`): en `W`/`B`, es e fr `B`/`N`, pt
+#: `B`/`P`, de `W`/`S`, nl `W`/`Z`. A letra colada a uma figurina é cor, e não peça.
+PREFIXOS_DE_COR = "WBNPSZ"
 
 #: A lista fechada das grafias de avaliação e o código de cada uma (M-10). As do mesmo código
 #: são o mesmo sinal escrito de outro jeito; `±` e `⩲` são sinais diferentes.
@@ -74,6 +89,9 @@ PERGUNTAS = frozenset({
 })
 
 _PECAS = "KQRBN" + "".join(FIGURINAS)
+#: Toda letra que é peça em algum idioma, e as figurinas: o tokenizador guarda a que veio
+#: (`peca_bruta`), e o mapa do livro a traduz. Antes, `Cf3` virava o lance de peão `f3`.
+_PECAS_BRUTAS = "KQRBN" + "CDTLSAFP" + "".join(FIGURINAS)
 _NUMERO = r"(?P<numero>\d{1,3})(?P<pontos>\.\.\.|…|\.)"
 #: As grafias que se colam ao lance ou ficam soltas logo depois dele, a mais longa primeiro.
 _GRAFIA = (r"\+/=|=/\+|\+/-|-/\+|[+][-–−—](?![-–−—+])|[-–−—][+]|[!?]{1,2}"
@@ -95,16 +113,13 @@ def _padrao_do_token(pecas: str) -> re.Pattern:
     return re.compile(
         r"(?P<abre>[(\[])|(?P<fecha>[)\]])|" + _NUMERO + r"(?:\s*" + _lance("lance_do_numero", pecas)
         + _SUFIXO.replace("sufixo", "sufixo_do_numero") + r")?|"
+        # A colocação de peças: a letra de cor colada à figurina (`W♔d1`), que não é lance.
+        + r"(?P<colocacao>(?<![A-Za-z])[" + PREFIXOS_DE_COR + r"][" + "".join(FIGURINAS) + r"♙♟][a-h][1-8])|"
         + _lance("lance", pecas) + _SUFIXO
         + r"|(?P<resultado>1[-–—]0|0[-–—]1|½[-–—]½|1/2[-–—]1/2|\*)|(?P<nag>" + _GRAFIA + r")(?![\w])")
 
 
-_RE_TOKEN = _padrao_do_token(_PECAS)
-
-
-@lru_cache(maxsize=16)
-def _padrao_do_mapa(letras: str) -> re.Pattern:
-    return _padrao_do_token(letras + "".join(FIGURINAS))
+_RE_TOKEN = _padrao_do_token(_PECAS_BRUTAS)
 
 
 @dataclass
@@ -117,13 +132,20 @@ class Token:
     lado: str = ""       # do número: "w" (`23.`) ou "b" (`23…`); do lance, o que o número disse
     #: O `?` de pergunta (M-10): o texto fica, e nenhum NAG sai dele.
     ambiguo: bool = False
+    #: A letra de peça (ou a figurina) como veio, sem tradução (M-12); "" no lance de peão.
+    peca_bruta: str = ""
+    #: O lance na SAN inglesa, pelo mapa do livro; "" quando a letra não é peça nesse mapa.
+    san: str = ""
 
 
 def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
-    """Os tokens de notação de um texto, na ordem, com o deslocamento de cada um."""
-    padrao = _RE_TOKEN if mapa is MAPA_EN else _padrao_do_mapa("".join(mapa))
+    """Os tokens de notação de um texto, na ordem, com o deslocamento de cada um.
+
+    A forma do lance não depende do idioma: toda letra de peça de qualquer idioma é achada e
+    guardada (`peca_bruta`). O `mapa` só traduz: o `san` de cada lance sai por ele, e a letra que
+    o mapa não tem fica sem `san` — ela nunca vira lance de peão."""
     saida: list[Token] = []
-    for m in padrao.finditer(texto):
+    for m in _RE_TOKEN.finditer(texto):
         if m.group("abre"):
             saida.append(Token("abre", m.group("abre"), m.start(), m.end()))
         elif m.group("fecha"):
@@ -134,14 +156,16 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
             saida.append(Token("numero", texto[m.start():fim_do_numero], m.start(), fim_do_numero,
                                int(m.group("numero")), lado))
             if m.group("lance_do_numero"):
-                saida.append(Token("lance", m.group("lance_do_numero"), m.start("lance_do_numero"),
-                                   m.end("lance_do_numero"), int(m.group("numero")), lado))
+                saida.append(_token_de_lance(m.group("lance_do_numero"), m.start("lance_do_numero"),
+                                             m.end("lance_do_numero"), mapa, int(m.group("numero")),
+                                             lado))
                 if m.group("sufixo_do_numero"):
                     saida.append(Token("nag", m.group("sufixo_do_numero"), m.start("sufixo_do_numero"),
                                        m.end("sufixo_do_numero")))
+        elif m.group("colocacao"):
+            saida.append(Token("colocacao", m.group("colocacao"), m.start(), m.end()))
         elif m.group("lance"):
-            lance = Token("lance", m.group("lance"), m.start("lance"), m.end("lance"))
-            saida.append(lance)
+            saida.append(_token_de_lance(m.group("lance"), m.start("lance"), m.end("lance"), mapa))
             if m.group("sufixo"):
                 saida.append(Token("nag", m.group("sufixo"), m.start("sufixo"), m.end("sufixo")))
         elif m.group("resultado"):
@@ -150,6 +174,15 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
             saida.append(Token("nag", m.group("nag"), m.start(), m.end()))
     _marcar_perguntas(texto, saida)
     return saida
+
+
+def _token_de_lance(texto: str, inicio: int, fim: int, mapa: Mapping[str, str],
+                    numero: int | None = None, lado: str = "") -> Token:
+    bruta = texto[0] if texto[0] in _PECAS_BRUTAS else ""
+    san = lance_em_san(texto, mapa)
+    traduzivel = not bruta or bruta in FIGURINAS or bruta in mapa
+    return Token("lance", texto, inicio, fim, numero, lado, peca_bruta=bruta,
+                 san=san if traduzivel else "")
 
 
 def _marcar_perguntas(texto: str, saida: list[Token]) -> None:
@@ -170,10 +203,17 @@ def _marcar_perguntas(texto: str, saida: list[Token]) -> None:
             token.ambiguo = True
 
 
-def lance_em_san(texto: str) -> str:
+def lance_em_san(texto: str, mapa: Mapping[str, str] = MAPA_EN) -> str:
     """`♘f3` → `Nf3`, `0-0` → `O-O`, `e8=♕+` → `e8=Q+` — o que o `python-chess` lê. A cruz
-    (`†`/`‡`) sai do lance: o replay é quem diz se ela é xeque, mate ou nota."""
+    (`†`/`‡`) sai do lance: o replay é quem diz se ela é xeque, mate ou nota. A letra de peça e a
+    da promoção passam pelo `mapa` do idioma (`Cf3` → `Nf3` em português); a que ele não tem
+    fica como veio, e o `python-chess` a recusa — antes ela sumia, e `Cf3` virava `f3`."""
     saida = "".join(FIGURINAS.get(c, c) for c in texto).rstrip("†‡")
+    if mapa is not MAPA_EN and saida[:1] in mapa:
+        saida = mapa[saida[0]] + saida[1:]
+    promocao = re.search(r"=([A-Z])", saida)
+    if promocao and mapa is not MAPA_EN and promocao.group(1) in mapa:
+        saida = saida[:promocao.start(1)] + mapa[promocao.group(1)] + saida[promocao.end(1):]
     saida = re.sub(r"^[0o]-[0o](-[0o])?", lambda m: m.group(0).upper().replace("0", "O"), saida)
     return saida
 
@@ -216,3 +256,59 @@ def codigo_nag_de_lado(simbolo: str, *, brancas_jogaram: bool) -> int | None:
         return None
     brancas = (not brancas_jogaram) if base == 22 else brancas_jogaram
     return base if brancas else base + 1
+
+
+# ----------------------------------------------------------------------
+# O idioma da notação, pelo inventário de letras (M-12)
+# ----------------------------------------------------------------------
+
+#: Quantos lances com letra o inventário pede para decidir; abaixo disto, com a maioria em
+#: figurina, o livro é de figurinas.
+LANCES_PARA_DECIDIR = 20
+FRACAO_DE_FIGURINA = 0.8
+
+
+@dataclass(frozen=True)
+class Inventario:
+    """O idioma da notação de um livro, e como se chegou a ele."""
+
+    idioma: str              # "en", "pt"… ; "figurina"; ou "" quando indeciso
+    mapa: Mapping[str, str]
+    letras: tuple[str, ...]  # as letras de peça vistas
+    com_letra: int
+    com_figurina: int
+    indeciso: bool
+
+
+def inventario(textos) -> Inventario:
+    """O idioma da notação pelo **inventário de letras**, sem replay (M-12).
+
+    Contam só os lances com letra de peça. O idioma é o cujo conjunto de letras **contém todas** as
+    vistas (`{D, T, R, B}` dá português; `Q` ou `N` dá inglês). Com menos de `LANCES_PARA_DECIDIR`
+    lances com letra e ≥ 80% dos lances em figurina, o livro é de figurinas (e não indeciso). O
+    resíduo — `{R, B}`, que é inglês e português ao mesmo tempo — fica indeciso, com o mapa inglês:
+    o desempate pela legalidade é do replay (M-20 (i), na ME-04a). O `R` não decide sozinho."""
+    vistas: dict[str, int] = {}
+    com_letra = com_figurina = 0
+    for texto in textos:
+        for token in tokens(texto):
+            if token.tipo != "lance" or not token.peca_bruta:
+                continue
+            if token.peca_bruta in FIGURINAS:
+                com_figurina += 1
+                continue
+            com_letra += 1
+            vistas[token.peca_bruta] = vistas.get(token.peca_bruta, 0) + 1
+    letras = tuple(sorted(vistas))
+    total = com_letra + com_figurina
+    if com_letra < LANCES_PARA_DECIDIR and total and com_figurina / total >= FRACAO_DE_FIGURINA:
+        return Inventario("figurina", MAPA_EN, letras, com_letra, com_figurina, False)
+    candidatos = [idioma for idioma, mapa in MAPAS.items() if set(vistas) <= set(mapa)]
+    mapas_distintos = {tuple(sorted(MAPAS[i].items())) for i in candidatos}
+    if len(mapas_distintos) == 1:
+        return Inventario(candidatos[0], MAPAS[candidatos[0]], letras, com_letra, com_figurina, False)
+    if not candidatos:
+        # Letras de dois idiomas (ruído do OCR, citação): o que cobre mais lances vistos.
+        melhor = max(MAPAS, key=lambda i: sum(n for c, n in vistas.items() if c in MAPAS[i]))
+        return Inventario(melhor, MAPAS[melhor], letras, com_letra, com_figurina, True)
+    return Inventario("", MAPA_EN, letras, com_letra, com_figurina, True)

@@ -54,7 +54,7 @@ from core.estilo_do_livro import PISO_DO_SIMBOLO
 # os nomes de hoje ficam aqui, os mesmos objetos (`xadrez.tokens is tokens.tokens`).
 from core.estrutura.tokens import (  # noqa: F401
     _NUMERO, _PECAS, _RE_TOKEN, _SUFIXO, FIGURINA_DA_LETRA, FIGURINAS, NAGS_AMBIGUOS, Token,
-    _codigo_do_simbolo, _lance, codigo_nag, lance_em_san, tokens)
+    _codigo_do_simbolo, _lance, codigo_nag, inventario, lance_em_san, tokens)
 from core.estrutura.cabecalho import RE_CABECALHO as _RE_CABECALHO  # noqa: F401
 from core.estrutura.replay import (  # noqa: F401
     CUSTO_INSERIR, CUSTO_REMOVER, _jogar, _novo_board, _posicao_do_fen, custo_da_troca)
@@ -96,6 +96,13 @@ class Segmento:
     aviso: str = ""                # "diagrama n não bate com a linha" quando ele re-sincronizou uma linha
 
 
+def mapa_dos_blocos(blocos: Sequence[Bloco]) -> dict[str, str]:
+    """O mapa do idioma da notação dos blocos, pelo inventário de letras do núcleo (M-12): num
+    livro em português, `Cf3` é cavalo e `R` é rei; indeciso, o mapa inglês."""
+    textos = [_texto_de_notacao(b) for b in blocos if e_notacao(b)]
+    return dict(inventario(textos).mapa)
+
+
 def e_notacao(bloco: Bloco) -> bool:
     """O bloco é uma linha de jogo: parágrafo de notação, ou com trechos `lance` marcados."""
     if not isinstance(bloco, Paragrafo) or isinstance(bloco, Titulo):
@@ -122,7 +129,7 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     """
     saida: list[Segmento] = []
     atual: Segmento | None = None
-    linha = Linha()
+    linha = Linha(mapa=mapa_dos_blocos(blocos))
     houve_lance = False
 
     def abrir(i: int, fen: str = "", diagrama_id: str = "", aviso: str = "") -> None:
@@ -202,7 +209,8 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
     segmento = next((s for s in segmentos(blocos) if s.inicio <= i_alvo < s.fim), None)
     if segmento is None:
         return Posicao(_novo_board(""), "w", None, ["o cursor não está numa linha de jogo"])
-    linha = Linha(segmento.fen_inicial)
+    mapa = mapa_dos_blocos(blocos)
+    linha = Linha(segmento.fen_inicial, mapa)
     avisos: list[str] = [segmento.aviso] if segmento.aviso else []
     for i in range(segmento.inicio, min(segmento.fim, i_alvo + 1)):
         bloco = blocos[i]
@@ -256,8 +264,9 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
     marcas no texto.
     """
     problemas: list[Problema] = []
+    mapa = mapa_dos_blocos(blocos)
     for segmento in segmentos(blocos):
-        linha = Linha(segmento.fen_inicial)
+        linha = Linha(segmento.fen_inicial, mapa)
         # depois de um erro a linha continua com o lance sugerido (quando há um só) para
         # não marcar todo lance seguinte como ilegal por arrasto
         for i in range(segmento.inicio, segmento.fim):
@@ -277,7 +286,7 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
                     board = linha.board
                     if linha.jogar(token.texto):
                         continue
-                    lido = lance_em_san(token.texto).rstrip("+#!?")
+                    lido = lance_em_san(token.texto, mapa).rstrip("+#!?")
                     melhor, empatados, custo = melhor_lance_legal(board, lido)
                     sugestao = melhor if melhor and len(empatados) == 1 and custo <= 1.6 else ""
                     mensagem = f"{token.texto} não é legal aqui" + (f"; talvez {sugestao}" if sugestao else "")

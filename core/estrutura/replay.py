@@ -21,9 +21,9 @@ O `python-chess` se importa tarde, dentro das funções, como no editor: abrir o
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
-from core.estrutura.tokens import lance_em_san
+from core.estrutura.tokens import MAPA_EN, MAPAS, lance_em_san
 
 #: Inserir um caractere no lido custa menos que trocar: no OCR o erro dominante é o caractere
 #: **perdido** (`Bxe5` lido `Be5`, `Qxf4` lido `Qx4`).
@@ -46,10 +46,11 @@ def _posicao_do_fen(fen: str) -> str:
     return fen.split()[0] if fen else ""
 
 
-def _jogar(board: Any, lance: str) -> tuple[Any, bool]:
-    """Tenta o lance na cópia; `(board novo, deu)` — o board original não muda."""
+def _jogar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN) -> tuple[Any, bool]:
+    """Tenta o lance na cópia; `(board novo, deu)` — o board original não muda. A letra de peça
+    passa pelo `mapa` do idioma da notação (M-12)."""
     try:
-        movimento = board.parse_san(lance_em_san(lance).rstrip("!?"))
+        movimento = board.parse_san(lance_em_san(lance, mapa).rstrip("!?"))
     except ValueError:
         return board, False
     novo = board.copy()
@@ -80,7 +81,9 @@ class LinhaDeJogo:
     antes de qualquer lance pende do primeiro lance: sai da posição inicial.
     """
 
-    def __init__(self, fen: str = ""):
+    def __init__(self, fen: str = "", mapa: Mapping[str, str] = MAPA_EN):
+        #: O mapa do idioma da notação do livro (M-12): `Cf3` joga em português.
+        self.mapa = mapa
         self.reiniciar(fen)
 
     def reiniciar(self, fen: str = "") -> None:
@@ -101,7 +104,7 @@ class LinhaDeJogo:
             self.board, self.anterior = self.pilha.pop()
 
     def jogar(self, lance: str) -> bool:
-        novo, deu = _jogar(self.board, lance)
+        novo, deu = _jogar(self.board, lance, self.mapa)
         if deu:
             self.anterior, self.board = self.board, novo
         return deu
@@ -164,3 +167,24 @@ def melhor_lance_legal(board: Any, lido: str, confiancas: Sequence[float] | None
         if len(com_prefixo) == 1:
             return com_prefixo[0], com_prefixo, melhor_custo
     return melhor, empatados, melhor_custo
+
+
+#: Quantas falhas do mapa do livro num item fazem procurar outro idioma (M-12).
+FALHAS_PARA_IDIOMA_LOCAL = 3
+
+
+def idioma_local(lances: Sequence[str], mapa_do_livro: Mapping[str, str], fen: str = "") -> str | None:
+    """O idioma de uma **citação em outra notação** (M-12): num item em que o mapa do livro falha
+    `FALHAS_PARA_IDIOMA_LOCAL` vezes ou mais e outro mapa joga todos os lances, o idioma desse
+    outro mapa; senão `None`. É o "1.Sf3 Sf6" de uma partida alemã citada num livro inglês."""
+    linha = LinhaDeJogo(fen, mapa_do_livro)
+    falhas = sum(1 for lance in lances if not linha.jogar(lance))
+    if falhas < FALHAS_PARA_IDIOMA_LOCAL:
+        return None
+    for idioma, mapa in MAPAS.items():
+        if dict(mapa) == dict(mapa_do_livro):
+            continue
+        outra = LinhaDeJogo(fen, mapa)
+        if all(outra.jogar(lance) for lance in lances):
+            return idioma
+    return None

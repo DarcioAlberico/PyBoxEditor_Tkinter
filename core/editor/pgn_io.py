@@ -133,6 +133,8 @@ class _Escritor:
         return saida
 
     def _lances(self, game: Any, blocos: Sequence[Bloco], numero: int) -> str:
+        # O idioma da notação é do capítulo inteiro, e não da partida (M-12).
+        mapa = xadrez.mapa_dos_blocos(self.cap.blocos)
         node = game
         pilha: list[Any] = []
         variante_na_raiz = False
@@ -211,7 +213,7 @@ class _Escritor:
                     fechar_comentario()
                     board = node.board()
                     try:
-                        movimento = board.parse_san(xadrez.lance_em_san(token.texto).rstrip("!?"))
+                        movimento = board.parse_san(xadrez.lance_em_san(token.texto, mapa).rstrip("!?"))
                     except ValueError:
                         self.relatorio.aviso(f"partida {numero}: {token.texto} não é legal — a partida sai até ele")
                         prosa_final = texto[cursor:].strip()

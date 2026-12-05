@@ -248,7 +248,7 @@ def test_medir_tokens_sintetico():
             "controle_negativo": {}, "kasparov": {"jogados": 100, "lado_trocado": 0}}
     pior = {"paginas": {"p": {"jogados_referencia": 5, "jogados_leitura": 4, "falso_jogado": 1,
                               "lado_trocado_referencia": 0, "lado_trocado_leitura": 1,
-                              "tokenizacao": {"iguais": 9, "da_referencia": 10}}},
+                              "tokenizacao": {"iguais": 8, "da_referencia": 9}}},
             "controle_negativo": {"x": 1}, "kasparov": {"jogados": 99, "lado_trocado": 1}}
     falhas = mt.comparar(base, pior)
     assert len(falhas) == 7

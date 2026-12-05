@@ -6,8 +6,8 @@ de hoje, fixados pela tabela de paridade. A ME-03b os corrige, um a um, pela lis
 desvios: cada desvio tem aqui o teste que o prova, e a linha da paridade que ele muda leva
 `desvio: M-nn` com este teste. Desvio fora da lista é regressão.
 
-Este arquivo cobre a M-10 (as grafias de avaliação) e a M-11 (as ligaduras do modelo); a M-12
-vem nos commits seguintes.
+Este arquivo cobre a M-10 (as grafias de avaliação), a M-11 (as ligaduras do modelo) e a M-12
+(a peça bruta, os mapas e o inventário; as outras formas vêm nos commits seguintes).
 """
 
 from __future__ import annotations
@@ -162,3 +162,80 @@ def test_ligaduras_do_modelo():
     # A correção nunca reescreve a ligadura pela metade.
     correcao = notacao.Correcao(len(boxes) - 3, "B", "N", "Bxc6", "Nxc6")
     assert notacao.aplicar(boxes, [correcao]) == 0 and boxes[-3].char == "♗x"
+
+
+# ----------------------------------------------------------------------
+# M-12, parte 1: a peça bruta, os mapas e o inventário
+# ----------------------------------------------------------------------
+
+def test_letra_desconhecida_nao_vira_peao():
+    """`Cf3` era o lance de peão `f3`: a letra que o mapa inglês não tem sumia. Agora ela fica
+    (`peca_bruta`), não tem `san` no mapa inglês, e no português é o cavalo."""
+    for letra in "CDTLSAFP":
+        (lance,) = [t for t in tokens.tokens(f"1.{letra}f3") if t.tipo == "lance"]
+        assert (lance.texto, lance.peca_bruta, lance.san) == (f"{letra}f3", letra, ""), letra
+    assert not replay.LinhaDeJogo().jogar("Cf3")
+    portugues = replay.LinhaDeJogo(mapa=tokens.MAPAS["pt"])
+    assert portugues.jogar("Cf3") and portugues.board.piece_at(chess.F3).symbol() == "N"
+
+
+def test_R_rei_ou_torre_por_voto():
+    """O `R` é torre em inglês e rei em português: decide o inventário do livro."""
+    portugues = tokens.inventario(["1.e4 e5 2.Cf3 Cc6 3.Bb5 a6 4.Dxd4 Txd4 5.Re2"])
+    assert portugues.idioma == "pt" and portugues.mapa["R"] == "K"
+    ingles = tokens.inventario(["1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Qxd4 Rxd4 5.Ke2"])
+    assert ingles.idioma == "en" and ingles.mapa["R"] == "R"
+    so_r_e_b = tokens.inventario(["Re1 Bb5 Re2 Bc4"] * 10)
+    assert so_r_e_b.indeciso and so_r_e_b.mapa == tokens.MAPA_EN
+
+
+def test_livro_de_figurinas_nao_e_indeciso():
+    livro = tokens.inventario(["1.♘f3 ♘f6 2.c4 g6 3.♘c3 ♗g7 4.e4 d6 5.♗e2 O-O"])
+    assert livro.idioma == "figurina" and not livro.indeciso
+
+
+def test_inventario_sem_replay(monkeypatch):
+    """O inventário decide pelas letras, sem jogar nada (o replay não é chamado)."""
+    monkeypatch.setattr(replay.LinhaDeJogo, "jogar", lambda *a, **k: pytest.fail("jogou"))
+    assert tokens.inventario(["1.Sf3 Sf6 2.Lb5 Dxd4 Tb1 Kf1"] * 5).idioma == "de"
+    assert tokens.inventario(["1.Pf3 Pf6 2.Lb5 Dxd4 Tb1 Kf1"] * 5).idioma == "nl"
+    assert tokens.inventario(["1.Cf3 Cf6 2.Fb5 Dxd4 Tb1 Rf1"] * 5).idioma == "fr"
+    assert tokens.inventario(["1.Cf3 Cf6 2.Ab5 Dxd4 Tb1 Rf1"] * 5).idioma in ("es", "it")
+
+
+def test_colocacao_por_idioma():
+    """A letra de cor colada à figurina (`W♔d1`, `B♖h2`) é colocação de peças, e não lance."""
+    for texto in ("W♔d1", "B♖h2", "N♕d8", "P♘c3", "S♗e7", "Z♖a1"):
+        assert [t.tipo for t in tokens.tokens(texto)] == ["colocacao"], texto
+    # A figurina sem letra de cor continua lance.
+    assert [t.tipo for t in tokens.tokens("1.♔d1")] == ["numero", "lance"]
+
+
+def test_citacao_em_outra_notacao():
+    """Uma partida alemã citada num livro inglês: o mapa do livro falha, o alemão joga tudo."""
+    lances = ["e4", "e5", "Sf3", "Sc6", "Lb5", "a6", "La4", "Sf6"]
+    assert replay.idioma_local(lances, tokens.MAPA_EN) == "de"
+    assert replay.idioma_local(["e4", "e5", "Nf3", "Nc6"], tokens.MAPA_EN) is None
+
+
+def test_letra_latina_em_livro_de_figurinas():
+    """Num livro de figurinas, a letra latina (`B` lido no lugar de `♗`) entra pelo mapa inglês,
+    não vota, e nunca vira lance de peão."""
+    texto = "1.♘f3 ♘f6 2.c4 g6 3.♘c3 ♗g7 4.e4 d6 5.Be2 O-O 6.♗e3 ♘bd7 7.♕d2 ♖e8"
+    livro = tokens.inventario([texto])
+    assert livro.idioma == "figurina"
+    latina = [t for t in tokens.tokens(texto) if t.peca_bruta == "B"]
+    assert [(t.texto, t.san) for t in latina] == [("Be2", "Be2")]
+
+
+def test_voto_da_predicao_igual_ao_da_referencia():
+    """Nas quatro páginas do corpus, a leitura do OCR vota o mesmo idioma que a referência."""
+    referencias = RAIZ / "benchmarks" / "corpus_v2" / "references"
+    predicoes = RAIZ / "benchmarks" / "corpus_v2" / "predictions"
+    for referencia in sorted(referencias.glob("*.txt")):
+        predicao = predicoes / referencia.name
+        if not predicao.exists():
+            continue
+        certo = tokens.inventario([referencia.read_text(encoding="utf-8")])
+        lido = tokens.inventario([predicao.read_text(encoding="utf-8")])
+        assert (lido.idioma, lido.indeciso) == (certo.idioma, certo.indeciso), referencia.name
