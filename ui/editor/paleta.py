@@ -65,9 +65,9 @@ def simbolos_extras() -> list[tuple[str, str]]:
 
 def codigo_do_simbolo(simbolo: str) -> int | None:
     """O código do NAG de um símbolo unívoco da tabela (`⩲` → 14); `None` para os ambíguos e os que não são NAG."""
-    from core.editor import xadrez
+    from core.estrutura.tokens import codigo_nag
 
-    return xadrez._codigo_do_simbolo().get(simbolo)
+    return codigo_nag(simbolo)
 
 
 def precisa_da_fonte_de_simbolos(simbolo: str) -> bool:

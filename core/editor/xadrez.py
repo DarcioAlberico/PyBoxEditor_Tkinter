@@ -49,30 +49,15 @@ from core import nags
 from core.editor import dialeto, modelo
 from core.editor.modelo import Bloco, Capitulo, Diagrama, Livro, Paragrafo, Titulo, Trecho
 from core.estilo_do_livro import PISO_DO_SIMBOLO
-
-#: Figurina → letra inglesa; os dois lados usam as mesmas figurinas (a cor vem do lance).
-FIGURINAS = {"♔": "K", "♕": "Q", "♖": "R", "♗": "B", "♘": "N",
-             "♚": "K", "♛": "Q", "♜": "R", "♝": "B", "♞": "N"}
-FIGURINA_DA_LETRA = {"K": "♔", "Q": "♕", "R": "♖", "B": "♗", "N": "♘"}
+# As primitivas de texto da notação moram no núcleo do motor de estrutura desde a ME-03 (M-46);
+# os nomes de hoje ficam aqui, os mesmos objetos (`xadrez.tokens is tokens.tokens`).
+from core.estrutura.tokens import (  # noqa: F401
+    _NUMERO, _PECAS, _RE_TOKEN, _SUFIXO, FIGURINA_DA_LETRA, FIGURINAS, NAGS_AMBIGUOS, Token,
+    _codigo_do_simbolo, _lance, lance_em_san, tokens)
 #: As letras das peças por idioma (a inicial de `KQRBN` em cada língua).
 LETRAS = {"en": "KQRBN", "pt": "RDTBC", "es": "RDTAC", "fr": "RDTFC", "de": "KDTLS", "it": "RDTAC"}
 #: Estilos de parágrafo em que a notação mora.
 ESTILOS_DE_NOTACAO = ("notacao", "comentario")
-_PECAS = "KQRBN" + "".join(FIGURINAS)
-_NUMERO = r"(?P<numero>\d{1,3})(?P<pontos>\.\.\.|…|\.)"
-
-
-def _lance(nome: str) -> str:
-    """O padrão de um lance SAN (letra ou figurina, roque, promoção, xeque), num grupo chamado `nome`."""
-    return (r"(?P<" + nome + r">(?:[" + _PECAS + r"][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x?[a-h]?[1-8](?:=?[" + _PECAS
-            + r"])?|[Oo0]-[Oo0](?:-[Oo0])?)[+#]?)")
-
-
-_SUFIXO = r"(?P<sufixo>[!?]{1,2}|[±∓⩱⩲=∞□⨀⇄⌓△▼]|\+-|-\+)?"
-_RE_TOKEN = re.compile(
-    r"(?P<abre>[(\[])|(?P<fecha>[)\]])|" + _NUMERO + r"(?:\s*" + _lance("lance_do_numero") + r")?|"
-    + _lance("lance") + _SUFIXO
-    + r"|(?P<resultado>1-0|0-1|½-½|1/2-1/2|\*)|(?P<nag>[!?]{1,2}|[±∓⩱⩲=∞□⨀⇄⌓△▼⯹]|\+-|-\+)(?![\w])")
 _RE_LANCE_INTEIRO = re.compile(r"^" + _lance("lance") + r"$")
 _RE_LETRA_DE_PECA = re.compile(r"^([" + _PECAS + r"])")
 _RE_PROMOCAO = re.compile(r"=([" + _PECAS + r"])")
@@ -87,58 +72,9 @@ JOGADORES_CONHECIDOS = {
     "Polgar": "Judit", "Yusupov": "Artur", "Dvoretsky": "Mark", "Nunn": "John", "Aagaard": "Jacob",
     "Nepomniachtchi": "Ian", "Ding": "Liren", "Gukesh": "Dommaraju", "Mecking": "Henrique",
 }
-#: Os sinais que também são outra coisa: não se marcam sozinhos como NAG.
-NAGS_AMBIGUOS = frozenset({"=", "∞", "+", "#"})
-
-
 # ----------------------------------------------------------------------
 # Tokens
 # ----------------------------------------------------------------------
-
-@dataclass
-class Token:
-    tipo: str            # "numero" | "lance" | "abre" | "fecha" | "nag" | "resultado"
-    texto: str
-    inicio: int
-    fim: int
-    numero: int | None = None
-    lado: str = ""       # do número: "w" (`23.`) ou "b" (`23…`); do lance, o que o número disse
-
-
-def tokens(texto: str) -> list[Token]:
-    """Os tokens de notação de um texto, na ordem, com o deslocamento de cada um."""
-    saida: list[Token] = []
-    for m in _RE_TOKEN.finditer(texto):
-        if m.group("abre"):
-            saida.append(Token("abre", m.group("abre"), m.start(), m.end()))
-        elif m.group("fecha"):
-            saida.append(Token("fecha", m.group("fecha"), m.start(), m.end()))
-        elif m.group("numero"):
-            lado = "b" if m.group("pontos") in ("...", "…") else "w"
-            fim_do_numero = m.start("pontos") + len(m.group("pontos"))
-            saida.append(Token("numero", texto[m.start():fim_do_numero], m.start(), fim_do_numero,
-                               int(m.group("numero")), lado))
-            if m.group("lance_do_numero"):
-                saida.append(Token("lance", m.group("lance_do_numero"), m.start("lance_do_numero"),
-                                   m.end("lance_do_numero"), int(m.group("numero")), lado))
-        elif m.group("lance"):
-            lance = Token("lance", m.group("lance"), m.start("lance"), m.end("lance"))
-            saida.append(lance)
-            if m.group("sufixo"):
-                saida.append(Token("nag", m.group("sufixo"), m.start("sufixo"), m.end("sufixo")))
-        elif m.group("resultado"):
-            saida.append(Token("resultado", m.group("resultado"), m.start(), m.end()))
-        elif m.group("nag"):
-            saida.append(Token("nag", m.group("nag"), m.start(), m.end()))
-    return saida
-
-
-def lance_em_san(texto: str) -> str:
-    """`♘f3` → `Nf3`, `0-0` → `O-O`, `e8=♕+` → `e8=Q+` — o que o `python-chess` lê."""
-    saida = "".join(FIGURINAS.get(c, c) for c in texto)
-    saida = re.sub(r"^[0o]-[0o](-[0o])?", lambda m: m.group(0).upper().replace("0", "O"), saida)
-    return saida
-
 
 # ----------------------------------------------------------------------
 # Segmentos e a posição
@@ -582,15 +518,6 @@ def marcar_lances(blocos: Sequence[Bloco]) -> int:
             modelo.aplicar_formato(bloco, token.inicio, token.fim, papel="lance")
             n += 1
     return n
-
-
-def _codigo_do_simbolo() -> dict[str, int]:
-    """símbolo → código do NAG, só para os unívocos (o `POR_CODIGO` invertido, §11.6)."""
-    contagem: dict[str, list[int]] = {}
-    for nag in nags.TABELA:
-        if nag.simbolo:
-            contagem.setdefault(nag.simbolo, []).append(nag.codigo)
-    return {s: codigos[0] for s, codigos in contagem.items() if len(codigos) == 1 and s not in NAGS_AMBIGUOS}
 
 
 def marcar_nags(blocos: Sequence[Bloco]) -> tuple[int, list[str]]:

@@ -56,14 +56,25 @@ def nome_no_wheel(caminho: str | Path, dist: str) -> str:
     return relativo
 
 
-def verificar_wheel(wheel: str | Path) -> list[str]:
-    """Os nomes que faltam no wheel, pela mesma lista e pela regra de `nome_no_wheel`."""
+def pacotes_do_core(raiz: str | Path) -> list[str]:
+    """Os `__init__.py` de todo pacote de `core/` na árvore (ME-03 do motor de estrutura,
+    M-63): o `pyproject.toml` lista os pacotes um a um, e um pacote novo que ficasse fora
+    da lista sairia do wheel calado — o `core.estrutura` seria o primeiro."""
+    base = Path(raiz).resolve()
+    return sorted(p.relative_to(base).as_posix() for p in (base / "core").rglob("__init__.py")
+                  if "__pycache__" not in p.parts)
+
+
+def verificar_wheel(wheel: str | Path, raiz: str | Path | None = None) -> list[str]:
+    """Os nomes que faltam no wheel, pela mesma lista e pela regra de `nome_no_wheel`, e
+    todo pacote de `core/` da árvore."""
     wheel = Path(wheel)
     nome, versao = wheel.name.split("-")[:2]
     dist = f"{nome}-{versao}"
     with zipfile.ZipFile(wheel) as arquivo:
         nomes = set(arquivo.namelist())
     esperados = [nome_no_wheel(c, dist) for c in RECURSOS_OBRIGATORIOS if c not in _SO_NO_BUNDLE]
+    esperados += pacotes_do_core(raiz if raiz is not None else Path(__file__).resolve().parent.parent)
     return [n for n in esperados if n not in nomes]
 
 
@@ -75,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.wheel:
-        faltam = verificar_wheel(args.wheel)
+        faltam = verificar_wheel(args.wheel, args.raiz)
         if faltam:
             print(f"Recursos ausentes no wheel {args.wheel.name}:", file=sys.stderr)
             for nome in faltam:

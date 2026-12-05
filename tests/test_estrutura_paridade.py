@@ -81,3 +81,17 @@ def test_paridade_do_kasparov():
     agora = {caso["id"]: caso for caso in paridade.casos_do_kasparov(epub)}
     for linha in linhas:
         assert agora[linha["id"]]["saida"] == linha["saida"], linha["id"]
+
+
+def test_identidade_dos_reexportados():
+    """O editor e o OCR reexportam os nomes do núcleo, e não cópias: `monkeypatch` de uma
+    primitiva se faz no módulo do núcleo, e vale para os dois."""
+    from core import notacao
+    from core.editor import xadrez
+    from core.estrutura import tokens
+
+    assert xadrez.FIGURINAS is notacao.FIGURINAS is tokens.FIGURINAS
+    assert notacao.GLIFOS_DE_XADREZ is tokens.GLIFOS_DE_XADREZ
+    for nome in ("FIGURINA_DA_LETRA", "NAGS_AMBIGUOS", "Token", "tokens", "lance_em_san",
+                 "_codigo_do_simbolo", "_RE_TOKEN", "_PECAS"):
+        assert getattr(xadrez, nome) is getattr(tokens, nome), nome

@@ -11,7 +11,8 @@ dynamic = ["dependencies"]
 
 [tool.setuptools]
 packages = [
-    "core", "core.dados", "core.services", "core.editor", "core.biblioteca", "config", "ui", "ui.editor",
+    "core", "core.dados", "core.services", "core.editor", "core.biblioteca", "core.estrutura", "config",
+    "ui", "ui.editor",
     "assets", "assets.fonts", "assets.lexico",
 ]
 

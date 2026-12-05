@@ -30,6 +30,7 @@ from typing import Any, Sequence
 from core.editor import modelo, xadrez
 from core.editor.conversao import Cronometro, RelatorioDeConversao
 from core.editor.modelo import Bloco, Capitulo, Diagrama, Livro, Paragrafo, Titulo, Trecho
+from core.estrutura.tokens import codigo_nag
 
 RESULTADOS = {"1-0": "1-0", "0-1": "0-1", "½-½": "1/2-1/2", "1/2-1/2": "1/2-1/2", "*": "*"}
 
@@ -94,7 +95,6 @@ class _Escritor:
         self.livro = livro
         self.cap = cap
         self.relatorio = relatorio
-        self.codigos = xadrez._codigo_do_simbolo()
 
     def partidas(self) -> list[Any]:
         import chess.pgn
@@ -191,7 +191,7 @@ class _Escritor:
                 if token.tipo == "nag":
                     codigo = _nag_de(bloco.trechos, token.inicio, token.fim)
                     if codigo is None:
-                        codigo = self.codigos.get(token.texto)
+                        codigo = codigo_nag(token.texto)
                     if codigo is None:
                         comentario.append(token.texto)
                         self.relatorio.aviso(f"partida {numero}: NAG sem código no padrão ({token.texto}) saiu como "

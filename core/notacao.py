@@ -41,15 +41,11 @@ from typing import List, Optional, Sequence, Tuple
 import chess
 
 from core.box_model import BoxEntry
-
-
-# Figurina -> letra. O livro usa um conjunto só para os dois lados (ver F1.1),
-# então o glifo não diz a cor: quem diz é a paridade do número do lance, que o
-# tabuleiro acompanha de graça.
-FIGURINAS = {
-    "♔": "K", "♕": "Q", "♖": "R", "♗": "B", "♘": "N",
-    "♚": "K", "♛": "Q", "♜": "R", "♝": "B", "♞": "N",
-}
+# As figurinas moram no núcleo do motor de estrutura desde a ME-03 (M-29): o `notacao` as
+# reexporta, e não o inverso, que fecharia o ciclo notacao ↔ estrutura. O livro usa um
+# conjunto só para os dois lados (F1.1): o glifo não diz a cor, quem diz é a paridade do
+# número do lance, que o tabuleiro acompanha de graça.
+from core.estrutura.tokens import FIGURINAS, GLIFOS_DE_XADREZ  # noqa: F401
 
 # Classe do modelo -> o caractere que ela significa no texto (F68).
 #
@@ -352,7 +348,6 @@ def parece_lance(texto: str) -> bool:
 # O token que é notação — a peneira estrita, para o roteamento por domínio
 # ----------------------------------------------------------------------
 
-GLIFOS_DE_XADREZ = frozenset(FIGURINAS) | frozenset("♙♟")
 _PECAS_SAN = "KQRBN" + "".join(sorted(GLIFOS_DE_XADREZ))
 #: Um lance de SAN, com número de lance, promoção, xeque e avaliação
 #: opcionais. É mais estrito que `parece_lance`, e tem de ser: aquele aceita
