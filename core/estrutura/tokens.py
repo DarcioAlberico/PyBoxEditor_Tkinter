@@ -63,6 +63,9 @@ MAPAS: Mapping[str, Mapping[str, str]] = {
 }
 #: Os prefixos de cor da colocação de peças (`W♔d1`, `B♖h2`): en `W`/`B`, es e fr `B`/`N`, pt
 #: `B`/`P`, de `W`/`S`, nl `W`/`Z`. A letra colada a uma figurina é cor, e não peça.
+#: Os mapas conhecidos, pelo id: só eles usam o cache do `lance_em_san` (um dicionário de fora
+#: pode mudar, e o id dele se reusar).
+_MAPA_CONHECIDO: dict[int, Mapping[str, str]] = {id(m): m for m in MAPAS.values()}
 PREFIXOS_DE_COR = "WBNPSZ"
 
 #: A lista fechada das grafias de avaliação e o código de cada uma (M-10). As do mesmo código
@@ -268,7 +271,26 @@ def _marcar_perguntas(texto: str, saida: list[Token]) -> None:
             token.ambiguo = True
 
 
+#: O cache do `lance_em_san` por mapa conhecido (os de `MAPAS`): o mesmo lance se repete milhares
+#: de vezes num livro, e a conversão custava 3 s no Dvoretsky (ME-04a, L-16).
+_CACHE_DO_SAN: dict[int, dict[str, str]] = {}
+_TETO_DO_CACHE = 200_000
+
+
 def lance_em_san(texto: str, mapa: Mapping[str, str] = MAPA_EN) -> str:
+    conhecido = _MAPA_CONHECIDO.get(id(mapa))
+    if conhecido is not mapa:
+        return _lance_em_san(texto, mapa)
+    cache = _CACHE_DO_SAN.setdefault(id(mapa), {})
+    saida = cache.get(texto)
+    if saida is None:
+        saida = _lance_em_san(texto, mapa)
+        if len(cache) < _TETO_DO_CACHE:
+            cache[texto] = saida
+    return saida
+
+
+def _lance_em_san(texto: str, mapa: Mapping[str, str] = MAPA_EN) -> str:
     """`♘f3` → `Nf3`, `0-0` → `O-O`, `e8=♕+` → `e8=Q+` — o que o `python-chess` lê. A cruz
     (`†`/`‡`) sai do lance: o replay é quem diz se ela é xeque, mate ou nota. A letra de peça e a
     da promoção passam pelo `mapa` do idioma (`Cf3` → `Nf3` em português); a que ele não tem
@@ -360,13 +382,17 @@ def inventario(textos) -> Inventario:
     o desempate pela legalidade é do replay (M-20 (i), na ME-04a). O `R` não decide sozinho."""
     vistas: dict[str, int] = {}
     com_letra = com_figurina = 0
-    textos = list(textos)
-    com_ponto = sum(1 for texto in textos for t in tokens(texto) if t.tipo == "numero")
-    sem_ponto = sum(1 for texto in textos for t in tokens(texto, numero_sem_ponto=True)
-                    if t.tipo == "numero") - com_ponto
-    dominante = sem_ponto > com_ponto
+    # Uma tokenização só, com o número sem ponto ligado: o número com ponto e os lances saem
+    # iguais aos de sem ele, e o sem ponto se distingue pelo texto (só dígitos).
+    com_ponto = sem_ponto = 0
     for texto in textos:
-        for token in tokens(texto):
+        for token in tokens(texto, numero_sem_ponto=True):
+            if token.tipo == "numero":
+                if token.texto.isdigit():
+                    sem_ponto += 1
+                else:
+                    com_ponto += 1
+                continue
             if token.tipo != "lance" or not token.peca_bruta:
                 continue
             if token.peca_bruta in FIGURINAS:
@@ -374,6 +400,7 @@ def inventario(textos) -> Inventario:
                 continue
             com_letra += 1
             vistas[token.peca_bruta] = vistas.get(token.peca_bruta, 0) + 1
+    dominante = sem_ponto > com_ponto
     letras = tuple(sorted(vistas))
     total = com_letra + com_figurina
     if com_letra < LANCES_PARA_DECIDIR and total and com_figurina / total >= FRACAO_DE_FIGURINA:

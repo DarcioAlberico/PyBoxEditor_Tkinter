@@ -1,0 +1,788 @@
+"""A árvore de cada partida de um livro, pelo replay (ME-04a do motor de estrutura: M-13, M-20, M-21).
+
+**Por que existe.** O replay (`replay.py`) joga uma linha; o livro escreve uma árvore: a linha
+principal, as variantes entre parênteses, o número que volta a um ponto já passado ("12...Ra6;
+12...Ra7"), os ramos rotulados (`a)`, `W3a)`), a hipótese ("If 3.Bc4 Bc5, but 3.Bb5"), a fonte dentro
+da variante, a lacuna de lances, o diagrama que abre uma posição nova. Este módulo percorre os itens
+neutros de um livro (`itens.py`) e monta, para cada partida, a árvore que o texto descreve, com as
+âncoras e as suspeitas (`modelo.py`); o lance que não joga fica `lance_ilegal` com até 3
+alternativas, e a linha, abandonada até um número que case — nunca joga o lance seguinte pelo lado
+errado, nem segue sobre uma proposta.
+
+**Por que fora do `replay.py`**, onde a §4.2 da spec põe a segmentação: `import core.notacao` só pode
+carregar os tokens e o replay (M-29, `tests/test_estrutura_pura.py`), e a árvore precisa dos itens,
+do modelo e do cabeçalho. O `estruturar` (ME-04c) é quem a chama; o editor a usa desde a M-82.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any, Mapping, Optional, Sequence
+
+from core.estrutura.cabecalho import RE_CABECALHO
+from core.estrutura.itens import Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, contexto_de
+from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, SuspeitaDeEstrutura, Variante
+from core.estrutura.replay import (_jogar, _movimento_longo, ancorados, custo_da_troca,
+                                   posicao_de_partida)
+from core.estrutura.tokens import MAPAS, Token, codigo_nag, inventario, lance_em_san, tokens
+
+
+# ----------------------------------------------------------------------
+# A árvore de cada partida, pelo replay (M-13, M-20, M-21)
+# ----------------------------------------------------------------------
+
+#: A profundidade máxima de variante (a real é ≤ 3); além dela, `parcial`/`profundidade`.
+PROFUNDIDADE_MAXIMA = 8
+#: Quantos itens sem lance um parêntese aberto atravessa antes de se fechar por regra.
+ITENS_DO_PARENTESE = 3
+#: Quantos meios-lances da primeira linha escolhem a raiz de uma partida (M-20 (d)).
+MEIOS_LANCES_DA_RAIZ = 4
+#: O ruído (M-21): mais de metade dos lances ancorados do item falhando, ou mais de 20 seguidos.
+FALHAS_SEGUIDAS_DE_RUIDO = 20
+
+#: Os marcadores da hipótese (M-20 (e)): os condicionais abrem profundidade +1 sempre; os
+#: temporais, só quando o lance ramifica. A hipótese fecha no fim da frase, num adversativo ou no
+#: número que volta ao ponto onde ela abriu.
+CONDICIONAIS = frozenset({"if", "could", "would", "instead", "se", "caso", "si", "wenn", "falls",
+                          "statt", "anstatt", "em vez", "invece"})
+TEMPORAIS = frozenset({"after", "após", "apos", "depois", "nach", "tras", "après", "dopo"})
+ADVERSATIVOS = frozenset({"but", "mas", "aber", "pero", "mais", "ma", "however", "porém", "porem"})
+#: O rótulo de ramo (M-13): `a)`, `A1)`, `W3a)`, com ao menos uma letra ou dígito, e não uma casa
+#: (`e4)` é o fim de uma variante); no começo do item ou depois de `;`.
+_RE_ROTULO = re.compile(r"(?:^|(?<=;))\s*(?P<rotulo>(?![a-h][1-8]\))[A-Z]?\d*[a-z]?\d*)\)")
+#: A omissão de lances entre dois números (M-20 (j)): reticências soltas, `…` ou `etc.`.
+_RE_OMISSAO = re.compile(r"(?:^|\s)(?:\.\.\.|…|etc\.?)(?:\s|$)")
+_RE_FIM_DE_FRASE = re.compile(r"[.!?;:](?:\s|$)")
+
+
+@dataclass
+class _No:
+    """Um nó da árvore em construção: a posição **depois** do lance (a raiz: a de partida)."""
+
+    board: Any
+    lance: Optional[Lance] = None
+    pai: Optional["_No"] = None
+    filhos: list = field(default_factory=list)
+    rotulo: str = ""
+    rotulado: bool = False
+    #: Criado dentro de hipótese, parêntese ou rótulo: a linha que o texto retoma fora deles, se
+    #: vier depois, passa à frente dele e vira a principal (M-13, §4.6c (b)).
+    secundario: bool = False
+    #: O item em que o nó nasceu: a alternativa aberta num item anterior não se continua no empate.
+    item: int = -1
+    nags: list = field(default_factory=list)
+    comentario: list = field(default_factory=list)
+
+    def chave(self) -> tuple[int, str]:
+        return self.board.fullmove_number, "w" if self.board.turn else "b"
+
+
+@dataclass
+class _Quadro:
+    """Um nível da pilha: o nó corrente, a base de onde ele abriu e se a linha foi abandonada
+    (M-20 (c)). `tipo` é `raiz`, `parentese` ou `hipotese`; `pendente` diz que o parêntese abriu
+    e ainda não teve lance (o primeiro número decide o ponto do ramo)."""
+
+    no: Optional[_No]
+    tipo: str = "raiz"
+    base: Optional[_No] = None
+    pendente: bool = False
+    abandonado: bool = False
+    sem_posicao: bool = False
+    itens_sem_lance: int = 0
+
+
+@dataclass
+class _Partida:
+    raiz: _No
+    ancoras: list
+    estado: str = "integra"
+    motivo: Optional[str] = None
+    resultado: Optional[CampoDoCabecalho] = None
+    idioma: str = "en"
+
+
+@dataclass(frozen=True)
+class ReplayDoLivro:
+    """O que o replay devolve na ME-04a: as partidas, as suspeitas e as contagens dos baldes da
+    §5 (a `EstruturaDoLivro`, com as marcas e as ligações, é da ME-04c)."""
+
+    partidas: tuple[PartidaDoLivro, ...]
+    suspeitas: tuple[SuspeitaDeEstrutura, ...]
+    contagens: dict
+
+
+def rotulo_de_ramo(texto: str) -> str:
+    """O rótulo de ramo no começo do item (`a)`, `A1)`, `W3a)`; M-13), ou "". A casa seguida de
+    `)` (`e4)`) é o fim de uma variante, e o `)` sozinho é o fecho que caiu na linha seguinte."""
+    m = _RE_ROTULO.match(texto)
+    return m.group("rotulo") if m and m.group("rotulo") else ""
+
+
+def _sha12(texto: str) -> str:
+    import hashlib
+    return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:12]
+
+
+def _ancestrais(no: Optional[_No]):
+    while no is not None:
+        yield no
+        no = no.pai
+
+
+def _profundidade(no: _No) -> int:
+    """Quantas vezes o caminho da raiz até o nó sai da linha principal (filho que não é o primeiro)."""
+    n = 0
+    while no.pai is not None:
+        if no.pai.filhos and no.pai.filhos[0] is not no:
+            n += 1
+        no = no.pai
+    return n
+
+
+class _Arvore:
+    """O percurso dos itens de um livro, item a item, com a pilha de quadros."""
+
+    def __init__(self, idioma: str, mapa: Mapping[str, str], numero_sem_ponto: bool, modo: str):
+        self.idioma = idioma
+        self.mapa = mapa
+        self.numero_sem_ponto = numero_sem_ponto
+        self.modo = modo
+        self.partidas: list[_Partida] = []
+        self.partida: Optional[_Partida] = None
+        self.pilha: list[_Quadro] = []
+        self.delimitado = True
+        self.diagrama: Optional[ItemDeDiagrama] = None
+        self.diagrama_ancora: Optional[Ancora] = None
+        self._linha_seguinte: list[str] = []
+        self.item_atual = -1
+        self.suspeitas: list[SuspeitaDeEstrutura] = []
+        self.contagens: dict[str, int] = {}
+        self.ultimo: Optional[_No] = None
+
+    # ---------------------------------------------------------------- contagens e suspeitas
+    def contar(self, balde: str, n: int = 1) -> None:
+        self.contagens[balde] = self.contagens.get(balde, 0) + n
+
+    def suspeitar(self, codigo: str, ancora: Ancora, lido: str, mensagem: str,
+                  alternativas: tuple[str, ...] = (), motivo: str = "") -> None:
+        ident = _sha12("|".join((codigo, str(ancora.pagina), ancora.contexto, lido,
+                                 alternativas[0] if alternativas else "")))
+        self.suspeitas.append(SuspeitaDeEstrutura(ident, codigo, motivo, ancora, mensagem, alternativas))
+        self.contar(codigo)
+
+    # ---------------------------------------------------------------- partidas
+    @property
+    def quadro(self) -> Optional[_Quadro]:
+        return self.pilha[-1] if self.pilha else None
+
+    def fechar_partida(self) -> None:
+        self.partida = None
+        self.pilha = []
+        self.ultimo = None
+
+    def abrir_partida(self, board: Any, ancora: Ancora) -> None:
+        self.partida = _Partida(_No(board), [ancora], idioma=self.idioma)
+        self.partidas.append(self.partida)
+        self.pilha = [_Quadro(self.partida.raiz)]
+        self.ultimo = None
+        self.delimitado = False
+
+    def parcial(self, motivo: str) -> None:
+        if self.partida is not None and self.partida.estado == "integra":
+            self.partida.estado, self.partida.motivo = "parcial", motivo
+
+    def delimitar(self) -> None:
+        """Título, cabeçalho, resultado, número de exercício: a pilha zera e o próximo `1.` abre
+        partida (M-20 (d), (g)). O título não fecha a partida: só o `1.` que vier depois."""
+        if self.partida is not None and self.pilha:
+            self.pilha = self.pilha[:1]
+        self.delimitado = True
+
+    # ---------------------------------------------------------------- itens
+    def item_de_diagrama(self, item: ItemDeDiagrama, ancora: Ancora) -> None:
+        self.diagrama, self.diagrama_ancora = item, ancora
+
+    def item_de_titulo(self, item: ItemDeTitulo, ancora: Ancora, indice: int) -> None:
+        self.delimitar()
+        texto = item.texto or ""
+        if any(t.tipo == "lance" for t in tokens(texto, mapa=self.mapa)):
+            # O título com lance ancorado ("A) 6...e5"): rótulo mais os lances, buscados por
+            # (número, lado) no tronco da partida corrente (M-20 (g)).
+            self.item_de_texto(texto, ancora, indice, no_tronco=True)
+
+    def item_de_texto(self, texto: str, ancora: Ancora, indice: int, *, estilo: str = "",
+                      no_tronco: bool = False, toks=None, sim=None) -> None:
+        if estilo == "tabela":
+            return                                  # a tabela de teoria não entra no replay (M-20 (h))
+        self.item_atual = indice
+        rotulos = list(_RE_ROTULO.finditer(texto))
+        fechos_do_rotulo = {m.end() - 1 for m in rotulos if m.group("rotulo")}
+        if toks is None:
+            toks = tokens(texto, mapa=self.mapa, numero_sem_ponto=self.numero_sem_ponto)
+            sim = ancorados(texto, toks)
+        notacao = any(s for s in sim)
+        if not notacao and self.partida is not None:
+            for quadro in self.pilha:
+                if quadro.tipo == "parentese":
+                    quadro.itens_sem_lance += 1
+            self._fechar_parenteses_velhos(ancora)
+        # O cabeçalho "Nome – Nome" no começo do item, em profundidade 0, delimita (M-20 (g)).
+        if RE_CABECALHO.match(texto) and len(self.pilha) <= 1:
+            self.delimitar()
+            return
+        rotulo = rotulo_de_ramo(texto)
+        if rotulo.isdigit() and not self._tem_candidata(toks, sim):
+            # `2)` cujo lance não tem candidata na partida corrente é número de exercício, e não
+            # ramo: delimita, e o `1.` dele abre a partida do exercício (M-13).
+            self.delimitar()
+            rotulo = ""
+        falhas = seguidas = jogados_no_item = ancorados_no_item = 0
+        numero_pendente: Optional[tuple[int, str]] = None
+        fim_do_numero = 0
+        cursor = 0
+        hipotese_pendente = temporal_pendente = False
+        suspeitas_antes = len(self.suspeitas)
+        ultimo_lance_k = max((k for k, t in enumerate(toks) if t.tipo == "lance" and sim[k]), default=-1)
+        for k, token in enumerate(toks):
+            if token.tipo in ("colocacao", "lance_quebrado", "descritiva") or (token.tipo == "lance" and not sim[k]):
+                # O que não anda na partida fica no texto, e o texto vai ao comentário (M-50).
+                if token.tipo == "lance":
+                    self.contar("nao_ancorado")
+                continue
+            prosa = texto[cursor:token.inicio]
+            cursor = token.fim
+            hipotese_pendente, temporal_pendente = self._prosa(prosa, hipotese_pendente, temporal_pendente)
+            if token.tipo == "abre":
+                if notacao:
+                    self._abre()
+                continue
+            if token.tipo == "fecha":
+                if token.inicio in fechos_do_rotulo:
+                    continue                        # o `)` do rótulo de ramo não fecha nada
+                self._fecha()
+                continue
+            if token.tipo == "numero":
+                numero_pendente = (token.numero, token.lado) if token.numero else None
+                fim_do_numero = token.fim
+                if _RE_OMISSAO.search(prosa) and self.partida is not None and self.ultimo is not None:
+                    self._lacuna()                  # `1.e4 e5 … 9.h3`: lances omitidos (M-20 (j))
+                continue
+            if token.tipo == "resultado":
+                self._resultado(token, texto, toks, k, ancora, ultimo_lance_k)
+                continue
+            if token.tipo == "nag":
+                if self.ultimo is not None and self.partida is not None:
+                    self.ultimo.nags.append(token.texto)
+                continue
+            if token.tipo != "lance":
+                continue
+            ancorados_no_item += 1
+            if token.numero:
+                numero = (token.numero, token.lado)
+            elif numero_pendente is not None and not texto[fim_do_numero:token.inicio].strip():
+                numero = numero_pendente            # o número sem ponto, que sai à parte (`1 ♖e1`)
+            else:
+                numero = None
+            numero_pendente = None
+            lance_ancora = Ancora(ancora.pagina, ancora.item, token.inicio, token.fim, ancora.contexto)
+            resultado = self._lance(token, numero, lance_ancora, rotulo, hipotese_pendente,
+                                    temporal_pendente, no_tronco)
+            rotulo = ""
+            hipotese_pendente = temporal_pendente = False
+            if resultado == "jogado":
+                jogados_no_item += 1
+                seguidas = 0
+            elif resultado == "falhou":
+                falhas += 1
+                seguidas += 1
+        self._prosa(texto[cursor:], False, False)
+        # O ruído (M-21): uma suspeita só para o item, e nenhuma proposta.
+        if ancorados_no_item and (falhas * 2 > ancorados_no_item or seguidas > FALHAS_SEGUIDAS_DE_RUIDO) \
+                and falhas >= 3:
+            for suspeita in self.suspeitas[suspeitas_antes:]:
+                self.contagens[suspeita.codigo] -= 1
+            del self.suspeitas[suspeitas_antes:]
+            self.parcial("ruido")
+            self.suspeitar("partida_parcial", ancora, texto[:30], "o item é ruído: nenhuma proposta",
+                           motivo="ruido")
+
+    def _tem_candidata(self, toks, sim) -> bool:
+        """O primeiro lance numerado do item tem onde jogar na partida corrente?"""
+        if self.partida is None or not self.pilha or self.pilha[-1].no is None:
+            return False
+        for t, s in zip(toks, sim):
+            if t.tipo == "lance" and s and t.numero:
+                alvo = (t.numero, t.lado)
+                return any(no.chave() == alvo for no in _ancestrais(self.pilha[-1].no))
+        return False
+
+    # ---------------------------------------------------------------- a prosa entre os tokens
+    def _prosa(self, prosa: str, hipotese: bool, temporal: bool) -> tuple[bool, bool]:
+        """Os marcadores na prosa entre dois tokens: abre a hipótese pendente, ou a fecha no fim
+        da frase e no adversativo (M-20 (e)). A prosa vai ao comentário do último nó."""
+        if not prosa.strip():
+            return hipotese, temporal
+        palavras = [p.lower() for p in re.findall(r"[^\W\d_]+", prosa)]
+        if _RE_FIM_DE_FRASE.search(prosa) or ADVERSATIVOS.intersection(palavras):
+            self._fechar_hipoteses()
+            hipotese = temporal = False
+        texto_baixo = " " + " ".join(palavras) + " "
+        if any(f" {c} " in texto_baixo for c in CONDICIONAIS):
+            hipotese = True
+        elif TEMPORAIS.intersection(palavras):
+            temporal = True
+        if self.ultimo is not None and self.partida is not None:
+            self.ultimo.comentario.append(prosa.strip())
+        return hipotese, temporal
+
+    def _fechar_hipoteses(self) -> None:
+        while self.pilha and self.pilha[-1].tipo == "hipotese":
+            self.pilha.pop()
+        if self.pilha and self.pilha[-1].no is not None:
+            self.ultimo = self.pilha[-1].no
+
+    # ---------------------------------------------------------------- parênteses
+    def _abre(self) -> None:
+        if self.partida is None or not self.pilha:
+            return
+        if len(self.pilha) > PROFUNDIDADE_MAXIMA:
+            self.parcial("profundidade")
+        atual = self.pilha[-1]
+        self.pilha.append(_Quadro(atual.no, "parentese", base=atual.no, pendente=True,
+                                  abandonado=atual.abandonado, sem_posicao=atual.sem_posicao))
+
+    def _fecha(self) -> None:
+        self._fechar_hipoteses()
+        if len(self.pilha) > 1 and self.pilha[-1].tipo == "parentese":
+            self.pilha.pop()
+            if self.pilha[-1].no is not None:
+                self.ultimo = self.pilha[-1].no
+
+    def _fechar_parenteses_velhos(self, ancora: Ancora) -> None:
+        """O parêntese aberto há mais de `ITENS_DO_PARENTESE` itens sem lance se fecha por regra:
+        um `)` perdido pelo OCR, ou um `(` de prosa (M-20 (g))."""
+        while len(self.pilha) > 1 and self.pilha[-1].tipo == "parentese" \
+                and self.pilha[-1].itens_sem_lance > ITENS_DO_PARENTESE:
+            self.pilha.pop()
+            self.parcial("parentese_sem_par")
+            self.suspeitar("partida_parcial", ancora, "(", "parêntese sem par: fechado por regra",
+                           motivo="parentese_sem_par")
+
+    # ---------------------------------------------------------------- resultado e lacuna
+    def _resultado(self, token: Token, texto: str, toks, k: int, ancora: Ancora, ultimo_lance_k: int) -> None:
+        if self.partida is None:
+            self.delimitado = True
+            return
+        if len(self.pilha) > 1:
+            if self.ultimo is not None:
+                self.ultimo.comentario.append(token.texto)   # a fonte da variante (M-20 (g))
+            return
+        if k > ultimo_lance_k:
+            # O resultado no fim do item, em profundidade 0, fecha a partida.
+            self.partida.resultado = CampoDoCabecalho(token.texto, Ancora(
+                ancora.pagina, ancora.item, token.inicio, token.fim, ancora.contexto))
+            self._conferir_resultado(token.texto, ancora)
+            self.fechar_partida()
+            self.delimitado = True
+
+    def _conferir_resultado(self, resultado: str, ancora: Ancora) -> None:
+        if self.ultimo is None:
+            return
+        desfecho = self.ultimo.board.outcome()
+        if desfecho is None:
+            return
+        esperado = desfecho.result()
+        lido = resultado.replace("½", "1/2").replace("–", "-").replace("—", "-")
+        if lido in ("1-0", "0-1", "1/2-1/2") and lido != esperado:
+            self.suspeitar("resultado_contradiz_posicao", ancora, resultado,
+                           f"o resultado {resultado} contradiz a posição ({esperado})")
+
+    def _lacuna(self) -> None:
+        """Lances omitidos (M-20 (j)): a partida fica `parcial`/`lacuna`, e os lances seguintes vão a
+        `sem_posicao` até a próxima posição nova."""
+        self.parcial("lacuna")
+        if self.pilha:
+            self.pilha[-1].sem_posicao = True
+
+    # ---------------------------------------------------------------- o lance
+    def _lance(self, token: Token, numero, ancora: Ancora, rotulo: str, hipotese: bool,
+               temporal: bool, no_tronco: bool) -> str:
+        self.contar("lances_achados")
+        n, lado = numero if numero else (None, "")
+        # O `1.` só abre partida depois de um delimitador (M-20 (d)); a raiz é escolhida aqui.
+        if n == 1 and (self.partida is None or self.delimitado) and not no_tronco:
+            if not self._abrir_pela_raiz(token, lado, ancora):
+                self.contar("sem_posicao")
+                return "sem_posicao"
+        elif n is not None and self.diagrama is not None and self._posicao_nova(token, n, lado, ancora):
+            pass
+        if self.partida is None or not self.pilha:
+            self.contar("sem_posicao")
+            return "sem_posicao"
+        quadro = self.pilha[-1]
+        if quadro.sem_posicao:
+            self.contar("sem_posicao")
+            return "sem_posicao"
+        if hipotese and quadro.no is not None:
+            # A hipótese abre profundidade +1 a partir do nó corrente (M-20 (e)).
+            self.pilha.append(_Quadro(quadro.no, "hipotese", base=quadro.no, pendente=False))
+            quadro = self.pilha[-1]
+        base = self._base(quadro, n, lado, no_tronco)
+        quadro = self.pilha[-1]                     # o `_base` pode ter fechado uma hipótese
+        if base is not None and n is not None and len(self.pilha) == 1 and not no_tronco:
+            base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")))
+        if base is None:
+            if not quadro.abandonado:
+                self._sem_base(token, n, lado, ancora, quadro)
+            self.contar("abandonado")
+            return "abandonado"
+        quadro.pendente = False
+        quadro.abandonado = False
+        if temporal and base.filhos and base is not quadro.no:
+            self.pilha.append(_Quadro(base, "hipotese", base=base))
+            quadro = self.pilha[-1]
+        self.contar("tentado")
+        movimento = self._movimento(base.board, token)
+        if isinstance(movimento, str):
+            self._ilegal(token, base, ancora, movimento)
+            quadro.abandonado = True
+            quadro.no = base if quadro.no is None else quadro.no
+            return "falhou"
+        san = base.board.san(movimento)
+        existente = next((f for f in base.filhos if f.lance is not None and f.lance.san == san), None)
+        if existente is not None:
+            no = existente                          # referência: o lance igual a um nó que já existe
+        else:
+            novo = base.board.copy(stack=False)
+            novo.push(movimento)
+            lance = Lance(token.texto, san, n, lado or ("w" if base.board.turn else "b"), ancora)
+            secundario = bool(rotulo) or len(self.pilha) > 1
+            no = _No(novo, lance, base, rotulo=rotulo, rotulado=bool(rotulo), secundario=secundario,
+                     item=self.item_atual)
+            if base.filhos and all(f.secundario for f in base.filhos) and not secundario:
+                base.filhos.insert(0, no)           # a retomada é a principal (M-13, §4.6c (b))
+            else:
+                base.filhos.append(no)
+        self._conferir_xeque(token, no, ancora)
+        quadro.no = no
+        self.ultimo = no
+        self.contar("jogado_lido")
+        return "jogado"
+
+    def _base(self, quadro: _Quadro, n: Optional[int], lado: str, no_tronco: bool) -> Optional[_No]:
+        """A posição onde o lance se joga: a corrente, se o número a confirma; a do número que
+        retrocede, entre os ancestrais do quadro (M-20 (b), (c)); no parêntese recém-aberto sem
+        número, a de antes do último lance."""
+        atual = quadro.no
+        if atual is None:
+            return None
+        if no_tronco and n is not None:
+            no = self.partida.raiz
+            while True:
+                if no.chave() == (n, lado or no.chave()[1]):
+                    return no
+                if not no.filhos:
+                    return None
+                no = no.filhos[0]
+        if n is None:
+            if quadro.abandonado:
+                return None
+            if quadro.pendente:
+                return atual.pai if atual.pai is not None else atual
+            return atual
+        alvo = (n, lado or ("w" if atual.board.turn else "b"))
+        if not quadro.pendente and not quadro.abandonado and atual.chave() == alvo:
+            return atual
+        # A hipótese fecha no número que volta ao ponto onde ela abriu, ou antes dele.
+        while quadro.tipo == "hipotese" and len(self.pilha) > 1:
+            if any(no.chave() == alvo for no in _ancestrais(quadro.base)):
+                self.pilha.pop()
+                quadro = self.pilha[-1]
+                atual = quadro.no
+                if atual is not None and atual.chave() == alvo and not quadro.abandonado:
+                    return atual
+            else:
+                break
+        inicio = quadro.base if quadro.pendente and quadro.base is not None else atual
+        for no in _ancestrais(inicio):
+            if no.chave() == alvo:
+                return no
+        return None
+
+    def _empate_pela_principal(self, base: _No, token: Token, alvo: tuple[int, str]) -> _No:
+        """O número que casa com a posição corrente (numa alternativa) e com a da linha principal:
+        joga onde o lance é legal, e no empate vai à linha principal (M-20 (b)). Sem isso, o
+        parágrafo que segue uma alternativa ("4...♔f7!= was necessary." "5.♔e3!") a continuava."""
+        desvio = None
+        no = base
+        while no.pai is not None:
+            if no.pai.filhos[0] is not no:
+                desvio = no
+            no = no.pai
+        if desvio is None or desvio.item == self.item_atual:
+            return base                             # na principal, ou numa alternativa deste item
+        principal = self.partida.raiz
+        while principal.chave() != alvo and principal.filhos:
+            principal = principal.filhos[0]
+        if principal is base or principal.chave() != alvo:
+            return base
+        na_base = not isinstance(self._movimento(base.board, token), str)
+        na_principal = not isinstance(self._movimento(principal.board, token), str)
+        if na_base and na_principal:
+            self.contar("empates")
+        return principal if na_principal else base
+
+    def _sem_base(self, token: Token, n, lado, ancora: Ancora, quadro: _Quadro) -> None:
+        """O número que não casa com nenhuma posição: a linha fica `abandonada` até um número que
+        case (M-20 (c)). O lance legal na posição corrente com o número errado é
+        `numero_fora_de_ordem`; o salto para a frente, lacuna."""
+        atual = quadro.no
+        quadro.abandonado = True
+        if atual is not None and n is not None and n > atual.board.fullmove_number + 1:
+            self._lacuna()
+            return
+        self.parcial("dessincronia")
+        if atual is None or n is None:
+            return
+        if not isinstance(self._movimento(atual.board, token), str):
+            esperado = f"{atual.board.fullmove_number}{'.' if atual.board.turn else '...'}"
+            self.suspeitar("numero_fora_de_ordem", ancora, token.texto,
+                           f"{n}{'...' if lado == 'b' else '.'}{token.texto} é legal como {esperado}")
+
+    def _movimento(self, board: Any, token: Token):
+        """O movimento do lance na posição, ou o motivo de não jogar (`ilegal`, `ambiguo`)."""
+        import chess
+
+        san = lance_em_san(token.texto, self.mapa).rstrip("!?")
+        movimento = _movimento_longo(board, san)
+        if movimento is not None:
+            return movimento
+        try:
+            return board.parse_san(san)
+        except chess.AmbiguousMoveError:
+            return "ambiguo"
+        except ValueError:
+            return "ilegal"
+
+    def _ilegal(self, token: Token, base: _No, ancora: Ancora, motivo: str) -> None:
+        """M-21: `lance_ilegal` com até 3 alternativas legais; em `marcar`/`propor` o replay não
+        segue sobre a proposta, e a linha fica abandonada."""
+        if motivo == "ambiguo":
+            self.suspeitar("lance_ambiguo", ancora, token.texto, f"{token.texto} é ambíguo nesta posição")
+            return
+        alternativas = alternativas_legais(base.board, lance_em_san(token.texto, self.mapa))
+        self.suspeitar("lance_ilegal", ancora, token.texto, f"{token.texto} não é legal aqui",
+                       tuple(alternativas))
+
+    def _conferir_xeque(self, token: Token, no: _No, ancora: Ancora) -> None:
+        texto = token.texto
+        if texto.endswith(("+", "#")) and not no.board.is_check():
+            self.suspeitar("xeque_nao_confere", ancora, texto, f"{texto} não dá xeque no replay")
+
+    # ---------------------------------------------------------------- a raiz da partida
+    def _abrir_pela_raiz(self, token: Token, lado: str, ancora: Ancora) -> bool:
+        """M-20 (d): a raiz entre os diagramas não ligados e a posição inicial, pela primeira linha
+        inteira (até `MEIOS_LANCES_DA_RAIZ` meios-lances do item), e só se a escolha for única."""
+        import chess
+
+        candidatas = []
+        if self.diagrama is not None:
+            board = posicao_de_partida(self.diagrama.fen, 1, lado or "w")
+            if board is not None:
+                candidatas.append(board)
+        inicial = chess.Board()
+        if lado != "b":
+            candidatas.append(inicial)
+        linha = self._linha_seguinte
+        boas = [b for b in candidatas if self._joga_a_linha(b, linha)]
+        if len(boas) != 1:
+            if candidatas and len(boas) > 1 and all(b.board_fen() == boas[0].board_fen() for b in boas):
+                boas = boas[:1]
+            else:
+                self.fechar_partida()
+                self.delimitado = True
+                return False
+        self.abrir_partida(boas[0], ancora)
+        self.diagrama = None
+        return True
+
+    def _joga_a_linha(self, board: Any, linha: list) -> bool:
+        """A linha joga inteira a partir de `board`? Só o trecho de numeração contínua conta: o
+        número que volta (o lema, a variante sem parêntese) encerra a primeira linha."""
+        b = board.copy(stack=False)
+        for texto, numero, lado in linha[:MEIOS_LANCES_DA_RAIZ]:
+            if numero is not None and (b.fullmove_number, "w" if b.turn else "b") != (numero, lado or "w"):
+                break
+            novo, deu = _jogar(b, texto, self.mapa)
+            if not deu:
+                return False
+            b = novo
+        return True
+
+    def _posicao_nova(self, token: Token, n: int, lado: str, ancora: Ancora) -> bool:
+        """A `posicao_nova` mínima da ME-04a (M-20 (f)): o diagrama não ligado mais o próximo número
+        jogando só nele abre a partida a partir dele."""
+        board = posicao_de_partida(self.diagrama.fen, n, lado or "w")
+        self.diagrama = None
+        if board is None:
+            return False
+        no_diagrama = not isinstance(self._movimento(board, token), str)
+        if not no_diagrama:
+            return False
+        if self.partida is not None and self.pilha and self.pilha[-1].no is not None:
+            atual = self.pilha[-1].no
+            if atual.chave() == (n, lado or "w") and not isinstance(self._movimento(atual.board, token), str):
+                return False                        # joga nos dois: a linha continua
+        self.abrir_partida(board, ancora)
+        return True
+
+    # ---------------------------------------------------------------- a saída
+    def saida(self) -> ReplayDoLivro:
+        partidas = tuple(self._congelar(p) for p in self.partidas if p.raiz.filhos or p.estado != "integra")
+        for p in partidas:
+            self.contar(p.estado)
+        return ReplayDoLivro(partidas, tuple(sorted(
+            self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
+            dict(self.contagens))
+
+    def _congelar(self, p: _Partida) -> PartidaDoLivro:
+        primeira = p.ancoras[0]
+        ident = _sha12(f"{primeira.pagina}|{primeira.item}|{primeira.contexto}")
+        principal = _variante(p.raiz.filhos[0]) if p.raiz.filhos else Variante((), ())
+        if len(p.raiz.filhos) > 1:
+            principal = Variante(principal.lances, ((*principal.filhas[0], *(_variante(f) for f in p.raiz.filhos[1:])),
+                                                    *principal.filhas[1:]),
+                                 principal.comentario_inicial, principal.nags_iniciais, principal.rotulo,
+                                 principal.coordenada)
+        ultimo = []
+        no = p.raiz
+        while no.filhos:
+            no = no.filhos[0]
+            ultimo.append(no.lance.san)
+        return PartidaDoLivro(ident, p.raiz.board.fen(), principal, {}, p.estado, p.motivo,
+                              tuple(p.ancoras), p.idioma, p.resultado, tuple(ultimo), "")
+
+
+def _variante(inicio: _No) -> Variante:
+    """A linha a partir de `inicio`, seguindo o primeiro filho; as alternativas de cada lance são
+    os irmãos dele (os outros filhos do pai), cada uma uma `Variante`."""
+    lances, filhas = [], []
+    no: Optional[_No] = inicio
+    primeiro = True
+    while no is not None:
+        lance = no.lance
+        nags = tuple(c for c in (codigo_nag(x) for x in no.nags) if c is not None)
+        lances.append(Lance(lance.lido, lance.san, lance.numero, lance.lado, lance.ancora, nags,
+                            " ".join(no.comentario), lance.origem))
+        irmaos = [] if primeiro else [f for f in no.pai.filhos[1:]]
+        filhas.append(tuple(_variante(f) for f in irmaos))
+        primeiro = False
+        no = no.filhos[0] if no.filhos else None
+    coordenada = inicio.rotulado and inicio.pai is not None and all(f.rotulado for f in inicio.pai.filhos)
+    return Variante(tuple(lances), tuple(filhas), rotulo=inicio.rotulo, coordenada=coordenada)
+
+
+def alternativas_legais(board: Any, lido: str, maximo: int = 3) -> list[str]:
+    """As até `maximo` alternativas legais mais baratas para o lido (M-21), da lista de SAN montada
+    **só** no token que falha e filtrada pela casa de destino e pelas casas confundíveis."""
+    destinos = set(re.findall(r"[a-h][1-8]", lido)[-1:])
+    confusoes = {"h": "b", "b": "h", "3": "8", "8": "3", "5": "6", "6": "5", "e": "c", "c": "e",
+                 "1": "l", "l": "1"}
+    for casa in list(destinos):
+        for i, c in enumerate(casa):
+            if c in confusoes and confusoes[c] in "abcdefgh12345678":
+                destinos.add(casa[:i] + confusoes[c] + casa[i + 1:])
+    candidatos = []
+    for m in board.legal_moves:
+        import chess
+        if destinos and chess.square_name(m.to_square) not in destinos:
+            continue
+        san = board.san(m).rstrip("+#")
+        candidatos.append((custo_da_troca(lido.rstrip("+#"), san, ()), san))
+    candidatos.sort()
+    return [san for _custo, san in candidatos[:maximo]]
+
+
+def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "marcar") -> ReplayDoLivro:
+    """As partidas de um livro (ou capítulo), pela árvore do replay: o número que retrocede abre
+    o ramo no ancestral que o tem, o parêntese de item de notação abre variante, o rótulo de ramo
+    abre irmãos, o lema repetido é retomada, a linha que falha fica abandonada até um número que
+    case, e o `1.` só abre partida depois de um delimitador (M-13, M-20, M-21, M-49, M-50).
+
+    `itens` são os da entrada neutra (`itens.py`): `ItemDeTexto`, `ItemDeDiagrama`, `ItemDeTitulo`.
+    O idioma da notação sai do inventário de letras do livro (M-12)."""
+    textos = [i.texto for i in itens if isinstance(i, ItemDeTexto)]
+    inv = inventario(textos)
+    if inv.indeciso and inv.letras and set(inv.letras) <= {"R", "B"}:
+        # O resíduo {R, B} (inglês e português ao mesmo tempo) se desempata pela legalidade, com
+        # margem ≥ 2×; sem margem, fica o mapa inglês e o `idioma_indeciso` (M-20 (i)).
+        jogados = {idioma: _percorrer(itens, idioma, MAPAS[idioma], inv.numero_sem_ponto, modo)
+                   for idioma in ("en", "pt")}
+        en, pt = (jogados[i].contagens.get("jogado_lido", 0) for i in ("en", "pt"))
+        if pt > 0 and pt >= MARGEM_DO_IDIOMA * en:
+            return jogados["pt"].saida()
+        if en > 0 and en >= MARGEM_DO_IDIOMA * pt:
+            return jogados["en"].saida()
+        arvore = jogados["en"]
+        arvore.contar("idioma_indeciso")
+        return arvore.saida()
+    arvore = _percorrer(itens, inv.idioma if inv.idioma not in ("", "figurina") else "en", inv.mapa,
+                        inv.numero_sem_ponto, modo)
+    if inv.indeciso:
+        arvore.contar("idioma_indeciso")
+    return arvore.saida()
+
+
+#: A margem do desempate do idioma pela legalidade (M-20 (i)).
+MARGEM_DO_IDIOMA = 2
+
+
+def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numero_sem_ponto: bool,
+               modo: str) -> "_Arvore":
+    from core.estrutura.tokens import Inventario
+
+    inv = Inventario(idioma, mapa, (), 0, 0, False, numero_sem_ponto)
+    arvore = _Arvore(idioma, mapa, numero_sem_ponto, modo)
+    for k, item in enumerate(itens):
+        chave = getattr(item, "chave", None)
+        pagina = chave[0] if isinstance(chave, tuple) else -1
+        texto = getattr(item, "texto", "") or ""
+        ancora = Ancora(pagina, k, 0, len(texto), contexto_de(texto))
+        if isinstance(item, ItemDeDiagrama):
+            arvore.item_de_diagrama(item, ancora)
+        elif isinstance(item, ItemDeTitulo):
+            arvore._linha_seguinte = _linha_do_item(item.texto or "", inv)
+            arvore.item_de_titulo(item, ancora, k)
+        elif isinstance(item, ItemDeTexto):
+            toks = tokens(texto, mapa=mapa, numero_sem_ponto=numero_sem_ponto)
+            sim = ancorados(texto, toks)
+            arvore._linha_seguinte = _linha_dos_tokens(toks, sim)
+            arvore.item_de_texto(texto, ancora, k, estilo=item.sinais.estilo if item.sinais else "",
+                                 toks=toks, sim=sim)
+    return arvore
+
+
+def _linha_do_item(texto: str, inv) -> list[str]:
+    """Os lances ancorados do item fora de parênteses, na ordem: a primeira linha que escolhe a
+    raiz (M-20 (d))."""
+    toks = tokens(texto, mapa=inv.mapa, numero_sem_ponto=inv.numero_sem_ponto)
+    return _linha_dos_tokens(toks, ancorados(texto, toks))
+
+
+def _linha_dos_tokens(toks, sim) -> list:
+    profundidade, saida = 0, []
+    pendente = None
+    for t, s in zip(toks, sim):
+        if t.tipo == "abre":
+            profundidade += 1
+        elif t.tipo == "fecha":
+            profundidade = max(0, profundidade - 1)
+        elif t.tipo == "numero":
+            pendente = (t.numero, t.lado)
+        elif t.tipo == "lance" and s and profundidade == 0:
+            numero, lado = (t.numero, t.lado) if t.numero else (pendente or (None, ""))
+            saida.append((t.texto, numero, lado))
+            pendente = None
+    return saida

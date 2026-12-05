@@ -233,6 +233,8 @@ PALAVRAS_DE_AMEACA = frozenset({
 #: A palavra antes da casa solta: "the knight on f3", "a casa e4", "na d5" — casa em prosa.
 PALAVRAS_DE_CASA = frozenset({"the", "on", "na", "no", "casa", "square", "pawn", "peão", "peao"})
 _RE_PALAVRA = re.compile(r"[^\W\d_]+")
+#: O fim de frase entre dois lances: o ponto e vírgula, ou o ponto seguido de maiúscula.
+_RE_FIM_DA_FRASE = re.compile(r";|[.!?]\s+[A-ZÀ-Ý]")
 
 
 def _palavras(trecho: str) -> list[str]:
@@ -318,8 +320,8 @@ def ancorados(texto: str, toks: Sequence[Token]) -> list[bool]:
             saida[k] = alternativa
             em_sequencia = em_sequencia or alternativa
             continue
-        if len(palavras) > PALAVRAS_NA_SEQUENCIA:
-            em_sequencia = False
+        if len(palavras) > PALAVRAS_NA_SEQUENCIA or (palavras and _RE_FIM_DA_FRASE.search(intervalo)):
+            em_sequencia = False                   # mais de 3 palavras, ou uma frase nova
         if em_sequencia and (not palavras or _forte(token)):
             saida[k] = True
         elif colado_ao_seguinte(k):
@@ -507,3 +509,4 @@ class HistoricoDePosicoes:
         for anterior in reversed(self._por_chave.get(alvo, ())):
             junta(anterior.copy(stack=False))
         return saida
+

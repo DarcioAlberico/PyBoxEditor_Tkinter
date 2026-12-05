@@ -15,7 +15,7 @@ from pathlib import Path
 import chess
 import pytest
 
-from core.estrutura import cabecalho, replay, tokens
+from core.estrutura import arvore, cabecalho, replay, tokens
 
 FORMAS = json.loads((Path(__file__).parent / "dados" / "estrutura" / "formas.json").read_text(encoding="utf-8"))
 
@@ -218,3 +218,260 @@ def test_editor_monta_o_diagrama_pela_posicao_de_partida():
     relatorio = pgn_io.RelatorioDeConversao(formato="pgn")
     assert pgn_io.texto_do_capitulo(cap, relatorio=relatorio) == ""
     assert any("não é uma posição" in aviso for aviso in relatorio.avisos)
+
+
+# ----------------------------------------------------------------------
+# ME-04a, M-20 e M-21: a árvore pelo replay
+# ----------------------------------------------------------------------
+
+from core.estrutura.itens import ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais  # noqa: E402
+
+_SINAIS = Sinais(None, None, None, None, "", "editor", "notacao")
+
+
+def _itens(*partes):
+    """`"t:..."` é título, `"d:FEN"` diagrama, o resto parágrafo de notação."""
+    saida = []
+    for k, parte in enumerate(partes):
+        if parte.startswith("t:"):
+            saida.append(ItemDeTitulo(parte[2:], 1, None))
+        elif parte.startswith("d:"):
+            saida.append(ItemDeDiagrama(parte[2:], None, "", "", "", "", (), None))
+        elif parte.startswith("tabela:"):
+            saida.append(ItemDeTexto(parte[7:], (0, k), Sinais(None, None, None, None, "", "editor", "tabela")))
+        else:
+            saida.append(ItemDeTexto(parte, (0, k), _SINAIS))
+    return saida
+
+
+def _arvore(*partes, **kw):
+    return arvore.arvore_do_livro(_itens(*partes), **kw)
+
+
+def _linha(variante):
+    return [lance.san for lance in variante.lances]
+
+
+def _ramos(variante):
+    """`{san do lance: [linhas das alternativas a ele]}`, só os que têm alternativa."""
+    return {lance.san: [_linha(v) for v in filhas]
+            for lance, filhas in zip(variante.lances, variante.filhas) if filhas}
+
+
+def test_formas():
+    """As formas reais da Nunn p237 e da Aagaard p30 passam pela árvore sem exceção, e os lances
+    numerados de uma linha jogam."""
+    for livro in ("nunn_p237", "aagaard_p30"):
+        saida = arvore.arvore_do_livro(_itens(*FORMAS[livro]))
+        assert isinstance(saida.partidas, tuple)
+    partida, = _arvore("t:Final", "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
+
+
+def test_numero_contradiz_lado():
+    """O lance cujo número contradiz o tabuleiro não é jogado (M-20 (a))."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 3.Nc6 3.Bb5")
+    partida, = saida.partidas
+    assert "Nc6" not in _linha(partida.principal)
+    assert partida.estado == "parcial"
+
+
+def test_ramo_pelo_numero():
+    """Dentro do parêntese, o primeiro número decide o ponto do ramo (M-20 (b))."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5 (2...d6 3.d4) (3.Bc4 Bc5) 3...a6").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
+    assert _ramos(partida.principal) == {"Nc6": [["d6", "d4"]], "Bb5": [["Bc4", "Bc5"]]}
+
+
+def test_lema_nao_vira_variante():
+    """`2.Nf3! Forte. 2.Nf3 Nc6`: o lance igual ao filho que já existe é retomada (M-20 (b), (e))."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3! Forte. 2.Nf3 Nc6 3.Bb5").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    assert _ramos(partida.principal) == {}
+
+
+def test_volta_a_principal_no_empate():
+    """Sem parêntese, o número que volta ao ponto do ramo abre irmão ali, e a linha que o texto
+    retoma em seguida continua a do número (o empate não vai a uma variante de outro item)."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 2...d6 3.d4", "3.Bb5 a6").partidas
+    assert _linha(partida.principal)[:4] == ["e4", "e5", "Nf3", "Nc6"]
+    assert ["d6", "d4"] in _ramos(partida.principal)["Nc6"]
+
+
+def test_abandona_ate_casar():
+    """Depois de uma falha a linha fica abandonada até um número que case, e nunca joga o lance
+    seguinte pelo lado errado (M-20 (c))."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4 2...Nf6 3.d3")
+    partida, = saida.partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6"]
+    assert _ramos(partida.principal) == {"Nc6": [["Nf6", "d3"]]}
+    assert saida.contagens["abandonado"] == 2          # a6 e Ba4: nunca pelo lado errado
+
+
+def test_principal_abandonada_nao_vai_a_variante():
+    """A candidata se busca só entre os ancestrais do quadro corrente: a principal abandonada não é
+    enxertada na variante fechada que tem a chave."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 (2.Bc4 Nf6 3.d3 Bc5) 2...Nc6 3.Bb6 Nf6 4.c3").partidas
+    assert _ramos(partida.principal)["Nf3"] == [["Bc4", "Nf6", "d3", "Bc5"]]
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6"]
+
+
+def test_um_ponto_so_abre_com_delimitador():
+    """O `1.` abre partida só depois de um delimitador: no meio da partida, `1.d4` sem título é
+    o número que volta (variante), e depois de um título é partida nova (M-20 (d))."""
+    uma = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "como em 1.d4 d5")
+    assert len(uma.partidas) == 1
+    duas = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "t:Q", "1.d4 d5 2.c4")
+    assert [_linha(p.principal)[0] for p in duas.partidas] == ["e4", "d4"]
+
+
+def test_hipotetico_e_variante():
+    """"If 3.Bc4 Bc5, but 3.Bb5": a hipótese é variante, e a linha que o texto segue é a principal."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 If 3.Bc4 Bc5, but 3.Bb5 a6 4.Ba4").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4"]
+    assert _ramos(partida.principal) == {"Bb5": [["Bc4", "Bc5"]]}
+
+
+def test_but_fecha_hipotese():
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 If 4.Bxc6 dxc6 but 4.Ba4 Nf6").partidas
+    assert _linha(partida.principal)[-2:] == ["Ba4", "Nf6"]
+
+
+def test_after_narrativo_e_principal():
+    """"After 1.e4 e5 … we reach": o temporal só abre hipótese quando o lance ramifica."""
+    partida, = _arvore("t:P", "After 1.e4 e5 2.Nf3 Nc6 3.Bb5 we reach the Ruy Lopez. 3...a6 4.Ba4").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4"]
+
+
+def test_fonte_dentro_da_variante_nao_delimita():
+    """"(2.Bc4 Nf6 Kasparov – Karpov, Moscow 1985, 1-0)": dentro do parêntese o resultado é fonte da
+    variante e vai ao comentário; a partida segue (M-20 (g))."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 (2.Bc4 Nf6 Kasparov – Karpov, Moscow 1985, 1-0) 2...Nc6 3.Bb5").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    variante, = partida.principal.filhas[2]
+    assert "1-0" in variante.lances[-1].comentario
+
+
+def test_resultado_no_fim_fecha():
+    saida = _arvore("t:P", "1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7# 1-0", "1.d4 d5 2.c4")
+    assert [_linha(p.principal)[0] for p in saida.partidas] == ["e4", "d4"]
+    assert saida.partidas[0].resultado.valor == "1-0"
+
+
+def test_parentese_sem_par():
+    """O `(` que não fecha por mais de 3 itens sem lance se fecha por regra, `parcial`/
+    `parentese_sem_par`, e a partida segue na linha de fora."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 (2.Bc4 Nf6", "Texto.", "Mais texto.", "Ainda.", "Prosa.",
+                    "2...Nc6 3.Bb5")
+    partida, = saida.partidas
+    assert partida.estado == "parcial" and partida.motivo == "parentese_sem_par"
+    assert _linha(partida.principal)[-2:] == ["Nc6", "Bb5"]
+
+
+def test_profundidade_5000_sem_recursion_error():
+    texto = "1.e4 " + "(1.d4 " * 5000 + "d5" + ")" * 5000 + " e5 2.Nf3"
+    partida, = _arvore("t:P", texto).partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3"]
+    assert partida.estado == "parcial" and partida.motivo == "profundidade"
+
+
+def test_tabela_fora_do_replay():
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "tabela:3.Bb5 a6 4.Ba4 Nf6")
+    assert _linha(saida.partidas[0].principal) == ["e4", "e5", "Nf3", "Nc6"]
+
+
+def test_posicao_nova_abre_partida():
+    """O diagrama mais o próximo número jogando só nele abre a partida a partir dele (M-20 (f))."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "d:8/8/8/4k3/8/8/4K3/8 w - - 0 1", "41.Kd3 Kd5 42.Ke3")
+    assert len(saida.partidas) == 2
+    assert saida.partidas[1].fen_inicial == "8/8/8/4k3/8/8/4K3/8 w - - 0 41"
+    assert _linha(saida.partidas[1].principal) == ["Kd3", "Kd5", "Ke3"]
+
+
+def test_lacuna_de_lances():
+    """`1.e4 e5 … 9.h3`: a partida fica `parcial`/`lacuna`, sem `lance_ilegal`."""
+    saida = _arvore("t:P", "1.e4 e5 … 9.h3 Nf6 10.d4")
+    partida, = saida.partidas
+    assert partida.estado == "parcial" and partida.motivo == "lacuna"
+    assert not [s for s in saida.suspeitas if s.codigo == "lance_ilegal"]
+    assert saida.contagens["sem_posicao"] >= 3
+
+
+def test_raiz_pela_linha_inteira():
+    """A raiz do `1.` sai pela primeira linha inteira, entre o diagrama não ligado e a posição
+    inicial, e só se a escolha for única (M-20 (d))."""
+    fen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"
+    saida = _arvore("t:Final", f"d:{fen}", "1.e4 Kd7 2.e5 Ke6 3.Kf2")
+    partida, = saida.partidas
+    assert partida.fen_inicial.startswith("4k3/8/8/8/8/8/4P3/4K3 w")
+    inicial = _arvore("t:Abertura", "1.e4 e5 2.Nf3 Nc6")
+    assert inicial.partidas[0].fen_inicial == chess.STARTING_FEN
+
+
+def test_titulo_com_lance_no_tronco_najdorf():
+    """Num livro de aberturas, o título "A) 6...e5" entra como rótulo mais os lances, buscados por
+    (número, lado) no tronco da partida corrente (M-20 (g))."""
+    saida = _arvore("t:A Najdorf", "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be2",
+                    "t:A) 6...e5", "7.Nb3 Be7", "t:B) 6...e6", "7.O-O Be7")
+    partida, = saida.partidas
+    linha = _linha(partida.principal)
+    assert linha[:11] == ["e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6", "Be2"]
+    alternativas = [lance for v in partida.principal.filhas[11] for lance in _linha(v)]
+    assert "e6" in alternativas or "e6" == linha[11]
+
+
+def test_desempate_do_idioma_pela_legalidade():
+    """O resíduo `{R, B}` do inventário se desempata pela legalidade (margem ≥ 2×), e sem margem fica
+    `idioma_indeciso` (M-20 (i))."""
+    # Rei e torre: em português `Rd2` é o rei; em inglês, a torre.
+    pt = _arvore("t:F", "d:4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "1.Rd2 Rd7 2.Re3 Re6 3.Rd4 Rd6 4.Bxe7")
+    assert pt.partidas and pt.partidas[0].idioma_da_notacao == "pt"
+    en = _arvore("t:F", "d:4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "1.Ra7 Kd8 2.Rb7 Kc8 3.Rh7 Kb8")
+    assert en.partidas and en.partidas[0].idioma_da_notacao == "en"
+
+
+# ----------------------------------------------------------------------
+# M-21: o lance que não joga
+# ----------------------------------------------------------------------
+
+def test_ilegal_com_alternativas():
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6")
+    ilegal, = [s for s in saida.suspeitas if s.codigo == "lance_ilegal"]
+    assert ilegal.alternativas[0] == "Bb5" and len(ilegal.alternativas) <= 3
+
+
+def test_marcar_nao_propoe(monkeypatch):
+    """Em `marcar`, a árvore nunca chama o `melhor_lance_legal` (o custo da lista inteira de SAN)."""
+    chamadas = []
+    monkeypatch.setattr(replay, "melhor_lance_legal", lambda *a, **k: chamadas.append(a))
+    _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6", modo="marcar")
+    assert chamadas == []
+
+
+def test_nao_segue_sobre_proposta():
+    """A linha não segue sobre a alternativa proposta: o lance seguinte fica abandonado."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4")
+    partida, = saida.partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6"]
+
+
+def test_ruido_uma_suspeita():
+    # Cada `2...K?1` volta à posição depois de `2.Nf3`, é tentado e falha: mais da metade do item.
+    lixo = "1.e4 e5 2.Nf3 Nc6 " + " ".join(f"2...K{c}1" for c in "abcdefgh")
+    saida = _arvore("t:P", lixo)
+    assert [s.codigo for s in saida.suspeitas] == ["partida_parcial"]
+    assert saida.suspeitas[0].motivo == "ruido"
+
+
+def test_h_por_b_nao_vira_peao():
+    """O `h` lido `b` (`Bh5` → `Bb5`) sai como alternativa, nunca como lance de peão."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bh5 a6")
+    ilegal, = [s for s in saida.suspeitas if s.codigo == "lance_ilegal"]
+    assert "Bb5" in ilegal.alternativas and all(a[0].isupper() for a in ilegal.alternativas)
+
+
+def test_prosa_no_comentario_nao_joga():
+    """A prosa com uma casa e um lance solto vai ao comentário do último nó, e não joga."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 The knight on f3 attacks e5; White should play Rd1 later.").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3"]
+    assert "knight on f3" in partida.principal.lances[-1].comentario
