@@ -743,3 +743,55 @@ def test_legenda_vence_o_lado_do_plano():
     partida, = _arvore("t:Smyslov – Keres", f"dl:{fen}", "Black is planning 1...f4+ and 2...Kh4.",
                        "1.Rb8! f4+ 2.Kg2 Rc2+ 3.Kf3").partidas
     assert _linha(partida.principal) == ["Rb8", "f4+", "Kg2", "Rc2+", "Kf3"]
+
+
+def test_ramo_da_serie_atravessa_o_ponto_final():
+    """O ramo "(2)" segue até o próximo rótulo ou número que volte: o lance depois do ponto final
+    ("(2) 2.Bc4 Nf6. 3.d3 Be7") continua o "(2)", e não a linha do "(1)"."""
+    partida, = _arvore("t:P", "1.e4 e5", "(1) 2.Nf3 Nc6", "(2) 2.Bc4 Nf6. 3.d3 Be7").partidas
+    linhas = sorted(_linha(v) for filhas in partida.principal.filhas for v in filhas)
+    assert ["Bc4", "Nf6", "d3", "Be7"] in linhas, linhas
+
+
+def test_numero_com_fecho_e_pontuacao_nao_e_rotulo():
+    """"63). Instead of this…" no começo do item fecha o parêntese que o item anterior abriu (a
+    referência a um diagrama partida pela camada): não é o rótulo de ramo "63", e o texto volta à
+    profundidade 0."""
+    assert arvore.rotulo_de_ramo("63). Instead of this") == "" and arvore.rotulo_de_ramo("2) 1.e4") == "2"
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 (see diagram", "63). 3.Bb5 a6",
+                       "3...Nf6 4.O-O").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
+    assert _ramos(partida.principal) == {"a6": [["Nf6", "O-O"]]}
+
+
+def test_hipotese_fecha_no_paragrafo_fechado():
+    """A hipótese que jogou não passa do parágrafo que fechou a frase: depois de "If White had played
+    3.Bc4, the reply would have been 3...Bc5!", o "4.O-O Nf6" do parágrafo seguinte continua a
+    principal, e não a hipótese (onde o número também cabe). A que termina em dois-pontos ("after
+    1...d5!?:") segue no parágrafo seguinte (`test_serie_de_ramos_rotulados`)."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6",
+                       "If White had played 3.Bc4, the reply would have been 3...Bc5!", "4.O-O Nf6").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "O-O", "Nf6"]
+    assert _ramos(partida.principal) == {"Bb5": [["Bc4", "Bc5"]]}
+
+
+def test_negacao_fica_no_parentese():
+    """"1...h5 (otherwise g3-g4 …) 2.Kg2": o "otherwise" de dentro do parêntese não deixa sem posição
+    o lance que vem depois do `)`."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "3.Bb5 a6 (otherwise White gets a bind) 4.Ba4 Nf6").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6"]
+
+
+def test_planos_ficam_fora_da_linha():
+    """"...b7-b6" sem número e o lance depois do Δ são planos: não entram na primeira linha que
+    escolhe a raiz (a figura abre a partida) nem jogam."""
+    fen = "8/1p4p1/1p1kbp1p/3p4/5PP1/P1K1P2P/1P4B1/8 w - - 0 1"
+    partida, = _arvore("t:P", f"d:{fen}", "1.Kd4 b5!, followed by ...b7-b6. For example, 2.Bf1 Bd7 3.Kc3").partidas
+    assert _linha(partida.principal) == ["Kd4", "b5", "Bf1", "Bd7", "Kc3"]
+    sim = arvore._sem_planos("1.Kg5! Rxc5 2.Kg6 Δ Rh8+", *_tokens_e_ancoragem("1.Kg5! Rxc5 2.Kg6 Δ Rh8+"))
+    assert sim[-1] is False
+
+
+def _tokens_e_ancoragem(texto):
+    toks = tokens.tokens(texto)
+    return toks, replay.ancorados(texto, toks)

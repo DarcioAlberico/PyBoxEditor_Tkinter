@@ -83,8 +83,9 @@ _RE_FIM_DO_PARAGRAFO = re.compile(r"(?:[.!?;)]|[a-h][1-8]|[=+#⨀□∓±–]|[0
 #: O item que começa em prosa: uma palavra antes do primeiro número ou lance.
 _RE_PALAVRA = re.compile(r"[^\W\d_]{2,}")
 #: O rótulo de ramo (M-13): `a)`, `A1)`, `W3a)`, com ao menos uma letra ou dígito, e não uma casa
-#: (`e4)` é o fim de uma variante); no começo do item ou depois de `;`.
-_RE_ROTULO = re.compile(r"(?:^|(?<=;))\s*\(?(?P<rotulo>(?![a-h][1-8]\))[A-Z]?\d*[a-z]?\d*)\)")
+#: (`e4)` é o fim de uma variante); no começo do item ou depois de `;`. O `)` seguido de pontuação
+#: ("63). Instead of this…") fecha o parêntese que o item anterior abriu.
+_RE_ROTULO = re.compile(r"(?:^|(?<=;))\s*\(?(?P<rotulo>(?![a-h][1-8]\))[A-Z]?\d*[a-z]?\d*)\)(?![.,;:])")
 #: A omissão de lances entre dois números (M-20 (j)): reticências soltas, `…` ou `etc.`.
 _RE_OMISSAO = re.compile(r"(?:^|\s)(?:\.\.\.|…|etc\.?)(?:\s|$)")
 #: O fim de frase que fecha a hipótese. Os dois-pontos não fecham: eles apresentam a linha que
@@ -310,6 +311,8 @@ class _Arvore:
         self._antes_do_lema: Optional[_No] = None
         #: O lance em curso é o primeiro ancorado do item (a volta a outra partida só se procura nele).
         self._primeiro_do_item = False
+        #: O item anterior termina em dois-pontos (anuncia o que vem).
+        self._dois_pontos = False
         #: O último nó jogado na partida fora de parênteses — na principal ou numa hipótese (o
         #: `ultimo` volta ao quadro que fica quando a hipótese fecha).
         self._ultimo_jogado: Optional[_No] = None
@@ -415,7 +418,7 @@ class _Arvore:
                                if m.group("rotulo") and texto[m.start("rotulo") - 1:m.start("rotulo")] == "("}
         if toks is None:
             toks = tokens(texto, mapa=self.mapa, numero_sem_ponto=self.numero_sem_ponto)
-            sim = ancorados(texto, toks)
+            sim = _sem_planos(texto, toks, ancorados(texto, toks))
         notacao = any(s for s in sim)
         descritivas = sum(1 for t in toks if t.tipo == "descritiva")
         if descritivas >= 2 and descritivas > sum(1 for s in sim if s):
@@ -442,10 +445,19 @@ class _Arvore:
         # O parágrafo que continua a frase do anterior (a camada partiu a frase: "… the position is
         # now" / "drawn: 4...♔d5 5.♔d3") é, para as regras do item, o mesmo parágrafo.
         if not self._frase_aberta:
+            # O parágrafo anterior fechou a frase: a hipótese dele ("If White had played 4.♔e3, the
+            # reply would have been 4...♔h5!") não engole o parágrafo seguinte ("5.♖g1 ♖b4").
+            # Só a hipótese que jogou: a que falhou no primeiro lance (outra posição) e a da negação
+            # ("otherwise …") seguem barrando a prosa. O que termina em dois-pontos anuncia o que vem
+            # ("after 1...♔g7!?:" e os ramos "(a)").
+            topo = self.pilha[-1] if self.pilha else None
+            if len(self.pilha) > 1 and topo.tipo == "hipotese" and topo.jogou and not self._dois_pontos:
+                self._fechar_hipoteses()
             self._item_logico = indice
             self._nos_do_item = []
             self._frase = 0
         self._frase_aberta = bool(texto.strip()) and not _RE_FIM_DO_PARAGRAFO.search(texto)
+        self._dois_pontos = texto.rstrip().endswith(":")
         self._negacao = False
         if not self._em_prosa and notacao:
             # O item que começa no lance retoma a linha: a hipótese que falhou no primeiro lance
@@ -487,6 +499,8 @@ class _Arvore:
                 if token.inicio in fechos_do_rotulo:
                     continue                        # o `)` do rótulo de ramo não fecha nada
                 self._fecha()
+                # "1...h5 (otherwise g3-g4 …) 2.♔g2": a negação de dentro do parêntese fica nele.
+                self._negacao = False
                 if self.pilha and self.pilha[-1].no is not None:
                     self.passo(token.inicio, self.pilha[-1].no.board)
                 continue
@@ -717,8 +731,11 @@ class _Arvore:
         elif (da_serie := self._base_da_serie(rotulo, n, lado, no_tronco)) is not None:
             # "(b) 2.♔f1?" depois de "(a) 2.f3?": o ramo seguinte da série é irmão do anterior, ainda
             # que a linha principal também tenha o número.
-            self.pilha = self.pilha[:1] + [_Quadro(da_serie, "hipotese", base=da_serie)]
-            quadro = self.pilha[-1]
+            # A profundidade 0 vai ao ponto da série, como no nó do diagrama: o ramo dura até o
+            # próximo rótulo ou número que volte, e não fecha no fim da frase.
+            self.pilha = self.pilha[:1]
+            quadro = self.pilha[0]
+            quadro.no, quadro.abandonado = da_serie, False
             base = da_serie
             self.decidir("serie", ancora, token.texto)
         else:
@@ -1414,7 +1431,7 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
             toks = _tokens_do_inventario(tokenizados, texto, mapa, numero_sem_ponto)
             if toks is None:
                 toks = tokens(texto, mapa=mapa, numero_sem_ponto=numero_sem_ponto)
-            sim = ancorados(texto, toks)
+            sim = _sem_planos(texto, toks, ancorados(texto, toks))
             preparados[k] = (toks, sim, _linha_dos_tokens(toks, sim))
             primeiro = next((t.inicio for t, s in zip(toks, sim) if t.tipo == "numero" or (t.tipo == "lance" and s)),
                             None)
@@ -1503,6 +1520,25 @@ def _inicios_da_linha(toks, sim) -> list[int]:
             profundidade = max(0, profundidade - 1)
         elif t.tipo == "lance" and s and profundidade == 0:
             saida.append(t.inicio)
+    return saida
+
+
+def _sem_planos(texto: str, toks, sim) -> list:
+    """A ancoragem sem os planos: o lance com reticências e sem número ("followed by ...b7-b6") e o
+    lance logo depois do Δ ("2.♔g6 Δ ♖h8+") dizem uma intenção, e não um lance da linha; ficam no
+    texto, fora da primeira linha que escolhe a raiz e fora do replay."""
+    saida = list(sim)
+    for k, t in enumerate(toks):
+        if t.tipo != "lance" or not saida[k] or t.numero:
+            continue
+        anterior = toks[k - 1] if k else None
+        antes = texto[:t.inicio].rstrip()
+        reticencias = antes.endswith(("...", "…")) and not (
+            anterior is not None and anterior.tipo == "numero" and anterior.fim >= len(antes))
+        delta = anterior is not None and anterior.tipo == "nag" and anterior.texto in ("Δ", "∆") \
+            and not texto[anterior.fim:t.inicio].strip()
+        if reticencias or delta:
+            saida[k] = False
     return saida
 
 

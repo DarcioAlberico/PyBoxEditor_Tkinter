@@ -1551,17 +1551,24 @@ exercícios: na base, nenhuma das 531 figuras com FEN conferia com o replay).
 
 | | antes | agora | limiar |
 |---|---|---|---|
-| L-05: `confere` nas 387 que continuam o número | 84 (base) | **337** (87,1%) | ≥ 368 — **não passa** |
+| L-05: `confere` nas 387 que continuam o número | 84 (base) | **368** (95,1%) | ≥ 368 — passa |
 | L-05: `difere` do motor; as 84 da base que viram `difere` | — | 0; 0 | ≤ 2; 0 |
-| L-05: os não-`confere` | — | 42 `posicao_nova`, 8 `sem_lance` | — |
+| L-05: os não-`confere` | — | 14 `posicao_nova`, 5 `sem_lance` | — |
 | M-23: sugestões falsas nos 695 com 2 meios-lances (sem giro / girados) | — | **0 / 0** (teto 3/695 = 0,43%) | 0 — passa |
 | M-23: recall da orientação nos girados | — | 81,0% (563) | descritivo |
-| L-16: `estruturar` ÷ `extrair` | 9,1% | **10,75%** (5,63 s / 52,4 s) | ≤ 10% — **não passa** |
-| lances jogados; abandonados; `lance_ilegal`; `xeque_nao_confere` | 39.758; 4.220; 838; 21 | 41.425; 2.758; 699; 17 | — |
+| L-16: `estruturar` ÷ `extrair` | 9,1% | **12,1%** (6,45 s / 53,3 s) | ≤ 10% — **não passa** |
+| lances jogados; abandonados; `lance_ilegal`; `xeque_nao_confere` | 39.758; 4.220; 838; 21 | 42.794; 1.767; 473; 18 | — |
 
-Os 10 exemplos abertos do gabarito continuam exatos. Os 50 não-`confere` da L-05 são casos de árvore,
+Os 10 exemplos abertos do gabarito continuam exatos. Os não-`confere` da L-05 foram casos de árvore,
 um de cada jeito (o texto que volta à principal depois de uma refutação, a linha abandonada antes do
-diagrama, o exercício que retoma o de antes); cada regra nova pegou de 1 a 11.
+diagrama, o exercício que retoma o de antes); cada regra nova pegou de 1 a 11, e a L-05 chegou ao piso
+nos commits `fa6d144`, `49f1aa5` e no seguinte: a série de ramos rotulados, o número que avança depois
+do lema, o lance ruim que fecha o item, a volta à partida anterior quando a linha só anda nela, o lado
+da legenda contra o do plano, o `)` com pontuação que fecha o parêntese do item anterior, a hipótese
+que jogou fechada no parágrafo que fechou a frase, a negação presa ao parêntese e os planos (`...b7-b6`
+sem número, o lance depois do Δ) fora da linha. Dos 19 que restam, uma parte é posição hipotética que o
+livro só descreve ("let's move the black king to d3"), e outra tem a árvore perdida desde a raiz de um
+exercício. Medida e recusada: o empate a favor do desvio `!` contra o `?` da principal (L-05 344).
 
 **O Yusupov CE1 inteiro** pela fachada com o motor ligado (`processar_editorial.py --motor-de-estrutura
 marcar`, 264 páginas): a contagem da M-58 pelo script do repositório (`scripts/medidas/contar_resgate.py`)
@@ -1572,6 +1579,6 @@ seguintes jogando nos dois tabuleiros, a peça do replay entre as duas leituras)
 nenhum; a base, que chamava de `difere` todo diagrama diferente do replay, dava 51. Três
 `lado_sugerido`. **AbbyChessCraft**: as mesmas 6 falhas.
 
-**Falta**: a L-05 (31 figuras) e o L-16 (0,4 s); a paridade de lado com os conjuntos versionados; a L-02
+**Falta**: o L-16 (0,7 s); a paridade de lado com os conjuntos versionados; a L-02
 do IR; o p95 da M-82; o termo "Ligação de diagrama" no `CONTEXT.md`.
 
