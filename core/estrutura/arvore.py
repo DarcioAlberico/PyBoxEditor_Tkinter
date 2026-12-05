@@ -84,7 +84,7 @@ _RE_FIM_DO_PARAGRAFO = re.compile(r"(?:[.!?;)]|[a-h][1-8]|[=+#⨀□∓±–]|[0
 _RE_PALAVRA = re.compile(r"[^\W\d_]{2,}")
 #: O rótulo de ramo (M-13): `a)`, `A1)`, `W3a)`, com ao menos uma letra ou dígito, e não uma casa
 #: (`e4)` é o fim de uma variante); no começo do item ou depois de `;`.
-_RE_ROTULO = re.compile(r"(?:^|(?<=;))\s*(?P<rotulo>(?![a-h][1-8]\))[A-Z]?\d*[a-z]?\d*)\)")
+_RE_ROTULO = re.compile(r"(?:^|(?<=;))\s*\(?(?P<rotulo>(?![a-h][1-8]\))[A-Z]?\d*[a-z]?\d*)\)")
 #: A omissão de lances entre dois números (M-20 (j)): reticências soltas, `…` ou `etc.`.
 _RE_OMISSAO = re.compile(r"(?:^|\s)(?:\.\.\.|…|etc\.?)(?:\s|$)")
 #: O fim de frase que fecha a hipótese. Os dois-pontos não fecham: eles apresentam a linha que
@@ -107,6 +107,8 @@ class _No:
     secundario: bool = False
     #: O item em que o nó nasceu: a alternativa aberta num item anterior não se continua no empate.
     item: int = -1
+    #: A frase do item em que o nó nasceu (o contador de fins de frase do item).
+    frase: int = 0
     nags: list = field(default_factory=list)
     comentario: list = field(default_factory=list)
 
@@ -276,6 +278,7 @@ class _Arvore:
         self._movimentos_do_lance: dict = {}
         self._frase_aberta = False
         self._item_logico = -1
+        self._frase = 0
         self._inicios_da_linha: list = []
         self._ultimo_lance: Optional[_No] = None
         self._diagrama_indice = -1
@@ -377,6 +380,9 @@ class _Arvore:
         self.item_atual = indice
         rotulos = list(_RE_ROTULO.finditer(texto))
         fechos_do_rotulo = {m.end() - 1 for m in rotulos if m.group("rotulo")}
+        # O rótulo entre parênteses ("(2) 9...gxh4", "(d) 2.♔g2!") não abre variante.
+        aberturas_do_rotulo = {m.start("rotulo") - 1 for m in rotulos
+                               if m.group("rotulo") and texto[m.start("rotulo") - 1:m.start("rotulo")] == "("}
         if toks is None:
             toks = tokens(texto, mapa=self.mapa, numero_sem_ponto=self.numero_sem_ponto)
             sim = ancorados(texto, toks)
@@ -408,6 +414,7 @@ class _Arvore:
         if not self._frase_aberta:
             self._item_logico = indice
             self._nos_do_item = []
+            self._frase = 0
         self._frase_aberta = bool(texto.strip()) and not _RE_FIM_DO_PARAGRAFO.search(texto)
         self._negacao = False
         if not self._em_prosa and notacao:
@@ -435,6 +442,8 @@ class _Arvore:
             cursor = token.fim
             hipotese_pendente, temporal_pendente = self._prosa(prosa, hipotese_pendente, temporal_pendente)
             if token.tipo == "abre":
+                if token.inicio in aberturas_do_rotulo:
+                    continue
                 if notacao:
                     self._abre()
                     if self.partida is not None:
@@ -544,6 +553,8 @@ class _Arvore:
         if _RE_FIM_DE_FRASE.search(prosa) or not ADVERSATIVOS.isdisjoint(conjunto):
             self._fechar_hipoteses()
             hipotese = temporal = self._negacao = False
+            if _RE_FIM_DE_FRASE.search(prosa):
+                self._frase += 1                    # uma frase nova no item
         if not NEGATIVOS.isdisjoint(conjunto):
             self._negacao = True
         if not _CONDICIONAIS_DE_UMA.isdisjoint(conjunto) or any(
@@ -677,7 +688,7 @@ class _Arvore:
             self.contar("sem_posicao")
             return "sem_posicao"
         if base is not None and n is not None and len(self.pilha) == 1 and not no_tronco \
-                and no_do_diagrama is None:
+                and no_do_diagrama is None and not rotulo:   # o ramo rotulado é do ponto do rótulo
             base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")),
                                                ancora)
         if base is None and n is not None and len(self.pilha) == 1 and not no_tronco:
@@ -730,7 +741,7 @@ class _Arvore:
             novo.push(movimento)
             lance = Lance(token.texto, san, n, lado or ("w" if base.board.turn else "b"), ancora)
             no = _No(novo, lance, base, rotulo=rotulo, rotulado=bool(rotulo), secundario=secundario,
-                     item=self._item_logico)
+                     item=self._item_logico, frase=self._frase)
             if base.filhos and all(_desvio(f) for f in base.filhos) and not secundario:
                 base.filhos.insert(0, no)           # a retomada é a principal (M-13, §4.6c (b))
             else:
@@ -808,18 +819,28 @@ class _Arvore:
         (M-20 (b)). Sem isso, o parágrafo que segue uma alternativa ("4...♔f7!= was necessary."
         "5.♔e3!") a continuava, e a refutação no meio do parágrafo ("2.d5? ♗g2 3.d6 ♔f7 loses.
         2...♗g2") engolia a volta à principal."""
-        desvio = None
+        desvio = perto = None
         no = base
         while no.pai is not None:
             if no.pai.filhos[0] is not no:
                 desvio = no
+                perto = perto or no                 # o desvio mais perto da base
             no = no.pai
         if desvio is None:
             return base                             # já na principal
-        principal = self.partida.raiz
-        while principal.chave() != alvo and principal.filhos:
-            principal = principal.filhos[0]
-        if principal is base or principal.chave() != alvo:
+        # A principal do empate é a linha de onde a alternativa sai (do pai do desvio mais perto,
+        # pelos primeiros filhos); só quando ela não chega ao número, a principal da partida. Um
+        # trecho que é ele mesmo um ramo ("33.♔f7 ♖a4!", "On 33...♖f6+? …", "34.♔f8") volta à
+        # principal do ramo.
+        principal = None
+        for inicio in (perto.pai, self.partida.raiz):
+            candidato = inicio
+            while candidato.chave() != alvo and candidato.filhos:
+                candidato = candidato.filhos[0]
+            if candidato is not base and candidato.chave() == alvo:
+                principal = candidato
+                break
+        if principal is None:
             return base
         na_base = not isinstance(self._movimento(base.board, token), str)
         na_principal = not isinstance(self._movimento(principal.board, token), str)
@@ -832,10 +853,22 @@ class _Arvore:
             return principal
         if alcance_base > alcance_principal:
             return base
+        refutada = any(codigo_nag(x) in _NAGS_RUINS for x in desvio.nags) \
+            and desvio.item == self._item_logico and desvio.frase < self._frase
+        if refutada:
+            # A alternativa marcada `?` cuja frase já acabou ("2.d5? ♗g2 3.d6 ♔f7 loses. 2...♗g2"): o
+            # texto voltou à principal.
+            return principal
         if desvio.item == self._item_logico:
             return base                             # uma alternativa deste item
         if any(desvio is a for no in self._nos_do_item for a in _ancestrais(no)):
             return base                             # o item já jogou nessa alternativa ("3.♕d6+! … 2.♕h8+")
+        if self._em_prosa and self._ultimo_jogado is not None \
+                and any(base is a for a in _ancestrais(self._ultimo_jogado)):
+            # O parágrafo que começa em prosa comenta a linha em que o texto estava ("Now Black makes
+            # no progress with 3...♕c6 …" / "But Yusupov found 3...♕b4!"); o que começa no lance
+            # ("5.♔e3!") é que volta à principal.
+            return base
         return principal
 
     def _na_partida_anterior(self, token: Token, alvo: tuple[int, str]) -> Optional[tuple]:

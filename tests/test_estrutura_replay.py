@@ -649,3 +649,38 @@ def test_frase_partida_entre_paragrafos():
                        "comfortable: 3...Bc5 4.c3").partidas
     nf6, = partida.principal.filhas[3]
     assert _linha(nf6) == ["Nf6", "Bc4", "Bc5", "c3"]
+
+
+def test_prosa_no_empate_fica_na_linha():
+    """No empate que os lances seguintes não decidem, o parágrafo que começa em prosa comenta a linha
+    em que o texto estava ("Now Black makes nothing of 3...Be7", depois da alternativa do parágrafo
+    anterior); o que começa no lance volta à principal."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", "Also 2...d6 3.Bc4 is possible.",
+                       "Now Black makes nothing of 3...Be7.").partidas
+    d6, = partida.principal.filhas[3]
+    assert _linha(d6) == ["d6", "Bc4", "Be7"]
+
+
+def test_alternativa_refutada_devolve_o_lance():
+    """A alternativa marcada `?` cuja frase acabou ("2.d3? Nc6 3.Nc3 Bc5 is passive.") não fica com o
+    lance da frase seguinte do mesmo parágrafo ("2...Nc6 3.Be2"), mesmo no empate: volta à principal."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3", "Here 2.d3? Nc6 3.Nc3 Bc5 is passive. 2...Nc6 3.Be2").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Be2"]
+
+
+def test_empate_pela_linha_do_ramo():
+    """O trecho que é ele mesmo um ramo (a principal da partida não chega ao número): o empate compara
+    com a linha de onde a alternativa sai, e o lance volta a ela."""
+    partida, = _arvore("t:P", "1.e4 e5", "Also 1...c5 2.Nf3 d6", "On 2...e6? 3.c4 is strong.",
+                       "3.d4 cxd4").partidas
+    c5, = partida.principal.filhas[1]
+    assert _linha(c5) == ["c5", "Nf3", "d6", "d4", "cxd4"]
+
+
+def test_rotulo_entre_parenteses():
+    """O rótulo entre parênteses ("(a) 3...a6", "(2) 9...gxh4") é rótulo de ramo, e o parêntese dele
+    não abre variante: os ramos rotulados saem irmãos, no ponto do número."""
+    assert arvore.rotulo_de_ramo("(2) 9...gxh4") == "2" and arvore.rotulo_de_ramo("(d) 2.♔g2!") == "d"
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", "(a) 3...a6 4.Ba4", "(b) 3...Nf6 4.O-O").partidas
+    ramos = {v.rotulo: _linha(v) for filhas in partida.principal.filhas for v in filhas}
+    assert ramos == {"b": ["Nf6", "O-O"]} and _linha(partida.principal)[-2:] == ["a6", "Ba4"]
