@@ -213,23 +213,23 @@ def _linhas_de_boxes(boxes: Sequence[BoxEntry],
 
 
 def _simbolos_do_box(b: BoxEntry, indice: int) -> List[Simbolo]:
-    """Os símbolos de um box: um, ou um por caractere quando o box é uma **ligadura do
-    modelo** (ME-03b do motor de estrutura, M-11).
+    """O símbolo de um box, com a figurina de dentro de uma **ligadura do modelo** traduzida
+    (ME-03b do motor de estrutura, M-11).
 
     A rede de glifos tem classes de dois caracteres — `♗x` (282 amostras no treino), `.♗`,
-    `♕f`, as casas, `xf3`, `+-`, `!!` — e o box lido assim era um símbolo só, com a figurina
-    dentro sem tradução: o `analisar` perdia o `Bxc6`. Expandida, cada caractere passa pela
-    tabela de figurinas; todos ficam presos ao mesmo box, e o `aplicar` só escreve uma
-    correção quando o caractere do box é o lido — a ligadura nunca é reescrita pela metade.
-    """
+    `♕f`, as casas, `xf3`, `+-`, `!!` — e o box lido assim ficava com a figurina sem tradução:
+    o `analisar` perdia o `Bxc6`. Cada caractere da ligadura passa pela tabela de figurinas, e
+    o box continua sendo **um** símbolo: `palavras_da_pagina` é pública, e quem a usa (o
+    `lexico`, o AbbyChessCraft) conta um símbolo por box — a ligadura `fi` da prosa partida em
+    dois símbolos presos ao mesmo box virava `fifi` no texto montado pelos boxes. O `aplicar`
+    só escreve uma correção quando o caractere do box é o lido, e a ligadura nunca é reescrita
+    pela metade."""
     confianca = getattr(b, "confidence", 0.0)
     fonte = getattr(b, "source", "")
     if b.char in FIGURINAS:
         return [Simbolo(FIGURINAS[b.char], indice, confianca, fonte)]
     texto = normalizar_saida(b.char)
-    if len(texto) <= 1:
-        return [Simbolo(texto, indice, confianca, fonte)]
-    return [Simbolo(FIGURINAS.get(c, c), indice, confianca, fonte) for c in texto]
+    return [Simbolo("".join(FIGURINAS.get(c, c) for c in texto), indice, confianca, fonte)]
 
 
 def _largura_mediana(boxes: Sequence[BoxEntry]) -> float:

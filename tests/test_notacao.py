@@ -31,3 +31,14 @@ def test_analisar_com_box_de_ligadura():
                                                         "Qc2", "Bxc3"]
     assert all(lance.situacao == "legal" for lance in analise.lances)
     assert boxes[-4].char == "♗x"
+
+
+def test_ligadura_continua_um_simbolo_por_box():
+    """`palavras_da_pagina` é pública (o `lexico` e o AbbyChessCraft a usam) e dá um símbolo por
+    box: a ligadura `fi` da prosa não se parte, e a `♗x` só traduz a figurina de dentro."""
+    boxes = _boxes(["a", "fi", "b"], ["♗x", "c", "3"])
+    palavras = [p for linha in notacao.palavras_da_pagina(boxes) for p in linha]
+    simbolos = [s for p in palavras for s in p.simbolos]
+    assert [s.indice for s in simbolos] == list(range(len(boxes)))
+    assert [p.texto for p in palavras] == ["afib", "Bxc3"]
+

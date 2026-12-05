@@ -147,15 +147,15 @@ def _boxes(*palavras, conf=0.99):
 
 
 def test_ligaduras_do_modelo():
-    """Um box `♗x` (ligadura da rede) vira um símbolo por caractere, a figurina traduzida, todos
-    presos ao mesmo box: o `analisar` lê o `Bxc6`, que antes perdia."""
+    """Um box `♗x` (ligadura da rede) continua um símbolo só, com a figurina de dentro traduzida:
+    o `analisar` lê o `Bxc6`, que antes perdia, e quem conta um símbolo por box não se perde."""
     from core import notacao
 
     boxes = _boxes(["1", ".", "e", "4"], ["e", "5"], ["2", ".", "♘", "f", "3"], ["♘", "c", "6"],
                    ["3", ".", "♗", "b", "5"], ["a", "6"], ["4", ".", "♗x", "c", "6"])
     linha = notacao._linhas_de_boxes(boxes)[0]
     ligadura = [s for s in linha if s.indice == len(boxes) - 3]
-    assert [s.char for s in ligadura] == ["B", "x"]
+    assert [s.char for s in ligadura] == ["Bx"]
     analise = notacao.analisar(boxes)
     assert [lance.texto for lance in analise.lances][-1] == "Bxc6"
     assert all(lance.situacao == "legal" for lance in analise.lances)
