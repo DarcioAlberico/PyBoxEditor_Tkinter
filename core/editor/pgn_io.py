@@ -165,9 +165,10 @@ class _Escritor:
             cursor = 0
             toks = xadrez.tokens(texto, mapa=mapa, numero_sem_ponto=inv.numero_sem_ponto)
             # O lance que não é ancorado (M-50) fica no comentário como texto, e também a colocação
-            # de peças (`W♔d1`) e o lance quebrado (`♘ g8`): nenhum deles anda na partida.
+            # de peças (`W♔d1`), o lance quebrado (`♘ g8`) e a descritiva (`P-K4`, M-12): nenhum
+            # deles anda na partida.
             fora = {id(t) for t, sim in zip(toks, xadrez.ancorados(texto, toks))
-                    if (not sim and t.tipo == "lance") or t.tipo in ("colocacao", "lance_quebrado")}
+                    if (not sim and t.tipo == "lance") or t.tipo in ("colocacao", "lance_quebrado", "descritiva")}
             for token in toks:
                 if id(token) in fora:
                     continue

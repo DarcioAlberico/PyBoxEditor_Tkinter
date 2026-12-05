@@ -138,6 +138,21 @@ def _lance(nome: str, pecas: str = _PECAS) -> str:
             + _XEQUE + r")")
 
 
+#: A notação **descritiva** (M-12), que o motor reconhece e deixa fora do replay e do inventário:
+#: a inglesa (`P-K4`, `N-KB3`, `B-N5`, `PxP`, `QPxB`, `Kt-KB3`) e a portuguesa e a espanhola
+#: (`P4R`, `C3BR`, `T1BD`, `B5C`, `RxP`, `PDxB`). A coluna sozinha (`TR`, `CD`) não entra: no
+#: texto ela é sigla tanto quanto coluna. A captura de peça por peça (`BxN`) só com o `x`; com o
+#: traço, só para uma casa (`N-B` sozinho não é lance).
+_DESCRITIVA = (
+    r"(?<![A-Za-z0-9])(?:"
+    # inglesa: [qualificador] peça, traço até a casa ou captura de peça
+    r"(?:[KQ][RBN]?)?(?:Kt|[KQRBNP])(?:/[KQ]?[RBN]?[1-8])?"
+    r"(?:-(?:[KQ][RBN]?|[RBN])[1-8]|x(?:[KQ][RBN]?)?(?:Kt|[KQRBNP])(?:[1-8])?)"
+    # portuguesa e espanhola: peça, fila e coluna; ou captura de peça
+    r"|[RDTBCAP](?:[1-8](?:[TCBA][RD]?|[RD])|(?:[TCBA]?[RD])?x[RDTBCAP](?:[TCBA]?[RD])?)"
+    r")(?:ch|[+#])?(?![A-Za-z0-9])")
+
+
 def _padrao_do_token(pecas: str, sem_ponto: bool = False) -> re.Pattern:
     return re.compile(
         # O `(D)` é o diagrama no meio do texto (M-12), e não um parêntese.
@@ -147,6 +162,7 @@ def _padrao_do_token(pecas: str, sem_ponto: bool = False) -> re.Pattern:
         + (_NUMERO_SEM_PONTO + r"|" if sem_ponto else "")
         # A colocação de peças: a letra de cor colada à figurina (`W♔d1`), que não é lance.
         + r"(?P<colocacao>(?<![A-Za-z])[" + PREFIXOS_DE_COR + r"][" + "".join(FIGURINAS) + r"♙♟][a-h][1-8])|"
+        + r"(?P<descritiva>" + _DESCRITIVA + r")|"
         # O lance quebrado: a figurina separada da casa (`♘ g8`), só candidato, nunca jogado.
         + r"(?P<quebrado>(?<![A-Za-z])[" + "".join(FIGURINAS) + r"]\s+" + _CAPTURA + r"?\s?[a-h][1-8]"
         + _FRONTEIRA + r")|"
@@ -207,6 +223,8 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN,
         elif m.groupdict().get("numero_nu"):
             saida.append(Token("numero", m.group("numero_nu"), m.start(), m.end(),
                                int(m.group("numero_nu")), "w"))
+        elif m.group("descritiva"):
+            saida.append(Token("descritiva", m.group("descritiva"), m.start(), m.end()))
         elif m.group("quebrado"):
             saida.append(Token("lance_quebrado", m.group("quebrado"), m.start(), m.end()))
         elif m.group("colocacao"):

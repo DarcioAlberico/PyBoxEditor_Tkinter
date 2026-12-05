@@ -334,3 +334,31 @@ def test_en_passant(texto):
     linha = replay.LinhaDeJogo(fen="4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1")
     assert linha.jogar(lances[0].texto.rstrip("+"))
     assert linha.board.piece_at(chess.D5) is None
+
+
+@pytest.mark.parametrize("texto", [
+    "1.P-K4 P-K4 2.N-KB3 N-QB3 3.B-N5 P-QR3 4.BxN QPxB 5.O-O",
+    "1.P-K4 P-K4 2.Kt-KB3 Kt-QB3 3.Q-R5ch",
+    "1.P4R P4R 2.C3BR C3BD 3.B5C P3TD 4.BxC PDxB",
+    "Melhor era 12.T1BD, e não 12.RxP?",
+])
+def test_descritiva(texto):
+    """A descritiva (`P-K4`, `N-KB3`, `P4R`, `C3BR`, `RxP`) é reconhecida e fica fora do replay e
+    do inventário: nenhum token dela é lance, e o inventário não conta letra nenhuma."""
+    saida = tokens.tokens(texto)
+    descritivas = [t.texto for t in saida if t.tipo == "descritiva"]
+    lances = [t.texto for t in saida if t.tipo == "lance"]
+    assert descritivas, texto
+    assert lances in ([], ["O-O"]), lances
+    inv = tokens.inventario([texto])
+    assert inv.com_letra == 0 and inv.letras == ()
+
+
+@pytest.mark.parametrize("texto", [
+    "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.O-O f6",
+    "W♔d1 W♔c1 B♖h8 W: Win (1 ♖e1!) B: Draw (1...♔h6/h8)",
+    "The B-file and the N-B pair, Q-side play, a paper in A4 and a CD.",
+    "1.Cf3 Cf6 2.Dxd4 Txd4 3.Rxd4",
+])
+def test_descritiva_nao_aparece_na_algebrica(texto):
+    assert [t.texto for t in tokens.tokens(texto) if t.tipo == "descritiva"] == []

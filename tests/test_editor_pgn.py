@@ -132,3 +132,14 @@ def test_o_que_nao_e_lance_ancorado_fica_no_comentario():
     nf3 = list(jogo.mainline())[2]
     assert "knight on f3" in nf3.comment and "W♔d1" in nf3.comment
 
+
+
+def test_descritiva_fica_no_comentario():
+    """M-12 (ME-03b): a descritiva citada num livro algébrico fica no comentário, e não some."""
+    cap = m.Capitulo(arquivo="Text/d.xhtml", blocos=[
+        m.Titulo(trechos=[m.Trecho(texto="Abertura")], nivel=2),
+        p("1.e4 e5 2.Nf3 (em descritiva, 2.N-KB3) Nc6", estilo="notacao"),
+    ])
+    jogo, = _ler(pgn_io.texto_do_capitulo(cap))
+    assert [nd.san() for nd in jogo.mainline()] == ["e4", "e5", "Nf3", "Nc6"]
+    assert "N-KB3" in pgn_io.texto_do_capitulo(cap)
