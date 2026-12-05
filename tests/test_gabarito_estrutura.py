@@ -184,3 +184,21 @@ def test_montar_o_gabarito_do_agente():
     assert vg.validar(gabarito) == []
     assert [p["funcao"] for p in gabarito["paragrafos"]] == ["principal", "misto"]
     assert gabarito["conferido"] is False and gabarito["conferido_por"] == "agente"
+
+
+def test_arvore_do_motor_so_no_exemplo():
+    """A árvore do motor se compara só com os lances dos parágrafos do exemplo: a linha para no
+    primeiro lance de outro item, e, se a principal sai inteira, a primeira alternativa que sobra
+    toma o lugar dela."""
+    from core.estrutura import arvore
+    from core.estrutura.itens import ItemDeTexto, Sinais
+    from scripts.medidas import julgamento
+
+    sinais = Sinais(None, None, None, None, "", "editor", "notacao")
+    itens = [ItemDeTexto("1.e4 e5 2.Nf3 (2.Bc4 Nc6)", (0, 0), sinais), ItemDeTexto("2...Nc6 3.Bb5", (0, 1), sinais)]
+    partida, = arvore.arvore_do_livro(itens).partidas
+    podada = julgamento.podar(partida.principal, {0})
+    assert [lance.san for lance in podada.lances] == ["e4", "e5", "Nf3"]
+    assert [[lance.san for lance in v.lances] for v in podada.filhas[2]] == [["Bc4", "Nc6"]]
+    so_o_segundo = julgamento.podar(partida.principal, {1})
+    assert so_o_segundo.lances == ()

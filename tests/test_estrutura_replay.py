@@ -500,3 +500,93 @@ def test_partida_descritiva_fora_do_replay():
     partida, = saida.partidas
     assert partida.estado == "descritiva" and partida.principal.lances == ()
     assert not [s for s in saida.suspeitas if s.codigo == "lance_ilegal"]
+
+
+# ----------------------------------------------------------------------
+# A árvore conferida (ME-01 × ME-04a): as formas dos exemplos abertos que o motor errava
+# ----------------------------------------------------------------------
+
+def test_retomada_vence_o_desvio_em_prosa():
+    """O lance que a prosa abre ("Here 2...f6 …") é desvio; o item que começa no lance retoma a
+    linha e ela passa à frente (§4.6c (b)). O lance marcado `?` cede a principal do mesmo jeito."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3", "Here 2...f6 is bad because of 3.Nxe5.", "2...Nc6 3.Bb5").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    assert _ramos(partida.principal) == {"Nc6": [["f6", "Nxe5"]]}
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3", "2...f6? 3.Nxe5", "2...Nc6 3.Bb5").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    # O item de lance que retoma um nó que a prosa já abriu promove esse nó.
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3", "Here 2...f6 3.Nxe5 is a blunder, and 2...d6 is passive.",
+                       "2...d6 3.d4").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "d6", "d4"]
+
+
+def test_hipotese_que_falha_fala_de_outra_posicao():
+    """A hipótese cujo primeiro lance não joga fala de outra posição: os lances dela, até o fim da
+    frase — também no item seguinte que continua a frase, e no parêntese dentro dela —, não jogam
+    por coincidência na partida; o item que começa no lance a fecha."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "If 2...Ke6, then 3.Bc4 (3.Bb5) wins,",
+                    "while after 3.d4 Black resigns.", "3.Bb5 a6")
+    partida, = saida.partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
+    assert _ramos(partida.principal) == {}
+    assert [s.codigo for s in saida.suspeitas] == ["lance_ilegal"]
+
+
+def test_negacao_sem_posicao():
+    """"2.Nf3, otherwise 2...Qh4 …": o lance que continuaria o lance negado responde a outro lance,
+    que o texto não diz — fica sem posição até o fim da frase; o irmão do lance negado joga."""
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3, otherwise 2...Qh4 3.Nc3 is unpleasant.", "2...Nc6 3.Bb5")
+    partida, = saida.partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    assert _ramos(partida.principal) == {} and saida.contagens["sem_posicao"] == 2
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3, otherwise 2.d3 Nc6 follows.", "2...Nc6 3.Bb5").partidas
+    assert _ramos(partida.principal) == {"Nf3": [["d3", "Nc6"]]}
+
+
+def test_empate_nao_tira_o_item_da_alternativa():
+    """O item que já jogou numa alternativa aberta num item anterior continua nela: o número que
+    volta e empata com a principal fica na alternativa ("Even earlier 3.Bc4 …"). Os dois-pontos não
+    fecham a hipótese: a linha depois deles a continua."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", "Also 2...d6 3.d4 exd4 4.Nxd4 is possible.",
+                       "Instead, 4.Qxd4 is the other way: 4...Nc6 5.Qd1. Even earlier 3.Bc4 can be played.").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+    d6, = [v for v in partida.principal.filhas[3]]
+    assert _linha(d6) == ["d6", "d4", "exd4", "Nxd4"]
+    assert _ramos(d6) == {"d4": [["Bc4"]], "Nxd4": [["Qxd4", "Nc6", "Qd1"]]}
+
+
+def test_frase_nova_antes_da_casa_solta():
+    """A casa solta não ancora, e a frase nova antes dela encerra a sequência: o lance sem número
+    que vem depois, na prosa, não herda a sequência da frase anterior (M-50)."""
+    texto = "It wins by 2...g4! because the pawn queens. Now if the king is on f6, White may play ♔c6 here."
+    assert _ancorados(texto) == ["g4"]
+
+
+def _fen_depois(*sans):
+    board = chess.Board()
+    for san in sans:
+        board.push_san(san)
+    return board.board_fen()
+
+
+def test_diagrama_decide_o_no():
+    """O diagrama cuja posição é a de um nó da partida, com o número do lance seguinte, diz onde o
+    texto está: o lance joga nele, e não vai à principal pelo empate (M-20 (f))."""
+    diagrama = _fen_depois("e4", "e5", "Nf3", "d6", "d4", "Bg4") + " w - - 0 1"
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6", "2...d6? 3.d4 Bg4", "d:" + diagrama,
+                       "4.Nc3 exd4").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
+    assert _ramos(partida.principal) == {"Nc6": [["d6", "d4", "Bg4", "Nc3", "exd4"]]}
+
+
+def test_diagrama_de_outra_posicao_abre_partida():
+    """A linha só continua depois do diagrama se a posição dele é a dela, com uma casa de folga
+    (uma peça mal lida); a peça noutro lugar (duas casas) faz do diagrama outra posição."""
+    board = chess.Board()
+    for san in ("e4", "e5", "Nf3", "Nc6"):
+        board.push_san(san)
+    board.set_piece_at(chess.A3, chess.Piece(chess.KNIGHT, chess.WHITE))      # uma casa a mais
+    uma_casa = board.board_fen() + " w - - 0 1"
+    assert len(_arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "d:" + uma_casa, "3.Bb5 a6").partidas) == 1
+    outra = _fen_depois("e4", "e5", "Nc3", "Nc6") + " w - - 0 1"              # o cavalo em c3, não em f3
+    assert len(_arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "d:" + outra, "3.Bb5 a6").partidas) == 2

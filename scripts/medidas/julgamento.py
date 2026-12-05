@@ -24,6 +24,7 @@ agente pode se enganar ou se adaptar ao que mede. O protocolo:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import datetime
 import hashlib
 import hmac
@@ -242,9 +243,36 @@ def arvores_do_motor(gabaritos: Iterable[dict]) -> dict[str, list[str]]:
     for gabarito in gabaritos:
         pdf = RAIZ / "PDF" / gabarito["livro"]["arquivo"]
         lidas = pdf_nativo.extrair(str(pdf), [p - 1 for p in gabarito["paginas"]], diagramas="recorte").paginas
-        estrutura = arvore.arvore_do_livro(itens_das_paginas(lidas))
-        saida[gabarito["exemplo"]] = [pgn_da_partida(p) for p in estrutura.partidas if p.principal.lances]
+        itens = itens_das_paginas(lidas)
+        estrutura = arvore.arvore_do_livro(itens)
+        # Só os lances dos parágrafos do exemplo: o que o motor joga depois do delimitador (a
+        # partida que segue no próximo diagrama) é de outro exemplo.
+        do_exemplo = {(p["pagina"], p["indice"]) for p in gabarito["paragrafos"]}
+        permitidos = {k for k, item in enumerate(itens) if isinstance(getattr(item, "chave", None), tuple)
+                      and (item.chave[0] + 1, item.chave[1]) in do_exemplo}
+        podadas = [dataclasses.replace(p, principal=podar(p.principal, permitidos)) for p in estrutura.partidas]
+        saida[gabarito["exemplo"]] = [pgn_da_partida(p) for p in podadas if p.principal.lances]
     return saida
+
+
+def podar(variante, permitidos: set):
+    """A variante só com os lances cujos itens estão em `permitidos`: a linha para no primeiro
+    lance de fora; se a principal some, a primeira alternativa que sobra toma o lugar dela."""
+    from core.estrutura.modelo import Variante
+
+    lances, filhas = [], []
+    for lance, alternativas in zip(variante.lances, variante.filhas):
+        sobram = tuple(v for v in (podar(a, permitidos) for a in alternativas) if v.lances)
+        if lance.ancora.item not in permitidos:
+            if not lances and sobram:
+                primeira = sobram[0]
+                return dataclasses.replace(primeira, filhas=((*primeira.filhas[0], *sobram[1:]),
+                                                             *primeira.filhas[1:]))
+            break
+        lances.append(lance)
+        filhas.append(sobram)
+    return Variante(tuple(lances), tuple(filhas), variante.comentario_inicial, variante.nags_iniciais,
+                    variante.rotulo, variante.coordenada)
 
 
 def main(argv: Optional[list[str]] = None) -> int:

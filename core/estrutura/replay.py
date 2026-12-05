@@ -309,9 +309,14 @@ def ancorados(texto: str, toks: Sequence[Token]) -> list[bool]:
             em_sequencia = True
             ultimo_numero = numero
             continue
-        if _excluido(texto, token, intervalo):
-            continue
         palavras = _palavras(intervalo)
+        if _excluido(texto, token, intervalo):
+            # A casa solta não ancora, mas a frase nova antes dela encerra a sequência ("… 2...g4!
+            # because … check. Now … is on f6, White may play ♔c6"): sem isso, o fim da frase
+            # ficava no intervalo da casa, e o lance seguinte herdava a sequência.
+            if len(palavras) > PALAVRAS_NA_SEQUENCIA or (palavras and _RE_FIM_DA_FRASE.search(intervalo)):
+                em_sequencia = False
+            continue
         if intervalo.rstrip().endswith(("...", "…")):
             antes = _palavras(texto[max(0, token.inicio - 40):token.inicio])
             seguinte = proximo_numero(k)

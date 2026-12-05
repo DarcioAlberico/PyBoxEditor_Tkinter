@@ -1015,6 +1015,52 @@ do diagrama as linhas que o texto põe em posições hipotéticas), 05 (3: o mot
 4...♔f3 5.♖xg2", que os anotadores deixaram fora) e 10 (28: variantes aninhadas em outro ponto). Os
 quatro viram casos de teste da árvore.
 
+**A árvore conferida, depois do conserto** (2026-12-05): os 4 exemplos que diferiam viraram casos de
+teste (sem texto de livro, com as mesmas formas) e regras da árvore; os 10 abertos saem **exatos** (o
+número vale pouco sozinho: as regras saíram desses exemplos; a medida honesta é a dos 10 trancados).
+As regras:
+
+1. **A retomada vence o desvio** (§4.6c (b)): o nó aberto num item que começa em prosa ("Both
+   11...♖e1 …", "After 1...♕d2+ …") ou marcado `?`/`??`/`?!` é desvio; o item que começa no lance e
+   joga no mesmo ponto passa à frente, e o que retoma um nó que a prosa abriu o promove (02, 04, 10).
+2. **A hipótese que falha no primeiro lance fala de outra posição** ("If 1.♔f4, then …, while after
+   1.♔d5 …"): os lances dela, até o fim da frase — também no item seguinte que continua a frase e no
+   parêntese dentro dela —, ficam abandonados em vez de jogar por coincidência; a hipótese recém-aberta
+   não fecha no próprio primeiro número; o item que começa no lance a fecha (04).
+3. **A negação** ("4.♔d5!, otherwise … after 4...♔f3"): o lance que continuaria o lance negado fica sem
+   posição até o fim da frase (05).
+4. **O empate pela principal não tira o item da alternativa em que ele já jogou** ("3.♕d6+! … Even a
+   move earlier 2.♕h8+"), e o número que volta procura primeiro na última linha jogada fora de
+   parênteses ("draws: 3...♔c4", "However, White has 3.♕h4+!"); os dois-pontos não fecham a hipótese (10).
+5. **A casa solta não esconde o fim da frase** (M-50, `replay.ancorados`): o lance sem número depois
+   dela não herda a sequência da frase anterior (04).
+6. **O diagrama decide o nó** (M-20 (f)), achado na varredura do livro inteiro: o diagrama cuja posição
+   é a de um nó da partida, com o número do lance seguinte, põe o lance nesse nó (antes do número que
+   volta e do empate); e a linha só continua depois de um diagrama se a posição dele é a dela, com uma
+   casa de folga (`CASAS_DO_DIAGRAMA`).
+
+**A varredura do Dvoretsky inteiro** (a árvore do `HEAD` contra a nova, nos mesmos itens): 115
+partidas que a árvore velha abria num diagrama agora continuam a partida dele, e **as 115 começam
+exatamente na posição do diagrama** (eram diagramas do meio da linha que a árvore velha não achava);
+`lance_ilegal` 1.219 → 838, `xeque_nao_confere` 71 → 21 (o `+` que não dá xeque é sinal de lance na
+posição errada), `numero_fora_de_ordem` 58 → 53, jogados +4.862.
+
+**L-04 de novo** (mesmo A, mesmas páginas):
+
+| | Dvoretsky (camada) | Yusupov CE1 (OCR) | Nunn (OCR) |
+|---|---|---|---|
+| rendimento, motor antes → agora | 0,759 → **0,865** | 0,183 → **0,191** | 0,314 → **0,333** |
+| legalidade | 0,966 → 0,980 | 0,809 → 0,819 | 0,833 → 0,842 |
+| abandonado, % de A | 17,0 → **9,0** | 30,3 → **29,2** | 34,8 → **32,1** |
+| `nao_ancorado` ÷ A | 0,41% | 0,65% | 1,86% |
+| controle (A) pareado, detecção imediata (base / motor) | 1.044 / 1.053 de 1.151 | 57 / **56** de 61 | 198 / 204 de 233 |
+| controle (B) pareado, raiz errada aceita (base / motor) | 4 / **5** de 1.240 | 1 / 1 de 190 | 5 / 5 de 378 |
+| empates; partidas | 595; 879 | 12; 165 | 60; 311 |
+| a medida do motor com os dois controles | 39 s | 6,7 s | 19 s |
+
+As duas células abaixo da base continuam as mesmas duas (o Yusupov com um lance a menos detectado,
+o Dvoretsky com uma raiz errada a mais — agora 5, eram 6); a da Nunn, que estava acima, empata.
+
 **Falta, e é do usuário**: (1) confirmar as 9 resoluções e conferir ≥ 4 exemplos (o acordo com o
 usuário abaixo de 95% derruba o gabarito do agente); (2) os **10 trancados**: o usuário escolhe um sal
 e uma chave, e uma sessão anotadora distinta da que implementa roda
@@ -1173,6 +1219,11 @@ não são de código (abaixo). Os commits:
 7. **o deste registro**: a régua de estrutura mede o motor (`medir_estrutura.py --motor`, os
    controles pareados), a partida `descritiva` (L-12), a posição nova pela primeira linha inteira e a
    invariante 21 no `CONTEXT.md`.
+8. **a árvore conferida** (depois da ME-01): seis regras da árvore saídas dos exemplos abertos do
+   gabarito — a retomada vence o desvio, a hipótese que falha fala de outra posição, a negação, o
+   empate que não tira o item da alternativa, a casa solta que não esconde o fim da frase e o
+   diagrama que decide o nó; os números estão no registro da ME-01 (a L-04 de novo: rendimento
+   0,865 / 0,191 / 0,333, abandonado 9,0 / 29,2 / 32,1% de A).
 
 **Paridade**: só diferem as linhas marcadas — M-49 (os três cenários de diagrama), M-20
 (`numero_negras_e_57`, `lado_errado_depois_da_falha`, `lema_repetido`, `hipotese_e_but`,

@@ -41,6 +41,11 @@ MEIOS_LANCES_DA_RAIZ = 4
 #: O ruído (M-21): mais de metade dos lances ancorados do item falhando, ou mais de 20 seguidos.
 FALHAS_SEGUIDAS_DE_RUIDO = 20
 
+#: Quantas casas o diagrama pode diferir da posição da linha corrente para a linha continuar
+#: depois dele (uma peça mal lida no diagrama); mais que isso — a peça que anda muda duas casas —,
+#: o diagrama é outra posição.
+CASAS_DO_DIAGRAMA = 1
+
 #: Os marcadores da hipótese (M-20 (e)): os condicionais abrem profundidade +1 sempre; os
 #: temporais, só quando o lance ramifica. A hipótese fecha no fim da frase, num adversativo ou no
 #: número que volta ao ponto onde ela abriu.
@@ -48,12 +53,21 @@ CONDICIONAIS = frozenset({"if", "could", "would", "instead", "se", "caso", "si",
                           "statt", "anstatt", "em vez", "invece"})
 TEMPORAIS = frozenset({"after", "após", "apos", "depois", "nach", "tras", "après", "dopo"})
 ADVERSATIVOS = frozenset({"but", "mas", "aber", "pero", "mais", "ma", "however", "porém", "porem"})
+#: A negação do lance corrente ("4.♔d5!, otherwise … after 4...♔f3"): o lance seguinte que o
+#: continuaria responde a outro lance, que o texto não diz — fica sem posição até o fim da frase.
+NEGATIVOS = frozenset({"otherwise", "senão", "senao", "sonst", "sinon", "altrimenti"})
+#: Os NAG de lance ruim (`?`, `??`, `?!`): a alternativa marcada assim cede a principal à retomada.
+_NAGS_RUINS = frozenset({2, 4, 6})
+#: O item que começa em prosa: uma palavra antes do primeiro número ou lance.
+_RE_PALAVRA = re.compile(r"[^\W\d_]{2,}")
 #: O rótulo de ramo (M-13): `a)`, `A1)`, `W3a)`, com ao menos uma letra ou dígito, e não uma casa
 #: (`e4)` é o fim de uma variante); no começo do item ou depois de `;`.
 _RE_ROTULO = re.compile(r"(?:^|(?<=;))\s*(?P<rotulo>(?![a-h][1-8]\))[A-Z]?\d*[a-z]?\d*)\)")
 #: A omissão de lances entre dois números (M-20 (j)): reticências soltas, `…` ou `etc.`.
 _RE_OMISSAO = re.compile(r"(?:^|\s)(?:\.\.\.|…|etc\.?)(?:\s|$)")
-_RE_FIM_DE_FRASE = re.compile(r"[.!?;:](?:\s|$)")
+#: O fim de frase que fecha a hipótese. Os dois-pontos não fecham: eles apresentam a linha que
+#: continua a hipótese ("instead, 3.♕d6+! draws: 3...♔c4 4.♕e6+").
+_RE_FIM_DE_FRASE = re.compile(r"[.!?;](?:\s|$)")
 
 
 @dataclass
@@ -91,6 +105,9 @@ class _Quadro:
     abandonado: bool = False
     sem_posicao: bool = False
     itens_sem_lance: int = 0
+    #: Algum lance jogou neste quadro: a hipótese cujo primeiro lance falhou fala de outra posição
+    #: e não fecha pelo número (os lances dela, até o fim da frase, ficam abandonados).
+    jogou: bool = False
 
 
 @dataclass
@@ -146,6 +163,17 @@ def _ancestrais(no: Optional[_No]):
         no = no.pai
 
 
+def _desvio(no: _No) -> bool:
+    """O nó que cede a principal à retomada: aberto em prosa, hipótese, parêntese ou rótulo, ou
+    marcado como lance ruim (`?`, `??`, `?!`) — "1...e3? is harmless …" e depois "1...♕f4+ 2.♔g1"."""
+    return no.secundario or any(codigo_nag(x) in _NAGS_RUINS for x in no.nags)
+
+
+def _casas_diferentes(a: Any, b: Any) -> int:
+    """Quantas casas têm peça diferente nos dois tabuleiros."""
+    return sum(1 for casa in range(64) if a.piece_at(casa) != b.piece_at(casa))
+
+
 def _profundidade(no: _No) -> int:
     """Quantas vezes o caminho da raiz até o nó sai da linha principal (filho que não é o primeiro)."""
     n = 0
@@ -180,6 +208,17 @@ class _Arvore:
         self.suspeitas: list[SuspeitaDeEstrutura] = []
         self.contagens: dict[str, int] = {}
         self.ultimo: Optional[_No] = None
+        #: O item corrente começa em prosa ("Both 11...♖e1 …", "After 1...♕d2+"): o lance dele que
+        #: abre nó na profundidade 0 é desvio, e a linha que um item de lance retoma passa à frente.
+        self._em_prosa = False
+        #: Os nós jogados no item corrente: a alternativa em que o item já jogou não perde o lance
+        #: seguinte para o empate pela principal.
+        self._nos_do_item: list[_No] = []
+        self._negacao = False
+        self._no_do_diagrama: Optional[_No] = None
+        #: O último nó jogado na partida fora de parênteses — na principal ou numa hipótese (o
+        #: `ultimo` volta ao quadro que fica quando a hipótese fecha).
+        self._ultimo_jogado: Optional[_No] = None
 
     # ---------------------------------------------------------------- contagens e suspeitas
     def contar(self, balde: str, n: int = 1) -> None:
@@ -201,6 +240,7 @@ class _Arvore:
         self.partida = None
         self.pilha = []
         self.ultimo = None
+        self._ultimo_jogado = None
 
     def decidir(self, tipo: str, ancora: Ancora, texto: str) -> None:
         self.decisoes.append((tipo, self.partida, ancora, texto))
@@ -215,6 +255,7 @@ class _Arvore:
         self.partidas.append(self.partida)
         self.pilha = [_Quadro(self.partida.raiz)]
         self.ultimo = None
+        self._ultimo_jogado = None
         self.delimitado = False
 
     def parcial(self, motivo: str) -> None:
@@ -270,6 +311,17 @@ class _Arvore:
             # ramo: delimita, e o `1.` dele abre a partida do exercício (M-13).
             self.delimitar()
             rotulo = ""
+        primeiro = next((t.inicio for t, s in zip(toks, sim)
+                         if t.tipo == "numero" or (t.tipo == "lance" and s)), len(texto))
+        self._em_prosa = bool(_RE_PALAVRA.search(_RE_ROTULO.sub("", texto[:primeiro], count=1)))
+        self._nos_do_item = []
+        self._negacao = False
+        if not self._em_prosa and notacao:
+            # O item que começa no lance retoma a linha: a hipótese que falhou no primeiro lance
+            # (outra posição) não o engole.
+            while len(self.pilha) > 1 and self.pilha[-1].tipo == "hipotese" \
+                    and self.pilha[-1].abandonado and not self.pilha[-1].jogou:
+                self.pilha.pop()
         falhas = seguidas = jogados_no_item = ancorados_no_item = 0
         numero_pendente: Optional[tuple[int, str]] = None
         fim_do_numero = 0
@@ -388,7 +440,9 @@ class _Arvore:
         palavras = [p.lower() for p in re.findall(r"[^\W\d_]+", prosa)]
         if _RE_FIM_DE_FRASE.search(prosa) or ADVERSATIVOS.intersection(palavras):
             self._fechar_hipoteses()
-            hipotese = temporal = False
+            hipotese = temporal = self._negacao = False
+        if NEGATIVOS.intersection(palavras):
+            self._negacao = True
         texto_baixo = " " + " ".join(palavras) + " "
         if any(f" {c} " in texto_baixo for c in CONDICIONAIS):
             hipotese = True
@@ -411,8 +465,10 @@ class _Arvore:
         if len(self.pilha) > PROFUNDIDADE_MAXIMA:
             self.parcial("profundidade")
         atual = self.pilha[-1]
+        # O parêntese dentro da hipótese que falhou no primeiro lance é da mesma outra posição.
+        fora = atual.tipo == "hipotese" and atual.abandonado and not atual.jogou
         self.pilha.append(_Quadro(atual.no, "parentese", base=atual.no, pendente=True,
-                                  abandonado=atual.abandonado, sem_posicao=atual.sem_posicao))
+                                  abandonado=atual.abandonado, sem_posicao=atual.sem_posicao or fora))
 
     def _fecha(self) -> None:
         self._fechar_hipoteses()
@@ -483,6 +539,14 @@ class _Arvore:
             self.contar("sem_posicao")
             return "sem_posicao"
         quadro = self.pilha[-1]
+        negacao, self._negacao = self._negacao, False
+        if negacao and n is not None and quadro.no is not None and not quadro.sem_posicao \
+                and quadro.no.chave() == (n, lado or quadro.no.chave()[1]):
+            # "4.♔d5!, otherwise … after 4...♔f3": o lance continuaria o que o texto acabou de
+            # negar; responde a um lance que o texto não diz — sem posição até o fim da frase.
+            self.pilha.append(_Quadro(quadro.no, "hipotese", base=quadro.no, sem_posicao=True))
+            self.decidir("hipotese", ancora, token.texto)
+            quadro = self.pilha[-1]
         if quadro.sem_posicao:
             self.contar("sem_posicao")
             return "sem_posicao"
@@ -491,14 +555,24 @@ class _Arvore:
             self.pilha.append(_Quadro(quadro.no, "hipotese", base=quadro.no, pendente=False))
             quadro = self.pilha[-1]
             self.decidir("hipotese", ancora, token.texto)
-        base = self._base(quadro, n, lado, no_tronco)
+        no_do_diagrama, self._no_do_diagrama = self._no_do_diagrama, None
+        if no_do_diagrama is not None:
+            # O diagrama diz onde o texto está: a linha que chega à posição dele, com o número do
+            # lance, vence o número que volta e o empate pela principal (M-20 (f)).
+            self.pilha = self.pilha[:1]
+            quadro = self.pilha[0]
+            quadro.no, quadro.abandonado = no_do_diagrama, False
+            base = no_do_diagrama
+        else:
+            base = self._base(quadro, n, lado, no_tronco)
         quadro = self.pilha[-1]                     # o `_base` pode ter fechado uma hipótese
         if no_tronco and (base is None or isinstance(self._movimento(base.board, token), str)):
             # O título com lance que não casa com o tronco é só título: não acusa nada nem
             # abandona a linha de fora (o capítulo "4.f3" de um livro de aberturas).
             self.contar("sem_posicao")
             return "sem_posicao"
-        if base is not None and n is not None and len(self.pilha) == 1 and not no_tronco:
+        if base is not None and n is not None and len(self.pilha) == 1 and not no_tronco \
+                and no_do_diagrama is None:
             base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")),
                                                ancora)
         if base is None:
@@ -522,21 +596,32 @@ class _Arvore:
             return "falhou"
         san = base.board.san(movimento)
         existente = next((f for f in base.filhos if f.lance is not None and f.lance.san == san), None)
+        secundario = bool(rotulo) or len(self.pilha) > 1 or self._em_prosa
         if existente is not None:
             no = existente                          # referência: o lance igual a um nó que já existe
             if base is not quadro.no:
                 self.decidir("lema", ancora, san)
+            if existente.secundario and not secundario:
+                # O item de lance retoma o desvio que a prosa abriu: ele passa a ser a linha.
+                existente.secundario = False
+                antes = base.filhos[:base.filhos.index(existente)]
+                if antes and all(_desvio(f) for f in antes):
+                    base.filhos.remove(existente)
+                    base.filhos.insert(0, existente)
         else:
             novo = base.board.copy(stack=False)
             novo.push(movimento)
             lance = Lance(token.texto, san, n, lado or ("w" if base.board.turn else "b"), ancora)
-            secundario = bool(rotulo) or len(self.pilha) > 1
             no = _No(novo, lance, base, rotulo=rotulo, rotulado=bool(rotulo), secundario=secundario,
                      item=self.item_atual)
-            if base.filhos and all(f.secundario for f in base.filhos) and not secundario:
+            if base.filhos and all(_desvio(f) for f in base.filhos) and not secundario:
                 base.filhos.insert(0, no)           # a retomada é a principal (M-13, §4.6c (b))
             else:
                 base.filhos.append(no)
+        quadro.jogou = True
+        self._nos_do_item.append(no)
+        if all(q.tipo != "parentese" for q in self.pilha):
+            self._ultimo_jogado = no                # a variante fechada não recebe a principal
         self._conferir_xeque(token, no, ancora)
         quadro.no = no
         self.ultimo = no
@@ -568,8 +653,14 @@ class _Arvore:
         alvo = (n, lado or ("w" if atual.board.turn else "b"))
         if not quadro.pendente and not quadro.abandonado and atual.chave() == alvo:
             return atual
-        # A hipótese fecha no número que volta ao ponto onde ela abriu, ou antes dele.
-        while quadro.tipo == "hipotese" and len(self.pilha) > 1:
+        # A hipótese fecha no número que volta ao ponto onde ela abriu, ou antes dele — salvo a
+        # que falhou no primeiro lance: ela fala de outra posição ("If 1.♔f4, then …, while after
+        # 1.♔d5 …"), e os lances dela ficam abandonados até o fim da frase.
+        # A hipótese recém-aberta não fecha no próprio primeiro número ("if …, 1...♔e7 is met
+        # with …" fala de uma alternativa a um lance já passado).
+        if quadro.tipo == "hipotese" and quadro.abandonado and not quadro.jogou:
+            return None
+        while quadro.tipo == "hipotese" and len(self.pilha) > 1 and quadro.jogou:
             if any(no.chave() == alvo for no in _ancestrais(quadro.base)):
                 self.pilha.pop()
                 quadro = self.pilha[-1]
@@ -579,6 +670,13 @@ class _Arvore:
             else:
                 break
         inicio = quadro.base if quadro.pendente and quadro.base is not None else atual
+        if quadro.tipo == "raiz" and self._ultimo_jogado is not None:
+            # Na profundidade 0, o número que volta procura primeiro na última linha jogada: a
+            # hipótese que fechou no fim da frase ainda é a linha de que o texto fala ("3.♕d6+!
+            # draws: 3...♔c4", "However, White has 3.♕h4+!").
+            for no in _ancestrais(self._ultimo_jogado):
+                if no.chave() == alvo:
+                    return no
         for no in _ancestrais(inicio):
             if no.chave() == alvo:
                 return no
@@ -596,6 +694,8 @@ class _Arvore:
             no = no.pai
         if desvio is None or desvio.item == self.item_atual:
             return base                             # na principal, ou numa alternativa deste item
+        if any(desvio is a for no in self._nos_do_item for a in _ancestrais(no)):
+            return base                             # o item já jogou nessa alternativa ("3.♕d6+! … 2.♕h8+")
         principal = self.partida.raiz
         while principal.chave() != alvo and principal.filhos:
             principal = principal.filhos[0]
@@ -748,6 +848,17 @@ class _Arvore:
         no_diagrama = not isinstance(self._movimento(board, token), str)
         if not no_diagrama:
             return False
+        if self.partida is not None:
+            # O nó da partida corrente com a posição do diagrama e o número do lance: o diagrama é
+            # dessa linha, e o lance joga nele (não abre partida nem vai a outra linha).
+            alvo, casas = (n, "w" if board.turn else "b"), board.board_fen()
+            pilha = [self.partida.raiz]
+            while pilha:
+                no = pilha.pop()
+                if no.chave() == alvo and no.board.board_fen() == casas:
+                    self._no_do_diagrama = no
+                    return False
+                pilha.extend(no.filhos)
         # A raiz nova pede a primeira linha inteira, como a do `1.` (M-20 (d)): um lance só joga
         # em muita posição parecida (o controle (B) do Dvoretsky aceitava 9 raízes erradas, contra 4
         # da base).
@@ -758,8 +869,9 @@ class _Arvore:
             return False
         if self.partida is not None and self.pilha and self.pilha[-1].no is not None:
             atual = self.pilha[-1].no
-            if atual.chave() == (n, lado or "w") and not isinstance(self._movimento(atual.board, token), str):
-                return False                        # joga nos dois: a linha continua
+            if atual.chave() == (n, lado or "w") and not isinstance(self._movimento(atual.board, token), str) \
+                    and _casas_diferentes(atual.board, board) <= CASAS_DO_DIAGRAMA:
+                return False                        # joga nos dois, e é a posição dela: a linha continua
         self.abrir_partida(board, ancora)
         if "roque_inferido" in avisos:
             self.decidir("roque_inferido", ancora, board.fen())
