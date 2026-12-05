@@ -170,26 +170,38 @@ def test_historico_igual_a_varredura():
 
 def test_replay_linear():
     """20 mil lances pela linha, com a foto de cada posição no histórico, em até 3× o tempo de um
-    laço de `push_san` medido no mesmo processo (o absoluto oscilaria no runner Linux)."""
+    laço de `push_san` medido no mesmo processo (o absoluto oscilaria no runner Linux).
+
+    Cada laço vale o **melhor de três**, com o coletor rodado antes: medido uma vez só, o runner
+    ruidoso da CI dava ao laço de referência 0,13 s numa rodada e 0,32 s na seguinte, e a razão saía
+    de 1,4 (a de uma máquina quieta, no 3.12 e no 3.13) para 3,2 e 7×."""
+    import gc
     import time
 
     ida = ["Nf3", "Nf6", "Ng1", "Ng8"]
     lances = ida * 5000
 
-    inicio = time.perf_counter()
-    board = chess.Board()
-    for lance in lances:
-        board.push_san(lance)
-        board.clear_stack()
-    laco = time.perf_counter() - inicio
+    def laco_de_push() -> float:
+        gc.collect()
+        inicio = time.perf_counter()
+        board = chess.Board()
+        for lance in lances:
+            board.push_san(lance)
+            board.clear_stack()
+        return time.perf_counter() - inicio
 
-    inicio = time.perf_counter()
-    linha = replay.LinhaDeJogo()
-    historico = replay.HistoricoDePosicoes()
-    for lance in lances:
-        historico.guardar(linha.board.fullmove_number, linha.board.turn, linha.board)
-        assert linha.jogar(lance)
-    motor = time.perf_counter() - inicio
+    def laco_do_replay() -> float:
+        gc.collect()
+        inicio = time.perf_counter()
+        linha = replay.LinhaDeJogo()
+        historico = replay.HistoricoDePosicoes()
+        for lance in lances:
+            historico.guardar(linha.board.fullmove_number, linha.board.turn, linha.board)
+            assert linha.jogar(lance)
+        return time.perf_counter() - inicio
+
+    laco = min(laco_de_push() for _ in range(3))
+    motor = min(laco_do_replay() for _ in range(3))
     assert motor <= 3 * laco + 0.05, (motor, laco)
 
 
