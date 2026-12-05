@@ -109,6 +109,9 @@ class _No:
     item: int = -1
     #: A frase do item em que o nó nasceu (o contador de fins de frase do item).
     frase: int = 0
+    #: O lance fecha o item, sem lance nem prosa depois dele ("6.♘f3?!" sozinho no parágrafo): é o
+    #: lance da partida, que o parágrafo seguinte comenta, e o NAG ruim não o faz ceder a principal.
+    encerra_item: bool = False
     nags: list = field(default_factory=list)
     comentario: list = field(default_factory=list)
 
@@ -197,6 +200,18 @@ def rotulo_de_ramo(texto: str) -> str:
     return m.group("rotulo") if m and m.group("rotulo") else ""
 
 
+def _segue_na_serie(anterior: str, rotulo: str) -> bool:
+    """`rotulo` é o seguinte de `anterior` na série: mesmo prefixo e o último caractere (letra ou
+    número) um adiante (`a`→`b`, `2`→`3`, `A1`→`A2`, `9`→`10`)."""
+    ma, mr = re.fullmatch(r"(.*?)(\d+|[A-Za-z])", anterior), re.fullmatch(r"(.*?)(\d+|[A-Za-z])", rotulo)
+    if ma is None or mr is None or ma.group(1) != mr.group(1):
+        return False
+    a, r = ma.group(2), mr.group(2)
+    if a.isdigit() and r.isdigit():
+        return int(r) == int(a) + 1
+    return not a.isdigit() and not r.isdigit() and ord(r) == ord(a) + 1
+
+
 def _sha12(texto: str) -> str:
     import hashlib
     return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:12]
@@ -210,8 +225,10 @@ def _ancestrais(no: Optional[_No]):
 
 def _desvio(no: _No) -> bool:
     """O nó que cede a principal à retomada: aberto em prosa, hipótese, parêntese ou rótulo, ou
-    marcado como lance ruim (`?`, `??`, `?!`) — "1...e3? is harmless …" e depois "1...♕f4+ 2.♔g1"."""
-    return no.secundario or any(codigo_nag(x) in _NAGS_RUINS for x in no.nags)
+    marcado como lance ruim (`?`, `??`, `?!`) — "1...e3? is harmless …" e depois "1...♕f4+ 2.♔g1" —,
+    salvo o lance ruim que fecha o item: é o da partida ("6.♘f3?!", e depois "6.f3 should have been
+    preferred")."""
+    return no.secundario or (not no.encerra_item and any(codigo_nag(x) in _NAGS_RUINS for x in no.nags))
 
 
 def _casas_diferentes(a: Any, b: Any) -> int:
@@ -285,6 +302,14 @@ class _Arvore:
         self._cortado_no_comeco = False
         self._viu_delimitador = False
         self._partidas_no_delimitador = 0
+        #: O rótulo do último ramo rotulado e o nó onde ele começou: "(b)" depois de "(a)" começa no
+        #: mesmo ponto, quando o número cabe (a série de ramos de uma posição).
+        self._serie_do_rotulo: Optional[tuple[str, Any, _No]] = None
+        #: A linha em que o texto estava quando citou um lance que já existe ("The conclusion that
+        #: 1...♔g7 won … After 4.g4!"): o número que avança depois do lema procura nela.
+        self._antes_do_lema: Optional[_No] = None
+        #: O lance em curso é o primeiro ancorado do item (a volta a outra partida só se procura nele).
+        self._primeiro_do_item = False
         #: O último nó jogado na partida fora de parênteses — na principal ou numa hipótese (o
         #: `ultimo` volta ao quadro que fica quando a hipótese fecha).
         self._ultimo_jogado: Optional[_No] = None
@@ -310,6 +335,8 @@ class _Arvore:
         self.pilha = []
         self.ultimo = None
         self._ultimo_jogado = None
+        self._serie_do_rotulo = None
+        self._antes_do_lema = None
 
     def decidir(self, tipo: str, ancora: Ancora, texto: str) -> None:
         self.decisoes.append((tipo, self.partida, ancora, texto))
@@ -327,6 +354,8 @@ class _Arvore:
         self._ultimo_jogado = None
         self._ultimo_lance = None
         self._nos_do_D = []
+        self._serie_do_rotulo = None
+        self._antes_do_lema = None
         self.delimitado = False
 
     def parcial(self, motivo: str) -> None:
@@ -337,6 +366,7 @@ class _Arvore:
         """Título, cabeçalho, resultado, número de exercício: a pilha zera e o próximo `1.` abre
         partida (M-20 (d), (g)). O título não fecha a partida: só o `1.` que vier depois."""
         self._frase_aberta = False
+        self._serie_do_rotulo = None
         if self.partida is not None and self.pilha:
             self.pilha = self.pilha[:1]
         self.delimitado = True
@@ -481,7 +511,8 @@ class _Arvore:
             if token.tipo != "lance":
                 continue
             ancorados_no_item += 1
-            self._depois = [t.texto for j, t in enumerate(toks[k + 1:], k + 1)
+            self._primeiro_do_item = ancorados_no_item == 1
+            self._depois =[t.texto for j, t in enumerate(toks[k + 1:], k + 1)
                             if t.tipo == "lance" and sim[j]][:LANCES_DA_PROPOSTA]
             if token.numero:
                 numero = (token.numero, token.lado)
@@ -497,6 +528,10 @@ class _Arvore:
                                 {"falhou": "tentado"}.get(resultado, resultado)))
             rotulo = ""
             hipotese_pendente = temporal_pendente = False
+            if resultado == "jogado" and k == ultimo_lance_k and self.ultimo is not None \
+                    and self.ultimo.item == self._item_logico and all(t.tipo == "nag" for t in toks[k + 1:]) \
+                    and not _RE_PALAVRA.search(texto[token.fim:]):
+                self.ultimo.encerra_item = True
             if resultado == "jogado":
                 jogados_no_item += 1
                 seguidas = 0
@@ -679,6 +714,13 @@ class _Arvore:
             quadro = self.pilha[0]
             quadro.no, quadro.abandonado = no_do_diagrama, False
             base = no_do_diagrama
+        elif (da_serie := self._base_da_serie(rotulo, n, lado, no_tronco)) is not None:
+            # "(b) 2.♔f1?" depois de "(a) 2.f3?": o ramo seguinte da série é irmão do anterior, ainda
+            # que a linha principal também tenha o número.
+            self.pilha = self.pilha[:1] + [_Quadro(da_serie, "hipotese", base=da_serie)]
+            quadro = self.pilha[-1]
+            base = da_serie
+            self.decidir("serie", ancora, token.texto)
         else:
             base = self._base(quadro, n, lado, no_tronco)
         quadro = self.pilha[-1]                     # o `_base` pode ter fechado uma hipótese
@@ -691,10 +733,15 @@ class _Arvore:
                 and no_do_diagrama is None and not rotulo:   # o ramo rotulado é do ponto do rótulo
             base = self._empate_pela_principal(base, token, (n, lado or ("w" if base.board.turn else "b")),
                                                ancora)
-        if base is None and n is not None and len(self.pilha) == 1 and not no_tronco:
+        if n is not None and len(self.pilha) == 1 and not no_tronco and (
+                base is None or (no_do_diagrama is None and self._primeiro_do_item
+                                 and len(self.partidas) - self._partidas_no_delimitador > 1
+                                 and self._alcance(base, token) < 2)):
+            # Sem base, ou com a base onde o lance seguinte não anda ("4...♖a5 5.♘e6!" depois do
+            # diagrama de "4.♘h3?", que abriu outra partida): a partida anterior onde a linha anda.
             anterior = self._na_partida_anterior(token, (n, lado or ("w" if quadro.no is None or quadro.no.board.turn
                                                                      else "b")))
-            if anterior is not None:
+            if anterior is not None and anterior[0] is not self.partida:
                 # O texto voltou a uma partida aberta depois do último delimitador ("And now, for the
                 # solution. 1.♘a1!!", depois do diagrama de uma variante que abriu outra partida).
                 partida, base = anterior
@@ -729,6 +776,8 @@ class _Arvore:
             no = existente                          # referência: o lance igual a um nó que já existe
             if base is not quadro.no:
                 self.decidir("lema", ancora, san)
+                if self._ultimo_jogado is not None and any(existente is a for a in _ancestrais(self._ultimo_jogado)):
+                    self._antes_do_lema = self._ultimo_jogado
             if existente.secundario and not secundario:
                 # O item de lance retoma o desvio que a prosa abriu: ele passa a ser a linha.
                 existente.secundario = False
@@ -737,6 +786,7 @@ class _Arvore:
                     base.filhos.remove(existente)
                     base.filhos.insert(0, existente)
         else:
+            self._antes_do_lema = None
             novo = base.board.copy(stack=False)
             novo.push(movimento)
             lance = Lance(token.texto, san, n, lado or ("w" if base.board.turn else "b"), ancora)
@@ -747,6 +797,8 @@ class _Arvore:
             else:
                 base.filhos.append(no)
         quadro.jogou = True
+        if rotulo and not no_tronco:
+            self._serie_do_rotulo = (rotulo, self.partida, base)
         self._nos_do_item.append(no)
         self._ultimo_lance = no                     # em ordem de texto, também no parêntese (a janela)
         if all(q.tipo != "parentese" for q in self.pilha):
@@ -757,6 +809,16 @@ class _Arvore:
         self.contar("jogado_lido")
         self.passo(token.inicio, no.board)
         return "jogado"
+
+    def _base_da_serie(self, rotulo: str, n: Optional[int], lado: str, no_tronco: bool) -> Optional[_No]:
+        """O ponto do ramo anterior da série, quando este rótulo o segue ("(a)" → "(b)", "2" → "3") na
+        mesma partida e o número do lance cabe nele; senão nada."""
+        if not rotulo or no_tronco or n is None or self._serie_do_rotulo is None:
+            return None
+        anterior, partida, base = self._serie_do_rotulo
+        if partida is not self.partida or not _segue_na_serie(anterior, rotulo):
+            return None
+        return base if base.chave() == (n, lado or base.chave()[1]) else None
 
     def _base(self, quadro: _Quadro, n: Optional[int], lado: str, no_tronco: bool) -> Optional[_No]:
         """A posição onde o lance se joga: a corrente, se o número a confirma; a do número que
@@ -809,6 +871,13 @@ class _Arvore:
         for no in _ancestrais(inicio):
             if no.chave() == alvo:
                 return no
+        if self._antes_do_lema is not None and any(atual is a for a in _ancestrais(self._antes_do_lema)):
+            # O número que avança depois do lema: o lance adiante na linha em que o texto estava.
+            for no in _ancestrais(self._antes_do_lema):
+                if no is atual:
+                    break
+                if no.chave() == alvo:
+                    return no
         return None
 
     def _empate_pela_principal(self, base: _No, token: Token, alvo: tuple[int, str], ancora: Ancora) -> _No:
@@ -872,9 +941,12 @@ class _Arvore:
         return principal
 
     def _na_partida_anterior(self, token: Token, alvo: tuple[int, str]) -> Optional[tuple]:
-        """A partida aberta depois do último delimitador (a mais recente antes da corrente) com um nó
-        do número do lance onde ele e ao menos mais um meio-lance da linha seguinte jogam."""
-        for partida in reversed(self.partidas[self._partidas_no_delimitador:-1]):
+        """A partida aberta depois do último delimitador (a mais recente, fora a corrente — que, depois
+        de uma volta, pode não ser a última) com um nó do número do lance onde ele e ao menos mais um
+        meio-lance da linha seguinte jogam."""
+        for partida in reversed(self.partidas[self._partidas_no_delimitador:]):
+            if partida is self.partida:
+                continue
             pilha = [partida.raiz]
             while pilha:
                 no = pilha.pop(0)
@@ -997,6 +1069,13 @@ class _Arvore:
             self.suspeitar("xeque_nao_confere", ancora, texto, f"{texto} não dá xeque no replay")
 
     # ---------------------------------------------------------------- a raiz da partida
+    def _do_outro_lado(self, lado: str) -> bool:
+        """O diagrama pendente tem o lado dito pela legenda, e o lance é do outro: o lado da legenda
+        vence o do lance (M-24) — "Black is planning 1...f4+" sob a legenda "W" é um plano, e a figura
+        espera o "1.♖b8!" que vem depois."""
+        d = self.diagrama
+        return d is not None and d.lado_origem == "legenda" and d.lado in ("w", "b") and d.lado != (lado or "w")
+
     def _abrir_pela_raiz(self, token: Token, lado: str, ancora: Ancora) -> bool:
         """M-20 (d): a raiz entre os diagramas não ligados e a posição inicial, pela primeira linha
         inteira (até `MEIOS_LANCES_DA_RAIZ` meios-lances do item), e só se a escolha for única."""
@@ -1004,7 +1083,7 @@ class _Arvore:
 
         candidatas = []
         avisos: list = []
-        if self.diagrama is not None:
+        if self.diagrama is not None and not self._do_outro_lado(lado):
             board = posicao_de_partida(self.diagrama.fen, 1, lado or "w", avisos=avisos)
             if board is not None:
                 candidatas.append(board)
@@ -1047,6 +1126,8 @@ class _Arvore:
         """A `posicao_nova` mínima da ME-04a (M-20 (f)): o diagrama não ligado mais o próximo número
         jogando só nele abre a partida a partir dele."""
         avisos: list = []
+        if self._do_outro_lado(lado):
+            return False                            # a figura espera o lance do lado da legenda
         board = posicao_de_partida(self.diagrama.fen, n, lado or "w", avisos=avisos)
         self.diagrama = None
         if board is None:

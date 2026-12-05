@@ -242,11 +242,14 @@ _SINAIS = Sinais(None, None, None, None, "", "editor", "notacao")
 
 
 def _itens(*partes):
-    """`"t:..."` é título, `"d:FEN"` diagrama, o resto parágrafo de notação."""
+    """`"t:..."` é título, `"d:FEN"` diagrama, `"dl:FEN"` diagrama com o lado do FEN dito pela
+    legenda, o resto parágrafo de notação."""
     saida = []
     for k, parte in enumerate(partes):
         if parte.startswith("t:"):
             saida.append(ItemDeTitulo(parte[2:], 1, None))
+        elif parte.startswith("dl:"):
+            saida.append(ItemDeDiagrama(parte[3:], None, "", parte[3:].split()[1], "legenda", "", (), None))
         elif parte.startswith("d:"):
             saida.append(ItemDeDiagrama(parte[2:], None, "", "", "", "", (), None))
         elif parte.startswith("tabela:"):
@@ -684,3 +687,59 @@ def test_rotulo_entre_parenteses():
     partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", "(a) 3...a6 4.Ba4", "(b) 3...Nf6 4.O-O").partidas
     ramos = {v.rotulo: _linha(v) for filhas in partida.principal.filhas for v in filhas}
     assert ramos == {"b": ["Nf6", "O-O"]} and _linha(partida.principal)[-2:] == ["a6", "Ba4"]
+
+
+def test_serie_de_ramos_rotulados():
+    """"(b)" depois de "(a)" começa no mesmo ponto quando o número cabe, ainda que a principal também
+    tenha o número: "after 1...d5!?: (a) 2.exd5 …; (b) 2.Nc3 …; (c) 2.d3" são três irmãos depois de
+    1...d5, e a principal fica 1.e4 e5."""
+    assert arvore._segue_na_serie("a", "b") and arvore._segue_na_serie("A1", "A2")
+    assert arvore._segue_na_serie("9", "10") and not arvore._segue_na_serie("a", "c")
+    partida, = _arvore("t:P", "1.e4 e5", "Let's see what happens after 1...d5!?:", "(a) 2.exd5? Qxd5;",
+                       "(b) 2.Nc3? d4;", "(c) 2.d3! dxe4").partidas
+    assert _linha(partida.principal) == ["e4", "e5"]
+    hipotese, = (v for filhas in partida.principal.filhas for v in filhas)
+    assert _linha(hipotese) == ["d5", "exd5", "Qxd5"]
+    assert sorted(_linha(v) for filhas in hipotese.filhas for v in filhas) == [["Nc3", "d4"], ["d3", "dxe4"]]
+
+
+def test_numero_que_avanca_depois_do_lema():
+    """O texto cita um lance que já existe ("The idea that 1...e5 holds") e o número seguinte avança
+    ("After 3.Bc4"): o lance se joga adiante na linha em que o texto estava, e não se abandona."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6",
+                       "The idea that 1...e5 holds is doubtful. After 3.Bc4 Bc5 White is better.").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6"]
+    assert [_linha(v) for filhas in partida.principal.filhas for v in filhas] == [["Bc4", "Bc5"]]
+
+
+def test_lance_ruim_que_fecha_o_item_e_da_partida():
+    """"6.Bb5?!" sozinho no parágrafo é o lance da partida: a alternativa do parágrafo seguinte ("6.d4
+    should have been preferred") não vira a principal, e "6...Bg4" volta a ela. Com o texto depois do
+    lance ruim ("2...f6? 3.Nxe5"), o lance ruim segue cedendo a principal à retomada."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nc3 Nf6 3.f4 d5 4.fxe5 Nxe4 5.Qf3 Nc6", "6.Bb5?!",
+                       "6.d4 should have been preferred.", "6...Bg4 7.Qe3").partidas
+    assert _linha(partida.principal)[10:] == ["Bb5", "Bg4", "Qe3"]
+    assert _ramos(partida.principal) == {"Bb5": [["d4"]]}
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3", "2...f6? 3.Nxe5", "2...Nc6 3.Bb5").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5"]
+
+
+def test_volta_a_partida_onde_a_linha_anda():
+    """O diagrama de uma posição de que o texto só falou abre outra partida ("3...Nf6 4.d3" anda nela);
+    "3...a6 4.Ba4", em que o primeiro lance também é legal na figura, volta à partida de antes, onde a
+    linha anda."""
+    italiana = "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+    saida = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", "The Italian is also worth a look.", f"d:{italiana}",
+                    "3...Nf6 4.d3", "3...a6 4.Ba4 Nf6")
+    jogo, figura = saida.partidas
+    assert _linha(jogo.principal) == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6"]
+    assert _linha(figura.principal) == ["Nf6", "d3"]
+
+
+def test_legenda_vence_o_lado_do_plano():
+    """Sob a legenda "W", "Black is planning 1...f4+ and 2...Kh4." é um plano: a figura não abre partida
+    com as pretas a jogar e espera o "1.Rb8!" que vem depois (M-24: a legenda vence o lance)."""
+    fen = "8/8/8/5ppk/2r5/1R4KP/8/8 w - - 0 1"
+    partida, = _arvore("t:Smyslov – Keres", f"dl:{fen}", "Black is planning 1...f4+ and 2...Kh4.",
+                       "1.Rb8! f4+ 2.Kg2 Rc2+ 3.Kf3").partidas
+    assert _linha(partida.principal) == ["Rb8", "f4+", "Kg2", "Rc2+", "Kf3"]
