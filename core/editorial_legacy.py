@@ -378,6 +378,9 @@ class ExtratorDeLivro:
 
         kwargs = self.opcoes.kwargs()
         kwargs["dpi"] = dpi
+        # Com o motor de estrutura ligado, as figuras levam a leitura candidata (ME-05a, M-57).
+        if getattr(options, "motor_de_estrutura", "desligado") != "desligado":
+            kwargs["leitura_candidata"] = True
         provar = kwargs.get("probabilidade")
         if provar is not None and token is not None:
             # **O reparo de colagem é o laço mais longo de uma página**, e o

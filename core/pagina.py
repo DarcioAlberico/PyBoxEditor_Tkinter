@@ -203,6 +203,60 @@ class Figura:
     #: escritor carimba "não revisado" no `alt`, na `figcaption` e na legenda do
     #: DOCX quando é `True`, em todos os modos: a ressalva é para quem lê (§4.6).
     revisao_pendente: Optional[bool] = None
+    #: A leitura do diagrama com as duas peças mais prováveis de cada uma das 64 casas (ME-05a do
+    #: motor de estrutura, M-57): o que a ligação diagrama ↔ lance (ME-05b) usa para dizer "esta casa
+    #: talvez seja um ♗". Preenchida só com o motor de estrutura ligado — no desligado fica `None`, e
+    #: o documento editorial e o AbbyChessCraft não mudam —, também no diagrama que o porteiro mandou
+    #: para o recorte. Último campo de propósito (o AbbyChessCraft monta a `Figura` por posição).
+    leitura_candidata: Optional["LeituraCandidata"] = None
+
+
+#: As classes da candidata, pelo índice que `LeituraCandidata.alternativas` guarda: as doze peças do
+#: FEN e a casa vazia; `CLASSE_DESCONHECIDA` é a segunda leitura que a rede não deu (a casa vazia
+#: firme, onde a rede de peças não roda).
+CLASSES_DA_CANDIDATA = "BKNPQRbknpqr."
+CLASSE_DESCONHECIDA = 255
+#: De onde vem o lado a jogar de uma figura (`Figura.lado_origem`): a legenda ou o cabeçalho que o
+#: dizem, a convenção (brancas, sem prova), a legalidade (só um lado é legal na posição), o lance
+#: seguinte (`lados_pelos_lances`) e o usuário que o marcou no editor.
+ORIGENS_DO_LADO = ("legenda", "convencao", "legalidade", "lance", "usuario")
+
+
+@dataclass(frozen=True)
+class LeituraCandidata:
+    """A leitura candidata de um diagrama (M-57): o FEN que a rede leu (antes do porteiro), as duas
+    classes mais prováveis de cada casa, as casas que o árbitro trocou e o motivo do porteiro.
+
+    `alternativas` são 64 entradas, de a8 a h1 nas coordenadas **do tabuleiro** (a orientação do
+    livro já desfeita), cada uma `(classe, probabilidade, classe, probabilidade)` em `uint8`: a classe
+    é o índice em `CLASSES_DA_CANDIDATA` (ou `CLASSE_DESCONHECIDA`) e a probabilidade vai de 0 a 255.
+    São bytes por diagrama, e cobrem as casas que o porteiro não acusa: nos 346 da F8.4, das 115 casas
+    erradas só 28 ficavam abaixo de 0,98."""
+
+    fen: str
+    alternativas: Tuple[Tuple[int, int, int, int], ...]
+    mexida: Tuple[str, ...] = ()
+    motivo: str = ""
+
+    def para_dict(self) -> dict:
+        return {"fen": self.fen, "alternatives": [list(a) for a in self.alternativas],
+                "arbitrated": list(self.mexida), "reason": self.motivo}
+
+    @classmethod
+    def de_dict(cls, dados: dict) -> "LeituraCandidata":
+        return cls(str(dados.get("fen") or ""),
+                   tuple(tuple(int(v) for v in a) for a in dados.get("alternatives") or ()),
+                   tuple(str(c) for c in dados.get("arbitrated") or ()), str(dados.get("reason") or ""))
+
+    def top2(self, casa: str) -> Tuple[Tuple[str, float], Tuple[str, float]]:
+        """As duas leituras de uma casa (`"e4"`), com as probabilidades de 0 a 1; a desconhecida
+        sai como `"?"`."""
+        coluna, fila = "abcdefgh".index(casa[0]), int(casa[1])
+        c1, p1, c2, p2 = self.alternativas[(8 - fila) * 8 + coluna]
+
+        def classe(c: int) -> str:
+            return CLASSES_DA_CANDIDATA[c] if c < len(CLASSES_DA_CANDIDATA) else "?"
+        return (classe(c1), p1 / 255), (classe(c2), p2 / 255)
 
 
 @dataclass

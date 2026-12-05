@@ -2276,6 +2276,8 @@ class _Opcoes:
     cantos: str
     idioma: str
     lex: object
+    #: Com o motor de estrutura ligado (ME-05a), o tabuleiro em imagem leva a leitura candidata.
+    leitura_candidata: bool = False
 
     @property
     def escala(self) -> float:
@@ -2385,24 +2387,34 @@ def _figura_da_imagem(page: fitz.Page, caixa: fitz.Rect, o: _Opcoes) -> "Figura"
                if diagrama is not None else [])
     if achados:
         tab = max(achados, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]))
-        leitura, passa, aviso = None, False, None
-        if o.diagramas == "render":
+        leitura, passa, aviso, candidata = None, False, None, None
+        if o.diagramas == "render" or o.leitura_candidata:
             try:
-                leitura = diagrama.ler(cinza, tab)
-                passa, aviso = diagrama.confiavel(leitura)
+                leitura = diagrama.ler(cinza, tab, candidatas=o.leitura_candidata)
+                passa, motivo = diagrama.confiavel(leitura)
+                if o.leitura_candidata:
+                    candidata = diagrama.candidata(leitura, motivo)
+                if o.diagramas == "render":
+                    aviso = motivo
+                else:
+                    passa = False                   # o recorte escolhido: a leitura foi só para a candidata
             except (diagrama.ModeloAusente, ImportError) as erro:
-                passa, aviso = False, f"sem o modelo de diagramas: {erro}"
+                passa = False
+                if o.diagramas == "render":
+                    aviso = f"sem o modelo de diagramas: {erro}"
         escala_da_imagem = o.dpi / 72.0
         na_pagina = (caixa.x0 + tab[0] / escala_da_imagem, caixa.y0 + tab[1] / escala_da_imagem,
                      caixa.x0 + tab[2] / escala_da_imagem, caixa.y0 + tab[3] / escala_da_imagem)
         if passa:
             try:
-                return _desenhada(
+                desenhada = _desenhada(
                     leitura.fen(), orientacao="branca", lado=None,
                     coordenadas=bool(o.coordenadas is True), marcas=(), o=o,
                     caixa=o.em_pixels(na_pagina),
                     aviso=("orientação não confirmada: o tabuleiro é imagem, e os "
                            "rótulos dela não foram lidos"))
+                desenhada.leitura_candidata = candidata
+                return desenhada
             except (render_diagrama.FonteDesconhecida,
                     render_diagrama.FonteIncompleta) as erro:
                 aviso = f"não deu para desenhar: {erro}"
@@ -2411,7 +2423,7 @@ def _figura_da_imagem(page: fitz.Page, caixa: fitz.Rect, o: _Opcoes) -> "Figura"
         return Figura(png, largura, altura, origem="recorte", aviso=aviso,
                             casas_de_largura=8.0 * caixa.width / max(
                                 1e-6, na_pagina[2] - na_pagina[0]),
-                            caixa=o.em_pixels(na_pagina))
+                            caixa=o.em_pixels(na_pagina), leitura_candidata=candidata)
     png, largura, altura = _png(page.get_pixmap(clip=caixa, dpi=o.dpi_figura,
                                                 colorspace=fitz.csRGB, alpha=False),
                                 tons=0)
@@ -2429,7 +2441,8 @@ def extrair_pagina(page: fitz.Page, *, numero: Optional[int] = None,
                    fonte: str = render_diagrama.FONTE_PADRAO,
                    lado_do_diagrama: int = render_diagrama.LADO_PADRAO,
                    moldura=render_diagrama.MOLDURA_PADRAO,
-                   cantos: str = render_diagrama.CANTO_PADRAO
+                   cantos: str = render_diagrama.CANTO_PADRAO,
+                   leitura_candidata: bool = False
                    ) -> "PaginaExtraida":
     """
     Uma página do PDF vira parágrafos e figuras, **lendo a camada**.
@@ -2453,7 +2466,7 @@ def extrair_pagina(page: fitz.Page, *, numero: Optional[int] = None,
                          f"(use True, False ou {COMO_NO_LIVRO!r})")
     numero = page.number if numero is None else numero
     o = _Opcoes(dpi, dpi_figura, diagramas, coordenadas, fonte, lado_do_diagrama,
-                moldura, cantos, idioma_normalizado(idioma) or "en", lex)
+                moldura, cantos, idioma_normalizado(idioma) or "en", lex, leitura_candidata)
 
     glifos = _glifos(page)
     tabuleiros, pedacos, soltos = _tabuleiros(glifos)
@@ -3126,7 +3139,8 @@ def extrair(caminho: str, paginas: Optional[Sequence[int]] = None, *,
             moldura=render_diagrama.MOLDURA_PADRAO,
             cantos: str = render_diagrama.CANTO_PADRAO,
             forcar: bool = False,
-            progress_callback: Optional[Callable[[int, int], None]] = None
+            progress_callback: Optional[Callable[[int, int], None]] = None,
+            leitura_candidata: bool = False
             ) -> Extracao:
     """
     O texto e os diagramas do PDF, **sem OCR**: as páginas que a régua aceita.
@@ -3161,7 +3175,7 @@ def extrair(caminho: str, paginas: Optional[Sequence[int]] = None, *,
                         idioma=idioma, lex=lex, diagramas=diagramas,
                         coordenadas=coordenadas, fonte=fonte,
                         lado_do_diagrama=lado_do_diagrama, moldura=moldura,
-                        cantos=cantos))
+                        cantos=cantos, leitura_candidata=leitura_candidata))
                 except Cancelled:
                     raise
                 except Exception as erro:  # noqa: BLE001 — a página vai ao OCR, e não o livro

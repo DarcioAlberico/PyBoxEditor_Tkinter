@@ -719,7 +719,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
 | ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
-| ME-05a | em andamento | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 | o deste registro | — | — |
+| ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 
 ### Registro da ME-00a
 
@@ -1427,8 +1427,8 @@ decisão do usuário).
 
 ### Registro da ME-05a
 
-**Em andamento** (começou em 2026-12-05, com a ME-04c fechada; a ME-04a segue `em andamento` pela
-decisão do usuário).
+**Fechada em 2026-12-05** (começou com a ME-04c fechada; a ME-04a segue `em andamento` pela decisão do
+usuário).
 
 **Limiares, escritos antes do "depois"** (primeiro commit da fase; a suíte da base é a do `caceaa0`,
 4.662 passed):
@@ -1445,4 +1445,51 @@ decisão do usuário).
 4. **p95 da M-82** ≤ 200 ms (base 12 / 10 / 13 ms, da ME-04c).
 5. **AbbyChessCraft**: o mesmo conjunto de 6 falhas (a `Figura` ganha um último campo com padrão).
 6. Os testes da M-57 (`tests/test_estrutura_ligacao.py`) passam.
+
+**Entregue** (o commit deste registro):
+
+- **`LeituraCandidata`** (`core/pagina.py`, frozen): o FEN lido antes do porteiro, as `alternativas`
+  — 64 entradas de a8 a h1 nas coordenadas do tabuleiro (a orientação do livro já desfeita), cada
+  uma `(classe, probabilidade, classe, probabilidade)` em `uint8`, com a classe em
+  `CLASSES_DA_CANDIDATA` (as doze peças e a vazia) ou `CLASSE_DESCONHECIDA` —, as casas que o
+  árbitro trocou e o motivo do porteiro; `para_dict`/`de_dict` e `top2(casa)`.
+  `Figura.leitura_candidata` (último campo, `None` de padrão) e `ORIGENS_DO_LADO` (legenda,
+  convenção, legalidade, lance, usuário — os valores que o código já grava).
+- **`diagrama.ler(..., candidatas=True)`** guarda em `Leitura.alternativas` as duas classes mais
+  prováveis de cada casa, **da mesma passada**: a rede de peças roda, no mesmo lote das casas
+  ocupadas, também sobre as lidas vazias com a ocupação abaixo do piso do porteiro; a probabilidade
+  de cada peça é a de haver peça vezes a da rede de peças, a da vazia é a de não haver peça; na casa
+  vazia firme a segunda leitura fica desconhecida. A leitura em si (as casas, o árbitro, o FEN) não
+  muda. `diagrama.candidata(leitura, motivo)` monta a `LeituraCandidata`.
+- **O leitor**: `livro.extrair(..., leitura_candidata=True)` e `pdf_nativo.extrair(...)` (o
+  tabuleiro em imagem da camada) põem a candidata na figura desenhada **e na que o porteiro mandou
+  para o recorte**; no recorte que o usuário escolheu, o tabuleiro se lê só para ela. O
+  `ExtratorDeLivro` da fachada pede a candidata quando o motor de estrutura não está `desligado`;
+  desligado, nada se calcula e nada muda.
+- **O IR**: `value["candidate"]` só quando a figura a tem, e `_figura_do_valor` a devolve à `Figura`
+  (o documento reaberto não a perde).
+- `tests/test_estrutura_ligacao.py` (os quatro da M-57), com as duas redes trocadas por dublês: o
+  teste diz qual casa é duvidosa e o que a rede de peças diria.
+
+**Medido** (os limiares acima):
+
+1. **L-02 do `desligado`**: o IR do Dvoretsky inteiro é byte a byte o do `caceaa0`, sem candidata
+   nenhuma.
+2. **L-02 do `marcar`**: no Dvoretsky, o IR do `marcar` é byte a byte o do `caceaa0` — e **sem
+   candidata**: os diagramas dele saem da fonte da camada, sem rede, e a candidata só existe onde a
+   rede lê. Por isso a conferência no livro real foi também no **Yusupov CE1 pelo OCR** (páginas
+   30–34, `--sem-cache`): os 17 diagramas saem com a candidata de 64 casas, todos desenhados, com a
+   posição da candidata igual à do FEN aceito (o lado da candidata é o da convenção; o da legenda
+   está no FEN da figura), e o IR do `marcar`, sem a candidata, `chess_role` e `estrutura`, é byte a
+   byte o do `desligado`.
+3. **A cobertura das top-2** nos 346 tabuleiros do split `test` da F8.4: 24 tabuleiros lidos errados
+   (30 barrados pelo porteiro), **117 casas erradas**, das quais **27 (23,1%) têm a peça certa entre
+   as duas da candidata** (8 já na primeira); 115 das 117 estão nos tabuleiros que o porteiro barra
+   (26 cobertas), e 2 nos aceitos (1 coberta); 28 das 117 ficam abaixo do piso de 0,98. A cobertura
+   é baixa porque as casas erradas se concentram em poucos tabuleiros que erram por inteiro (o
+   tabuleiro deslocado, a orientação), onde a segunda leitura da casa não ajuda: é o dado que a
+   ME-05b (o resgate pelo replay, M-58) tem de levar em conta.
+4. **p95 da M-82**: 11 / 11 / 14 ms (base 12 / 10 / 13).
+5. **AbbyChessCraft**: as mesmas 6 falhas (2.915 passed).
+6. Os testes passam.
 

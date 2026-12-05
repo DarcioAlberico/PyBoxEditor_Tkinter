@@ -841,6 +841,14 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `LeituraCandidata` | classe | `core/pagina.py` | ME-05a | sim |
 | `ORIGENS_DO_LADO` | constante | `core/pagina.py` | ME-05a | sim |
 | `leitura_candidata` | campo | `core/pagina.py` (`Figura`) | ME-05a | sim |
+| `CLASSES_DA_CANDIDATA` | constante | `core/pagina.py` | ME-05a | sim |
+| `CLASSE_DESCONHECIDA` | constante | `core/pagina.py` | ME-05a | sim |
+| `alternativas` | campo | `core/diagrama_modelo.py` (`Leitura`) | ME-05a | sim |
+| `candidata` | função | `core/diagrama.py` | ME-05a | sim |
+| `candidatas` | parâmetro | `core/diagrama.py` (`ler`) | ME-05a | sim |
+| `leitura_candidata` | parâmetro | `core/livro.py` (`extrair`) | ME-05a | sim |
+| `leitura_candidata` | parâmetro | `core/pdf_nativo.py` (`extrair`) | ME-05a | sim |
+| `tests/test_estrutura_ligacao.py` | teste | — | ME-05a | sim |
 | `core/estrutura/ligacao.py` | módulo | — | ME-05b | sim |
 | `LigacaoDeDiagrama` | classe | `core/estrutura/modelo.py` | ME-05b | sim |
 | `corpo` | campo | `core/pagina.py` (`Paragrafo`) | ME-06 | sim |

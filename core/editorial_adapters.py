@@ -388,6 +388,10 @@ def pagina_extraida_para_pagina(pagina, *, document_id: str = "document") -> Edi
                 # ia e voltava perdia o `x` das casas-chave no redesenho.
                 "marks": [str(casa) for casa in getattr(legado, "marcas", None) or []],
             }
+            # A leitura candidata (ME-05a, M-57) só entra quando há: o IR do motor desligado
+            # continua byte a byte o de antes.
+            if getattr(legado, "leitura_candidata", None) is not None:
+                value["candidate"] = legado.leitura_candidata.para_dict()
             kind = _kind_da_figura(legado.origem)
             texto = legado.fen or ""
             style = {}
@@ -563,6 +567,7 @@ def _figura_do_valor(valor: Mapping[str, Any], block: EditorialBlock | None = No
     livro. Sem posição nem imagem não há figura a devolver: `None`.
     """
     from core import livro
+    from core.pagina import LeituraCandidata
 
     png = b""
     codificado = valor.get("png_base64")
@@ -615,6 +620,9 @@ def _figura_do_valor(valor: Mapping[str, Any], block: EditorialBlock | None = No
                       else None),
         lado_origem=lado_origem,
         marcas=[str(casa) for casa in valor.get("marks") or []],
+        # Sem isto o documento reaberto perdia a candidata (M-57).
+        leitura_candidata=(LeituraCandidata.de_dict(valor["candidate"])
+                           if isinstance(valor.get("candidate"), Mapping) else None),
     )
 
 

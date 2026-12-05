@@ -3770,9 +3770,13 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
                         lado: int,
                         moldura=render_diagrama.MOLDURA_PADRAO,
                         cantos: str = render_diagrama.CANTO_PADRAO,
-                        cabecalho: str = "") -> Figura:
+                        cabecalho: str = "", leitura_candidata: bool = False) -> Figura:
     """
     Um tabuleiro da página vira figura: desenhado, se merecer; recortado, se não.
+
+    **Com `leitura_candidata`** (o motor de estrutura ligado, ME-05a), a figura leva a
+    `LeituraCandidata`: as duas leituras de cada casa, da mesma passada da rede — também no
+    recorte, o que o porteiro reprovou e o que o usuário escolheu; sem ela, `None`.
 
     **A leitura entra pelo `tabuleiro` e o recorte sai pela `exclusao`**, e a
     troca dos dois é o defeito que a `Diagrama` existe para tornar impossível.
@@ -3804,11 +3808,15 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
     cabecalho = lado_jogar.normalizar_legenda(cabecalho)
     legenda = lado_jogar.normalizar_legenda(d.legenda.texto)
     lido = lado_jogar.ler_varios(cabecalho, legenda)
+    candidata = None
     if modo == "render":
         try:
             leitura = diagrama.ler(img, d.tabuleiro,
-                                   orientacao=d.rotulos.orientacao or "branca")
+                                   orientacao=d.rotulos.orientacao or "branca",
+                                   candidatas=leitura_candidata)
             passa, aviso = diagrama.confiavel(leitura)
+            if leitura_candidata:
+                candidata = diagrama.candidata(leitura, aviso)
             if not passa:
                 # A borda da digitalização pode deslocar a divisão de uma casa
                 # sem alterar a posição. Só aceita a recuperação se as duas
@@ -3841,6 +3849,7 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
                 linhas_da_figura, emolduradas = render_diagrama.linhas_do_diagrama(
                     fen, objeto, leitura.orientacao, moldura, cantos, quer)
                 return Figura(png, larg, alt, fen=fen, origem="render",
+                              leitura_candidata=candidata,
                               linhas=linhas_da_figura,
                               linhas_emolduradas=emolduradas,
                               fonte=fonte, coordenadas=quer,
@@ -3858,6 +3867,15 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
             # por diagrama, onde quem lê o relatório vai ver.
             aviso = f"não deu para desenhar: {erro}"
 
+    if leitura_candidata and modo != "render":
+        # O recorte que o usuário escolheu não leu o tabuleiro: com o motor ligado, lê-se aqui só
+        # para a candidata (a figura continua o recorte).
+        try:
+            leitura = diagrama.ler(img, d.tabuleiro, orientacao=d.rotulos.orientacao or "branca",
+                                   candidatas=True)
+            candidata = diagrama.candidata(leitura, diagrama.confiavel(leitura)[1])
+        except diagrama.ModeloAusente as erro:
+            log.info("sem o modelo de diagramas, a figura sai sem a leitura candidata: %s", erro)
     rect = d.exclusao if quer else d.tabuleiro
     png, larg, alt = _png_do_recorte(img, rect, dpi, dpi_figura)
     # O recorte também sabe medir-se em casas: o tabuleiro dele está na página,
@@ -3865,6 +3883,7 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
     # da página ao lado sairia noutro tamanho — no mesmo livro, na mesma página.
     na_pagina = max(1, d.tabuleiro[2] - d.tabuleiro[0])
     return Figura(png, larg, alt, origem="recorte", aviso=aviso,
+                  leitura_candidata=candidata,
                   coordenadas=quer,
                   casas_de_largura=8.0 * (rect[2] - rect[0]) / na_pagina,
                   caixa=tuple(int(v) for v in d.tabuleiro),
@@ -4022,7 +4041,8 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
                    cantos: str = render_diagrama.CANTO_PADRAO,
                    lex: Optional["lexico.Lexico"] = None,
                    probabilidade: Optional[Callable] = None,
-                   candidatas: Optional[Callable] = None
+                   candidatas: Optional[Callable] = None,
+                   leitura_candidata: bool = False
                    ) -> PaginaExtraida:
     """
     Uma página do PDF vira parágrafos e figuras, lendo só a imagem.
@@ -4295,7 +4315,8 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
                                         fonte=fonte, lado=lado_do_diagrama,
                                         moldura=moldura, cantos=cantos,
                                         cabecalho=(cabecalho.texto if cabecalho
-                                                   else ""))
+                                                   else ""),
+                                        leitura_candidata=leitura_candidata)
         # A legenda de baixo entra **depois** da figura, que é onde ela está
         # impressa (F95). Não é `titulo=True`: título embaixo da figura viraria
         # um `<h2>` no meio do texto seguinte, e o que ela é, é legenda.
@@ -4483,9 +4504,13 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
             progress_callback=None,
             camada: str = "nunca",
             candidatas: Optional[Callable] = None,
-            variantes=None) -> List[PaginaExtraida]:
+            variantes=None, leitura_candidata: bool = False) -> List[PaginaExtraida]:
     """
     Lê o PDF inteiro (ou as páginas pedidas).
+
+    **`leitura_candidata`** (o motor de estrutura ligado, ME-05a) põe em cada figura de tabuleiro
+    lido as duas leituras de cada casa (`Figura.leitura_candidata`); o padrão não as calcula, e o
+    livro sai como sempre saiu.
 
     **`variantes`** (`editorial_legacy.VariantesDeLeitura`, M-84) são as variantes de
     leitura que as fases do motor de estrutura medem lado a lado. `None` ou o padrão é a
@@ -4547,7 +4572,7 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
                             idioma=idioma_ocr, lex=lex, diagramas=diagramas,
                             coordenadas=coordenadas, fonte=fonte,
                             lado_do_diagrama=lado_do_diagrama, moldura=moldura,
-                            cantos=cantos))
+                            cantos=cantos, leitura_candidata=leitura_candidata))
                         continue
                     except Cancelled:
                         raise
@@ -4568,7 +4593,8 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
                                             moldura=moldura, cantos=cantos,
                                             lex=lex,
                                             probabilidade=probabilidade,
-                                            candidatas=candidatas))
+                                            candidatas=candidatas,
+                                            leitura_candidata=leitura_candidata))
             except Cancelled:
                 raise
             except Exception as erro:  # noqa: BLE001 — a página sai como imagem, e o livro segue

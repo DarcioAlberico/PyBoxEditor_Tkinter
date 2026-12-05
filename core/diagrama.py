@@ -1488,7 +1488,7 @@ def _arbitrar(pontos: np.ndarray, casas: Sequence[Tuple[int, int]]
 # ----------------------------------------------------------------------
 
 def ler(imagem, caixa: Optional[Tuple[int, int, int, int]] = None, *,
-        orientacao: str = "branca") -> Leitura:
+        orientacao: str = "branca", candidatas: bool = False) -> Leitura:
     """
     Lê um diagrama. `imagem` é a página (ou o recorte, com `caixa=None`).
 
@@ -1501,6 +1501,12 @@ def ler(imagem, caixa: Optional[Tuple[int, int, int, int]] = None, *,
     Girar depois, e não antes, é o que mantém o árbitro (F1.7) intacto: ele
     proíbe peão nas duas pontas, e as duas pontas continuam sendo as duas
     pontas depois do giro.
+
+    **`candidatas` guarda as duas classes mais prováveis de cada casa** em
+    `Leitura.alternativas` (ME-05a do motor de estrutura, M-57), da mesma
+    passada: a rede de peças roda, junto das casas ocupadas, também sobre as
+    lidas vazias em que a ocupação ficou abaixo de `PISO_DO_PORTEIRO` — a
+    peça que talvez esteja ali. A leitura (as casas, o FEN, o árbitro) não muda.
     """
     if orientacao not in ("branca", "preta"):
         raise ValueError(f"orientação inválida: {orientacao!r}")
@@ -1543,14 +1549,25 @@ def ler(imagem, caixa: Optional[Tuple[int, int, int, int]] = None, *,
     def montar(por_casa) -> List[Casa]:
         return sorted(por_casa.values(), key=lambda c: (c.linha, c.coluna))
 
+    duvidosas = ([k for k in sorted(residuo) if not ocupada[k] and firmeza[k] < PISO_DO_PORTEIRO]
+                 if candidatas else [])
     if not chaves:
         leitura.avisos.append("nenhuma peça encontrada")
         leitura.casas = montar({(r, c): vazia((r, c))
                                 for r in range(8) for c in range(8)})
+        if candidatas:
+            extras = _pontuar([residuo[k] for k in duvidosas]) if duvidosas else None
+            leitura.alternativas = _alternativas(residuo, probabilidade, {}, dict(zip(duvidosas, extras))
+                                                 if extras is not None else {}, virada)
         return leitura
 
-    pontos = _pontuar([residuo[k] for k in chaves])
+    # As casas duvidosas vão no mesmo lote da rede, depois das ocupadas: o árbitro só vê as ocupadas.
+    todos = _pontuar([residuo[k] for k in chaves + duvidosas])
+    pontos = todos[:len(chaves)]
     lidos, mexidas = _arbitrar(pontos, chaves)
+    if candidatas:
+        leitura.alternativas = _alternativas(residuo, probabilidade, dict(zip(chaves, pontos)),
+                                             dict(zip(duvidosas, todos[len(chaves):])), virada)
 
     por_casa = {k: vazia(k) for k in residuo}
     for k, simbolo, mexida, linha_pontos in zip(chaves, lidos, mexidas, pontos):
@@ -1578,6 +1595,52 @@ def ler(imagem, caixa: Optional[Tuple[int, int, int, int]] = None, *,
             "A posição continua impossível (reis, peões ou contagem). A leitura "
             "está errada em algum lugar.")
     return leitura
+
+
+def _alternativas(residuo: dict, probabilidade: dict, das_ocupadas: dict, das_duvidosas: dict,
+                  virada: Callable) -> dict:
+    """As duas classes mais prováveis de cada casa, nas coordenadas do tabuleiro: a probabilidade
+    de cada peça é a de haver peça vezes a da rede de peças; a da casa vazia, a de não haver peça.
+    Na casa vazia firme a rede de peças não rodou, e a segunda leitura fica desconhecida (`"?"`)."""
+    saida = {}
+    for k in residuo:
+        p_peca = float(probabilidade.get(k, 0.0))
+        pontos = das_ocupadas.get(k)
+        if pontos is None:
+            pontos = das_duvidosas.get(k)
+        if pontos is None:
+            candidatos = [(".", 1.0 - p_peca), ("?", p_peca)]
+        else:
+            total = float(pontos.sum()) or 1.0
+            candidatos = [(s, p_peca * float(pontos[j]) / total) for j, s in enumerate(SIMBOLOS)]
+            candidatos.append((".", 1.0 - p_peca))
+        candidatos.sort(key=lambda par: -par[1])
+        saida[virada(k)] = (candidatos[0], candidatos[1])
+    return saida
+
+
+def candidata(leitura: Leitura, motivo: str = ""):
+    """A `LeituraCandidata` de uma leitura feita com `candidatas=True` (M-57): o FEN lido, as top-2 de
+    cada casa em `uint8`, as casas que o árbitro trocou e o motivo do porteiro; `None` sem as
+    alternativas."""
+    from core.pagina import CLASSE_DESCONHECIDA, CLASSES_DA_CANDIDATA, LeituraCandidata
+
+    if leitura.alternativas is None:
+        return None
+
+    def codigo(classe: str) -> int:
+        return CLASSES_DA_CANDIDATA.index(classe) if classe in CLASSES_DA_CANDIDATA else CLASSE_DESCONHECIDA
+
+    def byte(p: float) -> int:
+        return max(0, min(255, int(round(p * 255))))
+
+    alternativas = []
+    for linha in range(8):
+        for coluna in range(8):
+            (c1, p1), (c2, p2) = leitura.alternativas.get((linha, coluna), ((".", 1.0), ("?", 0.0)))
+            alternativas.append((codigo(c1), byte(p1), codigo(c2), byte(p2)))
+    mexida = tuple(f"{'abcdefgh'[c.coluna]}{8 - c.linha}" for c in leitura.casas if c.arbitrada)
+    return LeituraCandidata(leitura.fen() if leitura.casas else "", tuple(alternativas), mexida, motivo or "")
 
 
 def _ilustrativo(leitura: Leitura) -> str:

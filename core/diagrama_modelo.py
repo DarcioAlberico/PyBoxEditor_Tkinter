@@ -131,6 +131,11 @@ class Leitura:
     #: `core/lado_a_jogar.py`. Quem a preenche é `ler_pagina`, que é quem tem o
     #: texto em volta; `ler` com um recorte solto nunca a tem.
     lado_a_jogar: Optional[str] = None
+    #: As duas classes mais prováveis de cada casa, `{(linha, coluna): ((classe, p), (classe, p))}`
+    #: nas coordenadas do tabuleiro, quando `ler(..., candidatas=True)` (ME-05a, M-57); `None` sem
+    #: o pedido. A classe é um símbolo do FEN, `"."` para a vazia ou `"?"` para a que a rede não
+    #: pontuou.
+    alternativas: Optional[dict] = None
 
     @property
     def ocupadas(self) -> List[Casa]:
