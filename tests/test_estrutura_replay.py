@@ -602,3 +602,40 @@ def test_diagrama_de_outra_posicao_abre_partida():
     assert len(_arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "d:" + uma_casa, "3.Bb5 a6").partidas) == 1
     outra = _fen_depois("e4", "e5", "Nc3", "Nc6") + " w - - 0 1"              # o cavalo em c3, não em f3
     assert len(_arvore("t:P", "1.e4 e5 2.Nf3 Nc6", "d:" + outra, "3.Bb5 a6").partidas) == 2
+
+
+# ----------------------------------------------------------------------
+# A árvore da ME-05b: o empate pelos lances seguintes e a volta à partida anterior
+# ----------------------------------------------------------------------
+
+def test_empate_pelos_lances_seguintes():
+    """O número que casa na alternativa e na principal vai onde os lances seguintes jogam mais longe:
+    "In the game, he played 2.Nf3" e depois "2...Nf6 3.Ng5" continuam o jogo, e não a principal
+    (lá o cavalo não está em f3)."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Bc4 Nc6 3.d3", "In the game, he played 2.Nf3.", "2...Nf6 3.Ng5 d5").partidas
+    assert _linha(partida.principal)[:4] == ["e4", "e5", "Bc4", "Nc6"]
+    jogo, = partida.principal.filhas[2]
+    assert _linha(jogo) == ["Nf3", "Nf6", "Ng5", "d5"]
+
+
+def test_refutacao_no_meio_do_paragrafo_volta_a_principal():
+    """A refutação de uma alternativa no meio do parágrafo ("2.d3? Nf6 3.Nc3 Bc5 loses.") e a volta
+    à principal no mesmo parágrafo ("2...Nf6 3.Ng5"): os lances seguintes decidem, e a volta não fica
+    pendurada na refutação."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3",
+                       "Here 2.d3? Nf6 3.Nc3 Bc5 is passive. 2...Nf6 3.Nxe5 d6").partidas
+    assert _linha(partida.principal) == ["e4", "e5", "Nf3", "Nf6", "Nxe5", "d6"]
+
+
+def test_volta_a_partida_anterior():
+    """Depois do diagrama de uma variante, que abriu outra partida, o texto volta à do exercício
+    ("And now, for the solution. 1.Kd2"): o número que não tem lugar na partida corrente joga na
+    anterior, aberta depois do mesmo delimitador, quando ele e o lance seguinte jogam lá."""
+    exercicio = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+    variante = "8/8/8/8/8/2k5/8/2K5 b - - 0 1"
+    saida = _arvore("t:Exercicio", "d:" + exercicio, "1.Kd3 Kd5 2.Kc3 Kc5", "d:" + variante, "3...Kd3 4.Kd1",
+                    "And now, for the solution.", "1.Kd2 Kd6")
+    primeira, segunda = saida.partidas
+    assert _linha(primeira.principal) == ["Kd3", "Kd5", "Kc3", "Kc5"]
+    assert ["Kd2", "Kd6"] in [_linha(v) for v in primeira.principal.filhas[0]]
+    assert _linha(segunda.principal) == ["Kd3", "Kd1"]

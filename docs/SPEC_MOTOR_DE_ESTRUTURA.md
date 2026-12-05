@@ -852,6 +852,12 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `tests/test_estrutura_ligacao.py` | teste | — | ME-05a | sim |
 | `core/estrutura/ligacao.py` | módulo | — | ME-05b | sim |
 | `LigacaoDeDiagrama` | classe | `core/estrutura/modelo.py` | ME-05b | sim |
+| `ligar` | função | `core/estrutura/ligacao.py` | ME-05b | sim |
+| `PRECEDENCIA_DO_LADO` | constante | `core/estrutura/ligacao.py` | ME-05b | sim |
+| `SINAIS_DO_LADO` | constante | `core/estrutura/ligacao.py` | ME-05b | sim |
+| `LANCES_DO_EMPATE` | constante | `core/estrutura/arvore.py` | ME-05b | sim |
+| `janelas` | campo | `core/estrutura/arvore.py` (`ReplayDoLivro`) | ME-05b | sim |
+| `textos` | campo | `core/estrutura/arvore.py` (`ReplayDoLivro`) | ME-05b | sim |
 | `corpo` | campo | `core/pagina.py` (`Paragrafo`) | ME-06 | sim |
 | `recuo` | campo | `core/pagina.py` (`Paragrafo`) | ME-06 | sim |
 | `fonte` | campo | `core/pagina.py` (`Paragrafo`) | ME-06 | sim |

@@ -23,6 +23,7 @@ from typing import Callable, Optional, Sequence
 
 from core.estrutura.arvore import arvore_do_livro
 from core.estrutura.itens import ItemDeTexto, ItemDeTitulo
+from core.estrutura.ligacao import ligar
 from core.estrutura.modelo import EstruturaDoLivro, MarcaDeEstrutura
 from core.estrutura.replay import ancorados
 from core.estrutura.tokens import tokens
@@ -59,10 +60,17 @@ def estruturar(itens: Sequence, *, idioma: str, modo: str, cancelar: Optional[Ca
             cancelar()
     marcas = {k: marca for k, item in enumerate(itens)
               if (marca := marca_do_item(item, replay.criados.get(k), replay.proporcoes.get(k))) is not None}
+    # A ligação de cada figura (ME-05b): só sugere, nunca escreve na figura.
+    ligacoes, da_ligacao = ligar(itens, replay)
+    suspeitas = tuple(sorted(replay.suspeitas + da_ligacao,
+                             key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo)))
+    contagens = dict(replay.contagens)
+    for suspeita in da_ligacao:
+        contagens[suspeita.codigo] = contagens.get(suspeita.codigo, 0) + 1
     if progresso is not None:
         progresso(total, total)
-    return EstruturaDoLivro(partidas=replay.partidas, suspeitas=replay.suspeitas, marcas=marcas,
-                            contagens=dict(replay.contagens))
+    return EstruturaDoLivro(partidas=replay.partidas, ligacoes=ligacoes, suspeitas=suspeitas, marcas=marcas,
+                            contagens=contagens)
 
 
 def marca_do_item(item, criado: Optional[tuple[int, str]],

@@ -123,3 +123,234 @@ def test_candidata_ida_e_volta_no_ir(redes):
     assert volta.leitura_candidata == candidata
     assert LeituraCandidata.de_dict(candidata.para_dict()) == candidata
     assert CLASSES_DA_CANDIDATA[candidata.alternativas[60][0]] == "K"     # e1
+
+
+# ----------------------------------------------------------------------
+# M-22: a ligação diagrama ↔ lance (ME-05b)
+# ----------------------------------------------------------------------
+
+from core.estrutura import motor  # noqa: E402
+from core.estrutura.itens import Casa2, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais  # noqa: E402
+
+_SINAIS = Sinais(None, None, None, None, "", "camada", "")
+
+
+def _fen(*sans, lado=None) -> str:
+    import chess
+
+    board = chess.Board()
+    for san in sans:
+        board.push_san(san)
+    return f"{board.board_fen()} {lado or ('w' if board.turn else 'b')} - - 0 1"
+
+
+def _itens(*partes):
+    """`"t:..."` título, `("d", fen, ...)` diagrama, o resto parágrafo."""
+    saida = []
+    for k, parte in enumerate(partes):
+        if isinstance(parte, ItemDeDiagrama):
+            saida.append(parte)
+        elif parte.startswith("t:"):
+            saida.append(ItemDeTitulo(parte[2:], 1, None))
+        else:
+            saida.append(ItemDeTexto(parte, (0, k), _SINAIS))
+    return saida
+
+
+def _diagrama(fen, *, lado="", origem="", orientacao="branca", alternativas=()):
+    return ItemDeDiagrama(fen, None, "", lado, origem, orientacao, alternativas, None)
+
+
+def _ligacao(*partes):
+    estrutura = motor.estruturar(_itens(*partes), idioma="en", modo="marcar")
+    return estrutura, {lig.figura: lig for lig in estrutura.ligacoes}
+
+
+def test_janela_pelos_ancestrais():
+    """O diagrama com a posição de até 4 meios-lances antes do ponto confere, com o meio-lance."""
+    estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 Nc6", _diagrama(_fen("e4", "e5", "Nf3")))
+    lig = ligs[2]
+    assert lig.veredito == "confere" and lig.meio_lance == 1 and lig.caminho == ("e4", "e5", "Nf3")
+    assert lig.partida == estrutura.partidas[0].id
+
+
+def test_defasagem_de_um_lance_confere():
+    """O livro põe o diagrama um lance depois da posição dele ("3.Bb5" escrito, o diagrama de antes)."""
+    _estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", _diagrama(_fen("e4", "e5", "Nf3", "Nc6")),
+                                "3...a6 4.Ba4")
+    assert ligs[2].veredito == "confere" and ligs[2].meio_lance == 1
+
+
+def test_exercicio_no_meio_da_partida():
+    """Um diagrama de exercício no meio de uma partida, com a numeração recomeçando, não é `difere`
+    nem acusa nada: é posição nova."""
+    exercicio = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+    estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb5", _diagrama(exercicio), "1.Kd3 Kd5 2.Kc3")
+    assert ligs[2].veredito in ("posicao_nova", "sem_lance")
+    assert not [s for s in estrutura.suspeitas if s.codigo == "diagrama_difere"]
+
+
+def test_D_dentro_da_variante():
+    """O `(D)` dentro de um parêntese liga a figura ao nó da variante."""
+    _estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 (2.Bc4 Nf6 (D) 3.d3 Bc5) 2...Nc6 3.Bb5 a6",
+                                _diagrama(_fen("e4", "e5", "Bc4", "Nf6")))
+    assert ligs[2].veredito == "confere" and ligs[2].caminho == ("e4", "e5", "Bc4", "Nf6")
+
+
+def test_D_da_nunn():
+    """O `(D)` longe da figura (a Nunn põe o `(D)` no lance e a figura vinte meios-lances depois): a
+    figura liga ao nó do `(D)`, fora dos 4 meios-lances da janela."""
+    _estrutura, ligs = _ligacao("t:P", "1.e4 e5 (D) 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7",
+                                _diagrama(_fen("e4", "e5")))
+    assert ligs[2].veredito == "confere" and ligs[2].caminho == ("e4", "e5")
+
+
+def test_figura_sem_D_nao_desloca():
+    """Uma figura sem `(D)` entre as do texto não desloca as seguintes: cada uma liga pela igualdade."""
+    outra = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+    _estrutura, ligs = _ligacao("t:P", "1.e4 e5 (D) 2.Nf3 Nc6 (D) 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7",
+                                _diagrama(outra), _diagrama(_fen("e4", "e5", "Nf3", "Nc6")),
+                                _diagrama(_fen("e4", "e5")))
+    assert ligs[2].veredito != "confere"
+    assert ligs[3].veredito == "confere" and ligs[4].veredito == "confere"
+
+
+def test_indeciso_nao_gera_suspeita():
+    """O diagrama que difere numa casa, sem a leitura candidata (as duas leituras do leitor), não vira
+    `difere`: fica `indeciso`, sem suspeita — nunca se propõe peça que o leitor não viu."""
+    import chess
+
+    board = chess.Board(_fen("e4", "e5", "Nf3", "Nc6"))
+    board.remove_piece_at(chess.H7)
+    estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 Nc6", _diagrama(board.fen()), "3.Bb5 a6")
+    assert ligs[2].veredito == "indeciso"
+    assert not [s for s in estrutura.suspeitas if s.codigo == "diagrama_difere"]
+
+
+def _alternativas(**casas):
+    return tuple(Casa2(casa, pecas, (0.6, 0.4)) for casa, pecas in casas.items())
+
+
+def test_difere_por_marca():
+    """A peça a mais do diagrama numa casa vazia no replay, que o leitor dá como talvez vazia (o `x`,
+    o ponto, a seta), é `difere_por_marca`, sem suspeita; a casa trocada com a peça do replay entre
+    as duas leituras é `difere`, com a proposta."""
+    import chess
+
+    marca = chess.Board(_fen("e4", "e5", "Nf3", "Nc6"))
+    marca.set_piece_at(chess.D4, chess.Piece(chess.KNIGHT, chess.BLACK))
+    estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 Nc6",
+                               _diagrama(marca.fen(), alternativas=_alternativas(d4=("n", "."))), "3.Bb5 a6")
+    assert ligs[2].veredito == "difere_por_marca" and ligs[2].casas == ("d4",)
+    assert not [s for s in estrutura.suspeitas if s.codigo == "diagrama_difere"]
+    trocada = chess.Board(_fen("e4", "e5", "Nf3", "Nc6"))
+    trocada.set_piece_at(chess.F3, chess.Piece(chess.BISHOP, chess.WHITE))
+    estrutura, ligs = _ligacao("t:P", "1.e4 e5 2.Nf3 Nc6",
+                               _diagrama(trocada.fen(), alternativas=_alternativas(f3=("B", "N"))), "3.Bb5 a6")
+    assert ligs[2].veredito == "difere"
+    sugestao, = [s for s in estrutura.suspeitas if s.codigo == "diagrama_difere"]
+    assert sugestao.alternativas == ("f3=N",)
+
+
+# ----------------------------------------------------------------------
+# M-23 e M-24: a orientação e o lado pelo replay
+# ----------------------------------------------------------------------
+
+def _girar(fen: str) -> str:
+    import chess
+
+    board = chess.Board(None)
+    board.set_board_fen(fen.split()[0])
+    girado = chess.Board(None)
+    for casa, peca in board.piece_map().items():
+        girado.set_piece_at(63 - casa, peca)
+    return girado.board_fen() + " " + " ".join(fen.split()[1:])
+
+
+def test_girado_180():
+    """O diagrama impresso do lado das pretas e lido como se fosse das brancas: os lances seguintes só
+    jogam com ele girado (as peças no lugar, sem trocar as cores), e sai `orientacao_sugerida`; o
+    diagrama certo não sugere nada."""
+    certo = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+    estrutura, ligs = _ligacao("t:Exercicio", _diagrama(_girar(certo)), "1.Kd3 Kd5 2.Kc3")
+    assert ligs[1].orientacao == "preta"
+    assert [s.codigo for s in estrutura.suspeitas if s.codigo == "orientacao_sugerida"] == ["orientacao_sugerida"]
+    estrutura, ligs = _ligacao("t:Exercicio", _diagrama(certo), "1.Kd3 Kd5 2.Kc3")
+    assert ligs[1].orientacao == "branca"
+    assert not [s for s in estrutura.suspeitas if s.codigo in ("orientacao_sugerida", "lado_sugerido")]
+
+
+def test_quatro_hipoteses():
+    """A orientação e o lado se escolhem juntos: o FEN que diz `w` com o texto começando em `1...` (as
+    pretas jogam) sai com o lado das pretas sugerido, e a orientação fica; com um meio-lance só depois
+    da figura, nenhuma hipótese se escolhe."""
+    fen = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+    estrutura, ligs = _ligacao("t:Exercicio", _diagrama(fen), "1...Kd5 2.Kd3 Kc5")
+    assert ligs[1].lado == "b" and ligs[1].orientacao == "branca"
+    assert [s.alternativas for s in estrutura.suspeitas if s.codigo == "lado_sugerido"] == [("b",)]
+    estrutura, _ligs = _ligacao("t:Exercicio", _diagrama(_girar(fen)), "1.Kd3")
+    assert not [s for s in estrutura.suspeitas if s.codigo == "orientacao_sugerida"]
+
+
+def test_legalidade_filtra_o_lado():
+    """A legenda que diz "brancas a jogar" numa posição em que o rei preto está em xeque das brancas é
+    impossível: a legalidade a tira da disputa, e o lado que sobra é sugerido."""
+    xeque = "4k3/8/8/8/8/8/4R3/4K3 w - - 0 1"                   # a torre branca dá xeque no rei preto
+    estrutura, ligs = _ligacao("t:Exercicio", _diagrama(xeque, lado="w", origem="legenda"), "1...Kd8 2.Kd2")
+    assert ligs[1].lado == "b"
+    assert [s.alternativas for s in estrutura.suspeitas if s.codigo == "lado_sugerido"] == [("b",)]
+
+
+def test_conflito_vira_sugestao():
+    """O lado que veio do lance (`lados_pelos_lances`) contra a legenda impressa: a legenda vence, e a
+    diferença vira `lado_sugerido`, sem mexer na figura."""
+    fen = "8/8/8/4k3/8/8/4K3/8 b - - 0 1"
+    vizinho = "White to play. Weiß am Zug"
+    estrutura, ligs = _ligacao("t:Exercicio", _diagrama(fen, lado="b", origem="lance"), vizinho)
+    assert ligs[1].lado == "w"
+    assert [s.alternativas for s in estrutura.suspeitas if s.codigo == "lado_sugerido"] == [("w",)]
+    usuario = _diagrama(fen, lado="b", origem="usuario")
+    estrutura, _ligs = _ligacao("t:Exercicio", usuario, vizinho)
+    assert not [s for s in estrutura.suspeitas if s.codigo == "lado_sugerido"]   # o usuário fica fora
+
+
+def test_motor_nao_escreve_na_figura(redes):
+    """O motor lê as figuras e só sugere: o FEN, o lado, a origem e a orientação delas saem como
+    entraram."""
+    import copy
+
+    from core.estrutura import da_pagina
+    from core.pagina import Paragrafo
+
+    figura = Figura(b"\x89PNG", 10, 10, fen="8/8/8/4k3/8/8/4K3/8 b - - 0 1", origem="render",
+                    lado_a_jogar="b", lado_origem="lance", orientacao="branca")
+    antes = copy.copy(figura)
+    paginas = [PaginaExtraida(0, blocos=[Paragrafo("Ex", titulo=True), figura, Paragrafo("Weiß am Zug"),
+                                         Paragrafo("1.Kd3 Kd5 2.Kc3")])]
+    estrutura = motor.estruturar(da_pagina.itens_das_paginas(paginas), idioma="en", modo="marcar")
+    assert [s.codigo for s in estrutura.suspeitas if s.codigo == "lado_sugerido"]
+    assert (figura.fen, figura.lado_a_jogar, figura.lado_origem, figura.orientacao) == \
+        (antes.fen, antes.lado_a_jogar, antes.lado_origem, antes.orientacao)
+
+
+def test_origens_do_lado_fechadas():
+    """O vocabulário da origem do lado é fechado: toda origem que o adapter grava ou lê do IR está em
+    `ORIGENS_DO_LADO`, e a ligação só conhece as dele."""
+    from core import editorial_adapters
+    from core.estrutura import ligacao
+    from core.pagina import ORIGENS_DO_LADO
+
+    assert set(editorial_adapters._ORIGEM_NO_IR) | {"convencao"} <= set(ORIGENS_DO_LADO)
+    assert set(editorial_adapters._ORIGEM_DO_LADO.values()) <= set(ORIGENS_DO_LADO)
+    assert set(ligacao.PRECEDENCIA_DO_LADO) <= set(ORIGENS_DO_LADO) | {"replay"}
+
+
+def test_sinais_impressos_so_sugerem():
+    """"Schwarz am Zug" colado ao diagrama sugere as pretas; o mesmo sinal no meio de outro parágrafo,
+    longe da figura, não conta."""
+    fen = "8/8/8/4k3/8/8/4K3/8 w - - 0 1"
+    estrutura, _ligs = _ligacao("t:Exercicio", _diagrama(fen, origem="convencao"), "Schwarz am Zug")
+    assert [s.alternativas for s in estrutura.suspeitas if s.codigo == "lado_sugerido"] == [("b",)]
+    estrutura, _ligs = _ligacao("t:Exercicio", _diagrama(fen, origem="convencao"), "Um texto qualquer.",
+                                "Schwarz am Zug, diz outro livro.")
+    assert not [s for s in estrutura.suspeitas if s.codigo == "lado_sugerido"]

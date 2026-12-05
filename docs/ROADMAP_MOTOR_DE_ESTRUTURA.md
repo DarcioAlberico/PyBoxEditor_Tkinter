@@ -1528,3 +1528,50 @@ exercícios: na base, nenhuma das 531 figuras com FEN conferia com o replay).
    fora da partida / erro do livro) — descritiva.
 8. **AbbyChessCraft**: o mesmo conjunto de 6 falhas.
 
+**Progresso** (o segundo commit da fase; ela segue `em andamento`):
+
+- **`core/estrutura/ligacao.py`** (`ligar`): os seis vereditos da M-22 sobre a janela que a árvore
+  grava em cada figura (o ponto, o último lance do texto e até 4 meios-lances antes de cada um, as
+  variantes abertas, os `(D)` da partida), mais o nó que a regra "o diagrama decide o nó" achou e a
+  igualdade exata das 64 casas com qualquer nó da partida corrente; o `diagrama_difere` só com a peça
+  do replay entre as duas leituras da candidata (ME-05a); as 4 hipóteses da M-23 e a precedência do
+  lado da M-24, com a legalidade filtrando, o `usuario` fora da disputa e os sinais impressos de
+  outros idiomas ("Weiß am Zug") só sugerindo. A `EstruturaDoLivro.ligacoes` e as três suspeitas
+  (`diagrama_difere`, `orientacao_sugerida`, `lado_sugerido`); nada escreve na `Figura`.
+- **A árvore**, pelo que a L-05 mostrou: o empate (o número que casa na alternativa e na principal)
+  se desempata **pelos lances seguintes da mesma linha**, achados pela posição no parágrafo, antes das
+  exceções do item ("In the game, he played 1.♖e1?" e depois "1...♖e7!"; a refutação no meio do
+  parágrafo e a volta à principal); o número sem lugar na partida corrente **volta à partida anterior**
+  aberta depois do mesmo delimitador, quando ele e o lance seguinte jogam lá ("And now, for the
+  solution. 1.♘a1!!"). Para o L-16: a posição de cada nó calculada uma vez, a máscara das casas
+  ocupadas antes do `board_fen`, os tokens da árvore reaproveitados pela ligação, o movimento guardado
+  durante o lance.
+
+**Medido até aqui** (Dvoretsky pela camada; o `HEAD` `b9034df` é a base):
+
+| | antes | agora | limiar |
+|---|---|---|---|
+| L-05: `confere` nas 387 que continuam o número | 84 (base) | **337** (87,1%) | ≥ 368 — **não passa** |
+| L-05: `difere` do motor; as 84 da base que viram `difere` | — | 0; 0 | ≤ 2; 0 |
+| L-05: os não-`confere` | — | 42 `posicao_nova`, 8 `sem_lance` | — |
+| M-23: sugestões falsas nos 695 com 2 meios-lances (sem giro / girados) | — | **0 / 0** (teto 3/695 = 0,43%) | 0 — passa |
+| M-23: recall da orientação nos girados | — | 81,0% (563) | descritivo |
+| L-16: `estruturar` ÷ `extrair` | 9,1% | **10,75%** (5,63 s / 52,4 s) | ≤ 10% — **não passa** |
+| lances jogados; abandonados; `lance_ilegal`; `xeque_nao_confere` | 39.758; 4.220; 838; 21 | 41.425; 2.758; 699; 17 | — |
+
+Os 10 exemplos abertos do gabarito continuam exatos. Os 50 não-`confere` da L-05 são casos de árvore,
+um de cada jeito (o texto que volta à principal depois de uma refutação, a linha abandonada antes do
+diagrama, o exercício que retoma o de antes); cada regra nova pegou de 1 a 11.
+
+**O Yusupov CE1 inteiro** pela fachada com o motor ligado (`processar_editorial.py --motor-de-estrutura
+marcar`, 264 páginas): a contagem da M-58 pelo script do repositório (`scripts/medidas/contar_resgate.py`)
+dá o mesmo — **9 barrados, nenhum casando** com as 2.634 posições da árvore de agora. A ligação: 15
+`confere` (a base dava 0), 14 `posicao_nova`, 6 `indeciso`, 496 `sem_lance`, e **nenhum `difere`** —
+a amostra de 20 `difere` da M-22 não tem de onde sair: pelas regras da M-22 (os 2 meios-lances
+seguintes jogando nos dois tabuleiros, a peça do replay entre as duas leituras), o livro não tem
+nenhum; a base, que chamava de `difere` todo diagrama diferente do replay, dava 51. Três
+`lado_sugerido`. **AbbyChessCraft**: as mesmas 6 falhas.
+
+**Falta**: a L-05 (31 figuras) e o L-16 (0,4 s); a paridade de lado com os conjuntos versionados; a L-02
+do IR; o p95 da M-82; o termo "Ligação de diagrama" no `CONTEXT.md`.
+

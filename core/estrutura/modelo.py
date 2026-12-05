@@ -8,8 +8,8 @@ se recalcula do texto.
 
 Tudo `frozen`, só tipos que o `json` serializa sem ajuda. Cada nome nasce na fase da §4.7 da
 spec: os da ME-04a (a partida, a árvore, as suspeitas e os códigos) e os da ME-04c (a
-`EstruturaDoLivro`, a marca e a versão); a ligação vem na ME-05b e o exercício na ME-06 — até lá as
-tuplas deles saem vazias.
+`EstruturaDoLivro`, a marca e a versão) e a ligação de diagrama da ME-05b; o exercício vem na ME-06 —
+até lá a tupla dele sai vazia.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ VERSAO_DA_ESTRUTURA: Final[int] = 1
 Funcao = Literal["principal", "variante", "comentario", "misto", "cabecalho_partida", "enunciado",
                  "solucao", "titulo", "regra", ""]
 EstadoDaPartida = Literal["integra", "parcial", "descritiva", "sem_posicao"]
+Veredito = Literal["confere", "sem_lance", "posicao_nova", "difere_por_marca", "difere", "indeciso"]
 MotivoParcial = Literal["dessincronia", "fora_do_intervalo", "ruido", "parentese_sem_par",
                         "profundidade", "erro_interno", "lacuna"]
 ClasseDoCodigo = Literal["aponta_erro", "pede_decisao", "informa"]
@@ -150,6 +151,23 @@ class MarcaDeEstrutura:
 
 
 @dataclass(frozen=True)
+class LigacaoDeDiagrama:
+    """A ligação de uma figura de tabuleiro com a árvore (M-22, §4.5): a figura (o índice do item), a
+    partida e o caminho em SAN até o nó cuja posição **depois** do lance é a do diagrama, o meio-lance
+    da janela que casou, o veredito, as casas que diferem, e a orientação e o lado que o replay
+    escolheu (M-23, M-24) — só sugestão: a figura nunca muda por aqui."""
+
+    figura: int
+    partida: Optional[str]
+    caminho: tuple[str, ...]
+    meio_lance: Optional[int]
+    veredito: Veredito
+    casas: tuple[str, ...] = ()
+    orientacao: str = ""
+    lado: str = ""
+
+
+@dataclass(frozen=True)
 class EstruturaDoLivro:
     """A estrutura de um livro (ou de um trecho): as partidas, as ligações de diagrama (ME-05b), os
     exercícios (ME-06), as suspeitas, a marca de cada item (pelo índice na lista de itens) e as
@@ -157,7 +175,7 @@ class EstruturaDoLivro:
     (invariante 24)."""
 
     partidas: tuple[PartidaDoLivro, ...] = ()
-    ligacoes: tuple = ()
+    ligacoes: tuple[LigacaoDeDiagrama, ...] = ()
     exercicios: tuple = ()
     suspeitas: tuple[SuspeitaDeEstrutura, ...] = ()
     marcas: dict[int, MarcaDeEstrutura] = field(default_factory=dict)

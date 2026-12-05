@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Iterable, Iterator
 
-from core.estrutura.itens import ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais
+from core.estrutura.itens import Casa2, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais
 from core.pagina import Figura, Paragrafo
 
 
@@ -53,6 +53,21 @@ def itens_dos_blocos(numero: int, blocos: Iterable[tuple[int, object]], leitura:
                 yield ItemDeTexto(bloco.texto, chave, sinais,
                                   tuple(tuple(j) for j in getattr(bloco, "juncoes", ()) or ())), chave
         elif isinstance(bloco, Figura) and bloco.fen:
-            yield ItemDeDiagrama(bloco.fen, None, "", getattr(bloco, "lado_a_jogar", None) or "",
+            candidata = getattr(bloco, "leitura_candidata", None)
+            yield ItemDeDiagrama(bloco.fen, candidata.fen if candidata is not None else None, "",
+                                 getattr(bloco, "lado_a_jogar", None) or "",
                                  getattr(bloco, "lado_origem", "") or "", getattr(bloco, "orientacao", "") or "",
-                                 (), None), chave
+                                 _casas2(candidata), None), chave
+
+
+def _casas2(candidata) -> tuple:
+    """As duas leituras de cada casa da candidata (ME-05a), no formato do item (`Casa2`); vazio sem
+    a candidata."""
+    if candidata is None:
+        return ()
+    saida = []
+    for indice, (c1, p1, c2, p2) in enumerate(candidata.alternativas):
+        casa = f"{'abcdefgh'[indice % 8]}{8 - indice // 8}"
+        (s1, _q1), (s2, _q2) = candidata.top2(casa)
+        saida.append(Casa2(casa, (s1, s2), (p1 / 255, p2 / 255)))
+    return tuple(saida)
