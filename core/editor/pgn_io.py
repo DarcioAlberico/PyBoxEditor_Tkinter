@@ -163,7 +163,14 @@ class _Escritor:
                 continue
             texto = xadrez._texto_de_notacao(bloco)
             cursor = 0
-            for token in xadrez.tokens(texto, mapa=mapa, numero_sem_ponto=inv.numero_sem_ponto):
+            toks = xadrez.tokens(texto, mapa=mapa, numero_sem_ponto=inv.numero_sem_ponto)
+            # O lance que não é ancorado (M-50) fica no comentário como texto, e também a colocação
+            # de peças (`W♔d1`) e o lance quebrado (`♘ g8`): nenhum deles anda na partida.
+            fora = {id(t) for t, sim in zip(toks, xadrez.ancorados(texto, toks))
+                    if (not sim and t.tipo == "lance") or t.tipo in ("colocacao", "lance_quebrado")}
+            for token in toks:
+                if id(token) in fora:
+                    continue
                 prosa = texto[cursor:token.inicio].strip()
                 if prosa and token.tipo != "numero":
                     comentario.append(prosa)

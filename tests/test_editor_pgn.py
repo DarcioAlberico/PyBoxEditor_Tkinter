@@ -118,3 +118,17 @@ def test_o_nag_ambiguo_o_lance_ilegal_e_o_capitulo_sem_partida():
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider", "-o", "addopts="]))
+
+
+def test_o_que_nao_e_lance_ancorado_fica_no_comentario():
+    """M-50 (ME-03b): a casa em prosa, o `/X` e a colocação de peças ficam no comentário como
+    texto, e não andam na partida nem somem dela."""
+    cap = m.Capitulo(arquivo="Text/c.xhtml", blocos=[
+        m.Titulo(trechos=[m.Trecho(texto="Final")], nivel=2),
+        p("1.e4 e5 2.Nf3 the knight on f3 is strong, W♔d1 2...Nc6 (2...♔e7/f6)", estilo="notacao"),
+    ])
+    jogo, = _ler(pgn_io.texto_do_capitulo(cap))
+    assert [nd.san() for nd in jogo.mainline()] == ["e4", "e5", "Nf3", "Nc6"]
+    nf3 = list(jogo.mainline())[2]
+    assert "knight on f3" in nf3.comment and "W♔d1" in nf3.comment
+

@@ -24,7 +24,7 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping, Sequence
 
-from core.estrutura.tokens import MAPA_EN, MAPAS, lance_em_san
+from core.estrutura.tokens import MAPA_EN, MAPAS, Token, lance_em_san
 
 #: Inserir um caractere no lido custa menos que trocar: no OCR o erro dominante é o caractere
 #: **perdido** (`Bxe5` lido `Be5`, `Qxf4` lido `Qx4`).
@@ -215,3 +215,134 @@ def idioma_local(lances: Sequence[str], mapa_do_livro: Mapping[str, str], fen: s
         if all(outra.jogar(lance) for lance in lances):
             return idioma
     return None
+
+
+# ----------------------------------------------------------------------
+# O lance ancorado (M-50)
+# ----------------------------------------------------------------------
+
+#: Quantas palavras de prosa cabem entre dois lances de uma sequência numerada.
+PALAVRAS_NA_SEQUENCIA = 3
+#: A palavra antes do `...X` que faz dele ameaça, e não a alternativa do lance das negras.
+PALAVRAS_DE_AMEACA = frozenset({
+    "threat", "threats", "threatening", "threatens", "ameaça", "ameaçando", "ameaçar", "ameaca",
+    "droht", "drohend", "drohung", "menace", "menaçant", "amenaza", "amenazando", "minaccia",
+    "dreigt", "dreiging"})
+#: A palavra antes da casa solta: "the knight on f3", "a casa e4", "na d5" — casa em prosa.
+PALAVRAS_DE_CASA = frozenset({"the", "on", "na", "no", "casa", "square", "pawn", "peão", "peao"})
+_RE_PALAVRA = re.compile(r"[^\W\d_]+")
+
+
+def _palavras(trecho: str) -> list[str]:
+    return [p.lower() for p in _RE_PALAVRA.findall(trecho)]
+
+
+def _forte(token: Token) -> bool:
+    """Letra de peça ou figurina, captura ou roque: o lance que se ancora dentro da sequência
+    mesmo com prosa no meio. O lance de peão sem captura só ancora colado ao anterior."""
+    texto = token.texto
+    return bool(token.peca_bruta) or any(c in texto for c in "x:×") or texto[:1] in "Oo0"
+
+
+def ancorados(texto: str, toks: Sequence[Token]) -> list[bool]:
+    """Quais tokens são lance **ancorado** — os únicos que entram no replay (M-50).
+
+    Ancora o lance com número (`12.Nf3`, `12...Nf3` e, no livro em que o número sem ponto
+    domina, `1 ♖e1!` — o tokenizador só o vê com `numero_sem_ponto`); dentro de uma sequência
+    numerada (até `PALAVRAS_NA_SEQUENCIA` palavras de prosa entre um lance e outro), o lance com
+    letra de peça, captura ou roque, e o de peão colado ao anterior; e a sequência de dois ou mais
+    lances colados, mesmo sem número. O `...X` entre o lance `n.` e o `n+1.` é a alternativa
+    `n...X` (`(24.Qg4 ...Kf8 25.Qh4)`), e ameaça depois de "threat", "ameaçando", "droht"… ou
+    quando o número seguinte não é `n+1`.
+
+    Ficam fora: a casa solta depois de "the/on/na/casa/square/pawn/peão"; o lance sozinho numa
+    frase de prosa ("White should play Rd1 here", "the score was 0-0"); o `/X` (`1...♔h6/h8`) e o
+    lance colado a um traço (`h7-g6-f7`); a colocação de peças e o número sem lance
+    (`Kasparov 1985.`), que o tokenizador já não dá como lance. A tabela de teoria não chega aqui:
+    ela é bloco de tabela, e não parágrafo de notação."""
+    saida = [False] * len(toks)
+    em_sequencia = False
+    ultimo_numero: int | None = None
+    fim_anterior = 0
+
+    def proximo_numero(k: int) -> int | None:
+        return next((t.numero for t in toks[k + 1:] if t.tipo == "numero" and t.numero is not None), None)
+
+    def colado_ao_seguinte(k: int) -> bool:
+        fim = toks[k].fim
+        for t in toks[k + 1:]:
+            if t.tipo in ("nag", "abre", "fecha"):
+                fim = t.fim
+                continue
+            if t.tipo == "numero":
+                # O lance colado ao número seguinte é o das negras antes dele (`♕a7 31.b4`).
+                return not _palavras(texto[fim:t.inicio])
+            return t.tipo == "lance" and not _palavras(texto[fim:t.inicio]) \
+                and not _excluido(texto, t, texto[fim:t.inicio])
+        return False
+
+    # O item que é só notação, sem uma palavra de prosa (`♘e5`, `♖h2 ½-½`), é a sequência que
+    # continua do item anterior.
+    if not _palavras(_sem_tokens(texto, toks)):
+        em_sequencia = True
+
+    numero_antes: Token | None = None
+    for k, token in enumerate(toks):
+        if token.tipo != "lance":
+            numero_antes = token if token.tipo == "numero" else None
+            if token.tipo != "numero":
+                fim_anterior = token.fim
+            continue
+        intervalo = texto[fim_anterior:token.inicio]
+        fim_anterior = token.fim
+        # O número sem ponto (`1 ♖e1!`) sai como token à parte, logo antes do lance.
+        numero = token.numero
+        if numero is None and numero_antes is not None and not texto[numero_antes.fim:token.inicio].strip():
+            numero = numero_antes.numero
+        numero_antes = None
+        if numero is not None:
+            saida[k] = True
+            em_sequencia = True
+            ultimo_numero = numero
+            continue
+        if _excluido(texto, token, intervalo):
+            continue
+        palavras = _palavras(intervalo)
+        if intervalo.rstrip().endswith(("...", "…")):
+            antes = _palavras(texto[max(0, token.inicio - 40):token.inicio])
+            seguinte = proximo_numero(k)
+            alternativa = (ultimo_numero is not None and not PALAVRAS_DE_AMEACA.intersection(antes[-3:])
+                           and (seguinte is None or seguinte == ultimo_numero + 1))
+            saida[k] = alternativa
+            em_sequencia = em_sequencia or alternativa
+            continue
+        if len(palavras) > PALAVRAS_NA_SEQUENCIA:
+            em_sequencia = False
+        if em_sequencia and (not palavras or _forte(token)):
+            saida[k] = True
+        elif colado_ao_seguinte(k):
+            saida[k] = True
+            em_sequencia = True
+    return saida
+
+
+def _sem_tokens(texto: str, toks: Sequence[Token]) -> str:
+    """O texto do item sem os tokens: a prosa que sobra."""
+    partes, cursor = [], 0
+    for t in toks:
+        partes.append(texto[cursor:t.inicio])
+        cursor = t.fim
+    partes.append(texto[cursor:])
+    return " ".join(partes)
+
+
+def _excluido(texto: str, token: Token, intervalo: str) -> bool:
+    """A forma que nunca é lance: o `/X` e o lance colado a um traço, e a casa solta em prosa."""
+    antes = texto[token.inicio - 1:token.inicio] if token.inicio else ""
+    if antes in ("/", "-", "–", "—"):
+        return True
+    if not token.peca_bruta and token.texto[:1] not in "Oo0":
+        palavras = _palavras(intervalo)
+        if palavras and palavras[-1] in PALAVRAS_DE_CASA:
+            return True
+    return False

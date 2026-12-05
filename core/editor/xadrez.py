@@ -57,7 +57,7 @@ from core.estrutura.tokens import (  # noqa: F401
     _codigo_do_simbolo, _lance, codigo_nag, inventario, lance_em_san, tokens)
 from core.estrutura.cabecalho import RE_CABECALHO as _RE_CABECALHO  # noqa: F401
 from core.estrutura.replay import (  # noqa: F401
-    CUSTO_INSERIR, CUSTO_REMOVER, _jogar, _novo_board, _posicao_do_fen, custo_da_troca)
+    CUSTO_INSERIR, CUSTO_REMOVER, _jogar, _novo_board, _posicao_do_fen, ancorados, custo_da_troca)
 from core.estrutura.replay import LinhaDeJogo as Linha
 from core.estrutura.replay import melhor_lance_legal as _melhor_lance_legal
 #: As letras das peças por idioma (a inicial de `KQRBN` em cada língua).
@@ -125,6 +125,14 @@ def _texto_de_notacao(bloco: Paragrafo) -> str:
     return "".join(partes)
 
 
+def _tokens_ancorados(bloco: Paragrafo, inv) -> list:
+    """Os tokens do parágrafo de notação sem o lance que não é ancorado (M-50): a casa em prosa,
+    o `/X`, o lance solto numa frase — ele fica no texto, e não anda na linha."""
+    texto = _texto_de_notacao(bloco)
+    toks = tokens(texto, mapa=inv.mapa, numero_sem_ponto=inv.numero_sem_ponto)
+    return [t for t, sim in zip(toks, ancorados(texto, toks)) if sim or t.tipo != "lance"]
+
+
 def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     """
     As partidas de um capítulo (§11.3): uma começa num `Titulo`, num `1.` das brancas
@@ -164,8 +172,7 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
             continue
         if atual is None:
             abrir(i)
-        for token in tokens(_texto_de_notacao(bloco), mapa=inv.mapa,
-                            numero_sem_ponto=inv.numero_sem_ponto):
+        for token in _tokens_ancorados(bloco, inv):
             # O lance da variante não anda no tabuleiro da linha (RG-11, R-30): era ele que
             # fazia o diagrama seguinte "não bater", e a partida se partir ao meio.
             if token.tipo == "numero" and token.numero == 1 and token.lado == "w" and houve_lance \
@@ -228,8 +235,7 @@ def posicao_apos(blocos: Sequence[Bloco], ate: tuple[int, int]) -> Posicao:
             continue
         if not e_notacao(bloco):
             continue
-        for token in tokens(_texto_de_notacao(bloco), mapa=inv.mapa,
-                            numero_sem_ponto=inv.numero_sem_ponto):
+        for token in _tokens_ancorados(bloco, inv):
             if i == i_alvo and token.inicio >= desloc_alvo:
                 break
             if token.tipo == "abre":
@@ -285,8 +291,7 @@ def validar(blocos: Sequence[Bloco]) -> list[Problema]:
                 continue
             if not e_notacao(bloco):
                 continue
-            for token in tokens(_texto_de_notacao(bloco), mapa=inv.mapa,
-                            numero_sem_ponto=inv.numero_sem_ponto):
+            for token in _tokens_ancorados(bloco, inv):
                 if token.tipo == "abre":
                     linha.abre()
                 elif token.tipo == "fecha":
