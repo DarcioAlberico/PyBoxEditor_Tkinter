@@ -116,13 +116,25 @@ _CAPTURA = "[x:×]"
 _FRONTEIRA = r"(?![0-9a-z])"
 
 
+#: O `e.p.` colado ou separado por um espaço do lance de peão (M-12); o replay não precisa dele.
+_EN_PASSANT = r"(?:\s?e\.\s?p\.)"
+
+
+def _promocao(pecas: str) -> str:
+    """A promoção nas quatro formas dos livros (M-12): `=X`, `X`, `(X)` e `/X`."""
+    return r"(?:=?[" + pecas + r"]|\([" + pecas + r"]\)|/[" + pecas + r"])"
+
+
 def _lance(nome: str, pecas: str = _PECAS) -> str:
     """O padrão de um lance num grupo chamado `nome`: a algébrica longa (`e2-e4`, `e2 – e4`,
-    `Ng1-f3`, `e5xd6`) como um token só, a SAN (letra ou figurina), o roque, a promoção, o xeque."""
-    return (r"(?P<" + nome + r">(?:[" + pecas + r"]?[a-h][1-8]\s?[-–—" + _CAPTURA[1:-1] + r"]\s?[a-h][1-8]"
-            + r"(?:=?[" + pecas + r"])?"
+    `Ng1-f3`, `e5xd6`) como um token só, a SAN (letra ou figurina), o roque, a promoção, o xeque.
+    A promoção só vale na primeira ou na última fila: `e4N` é o lance `e4` com a novidade."""
+    promocao = _promocao(pecas)
+    return (r"(?P<" + nome + r">(?:[" + pecas + r"]?[a-h][1-8]\s?[-–—" + _CAPTURA[1:-1] + r"]\s?[a-h]"
+            + r"(?:[18]" + promocao + r"|[1-8])"
             + r"|[" + pecas + r"][a-h]?[1-8]?" + _CAPTURA + r"?[a-h][1-8]"
-            + r"|[a-h]" + _CAPTURA + r"?[a-h]?[1-8](?:=?[" + pecas + r"])?|[Oo0]-[Oo0](?:-[Oo0])?)"
+            + r"|[a-h]" + _CAPTURA + r"?[a-h]?(?:[18]" + promocao + r"|[1-8]" + _EN_PASSANT + r"?)"
+            + r"|[Oo0]-[Oo0](?:-[Oo0])?)"
             + _XEQUE + r")")
 
 
@@ -244,11 +256,14 @@ def lance_em_san(texto: str, mapa: Mapping[str, str] = MAPA_EN) -> str:
     da promoção passam pelo `mapa` do idioma (`Cf3` → `Nf3` em português); a que ele não tem
     fica como veio, e o `python-chess` a recusa — antes ela sumia, e `Cf3` virava `f3`."""
     saida = "".join(FIGURINAS.get(c, c) for c in texto).rstrip("†‡").replace(":", "x").replace("×", "x")
+    saida = re.sub(_EN_PASSANT, "", saida)
     if mapa is not MAPA_EN and saida[:1] in mapa:
         saida = mapa[saida[0]] + saida[1:]
-    promocao = re.search(r"=([A-Z])", saida)
-    if promocao and mapa is not MAPA_EN and promocao.group(1) in mapa:
-        saida = saida[:promocao.start(1)] + mapa[promocao.group(1)] + saida[promocao.end(1):]
+    # A promoção nas quatro formas (`e8Q`, `e8(Q)`, `e8/Q`) vira `e8=Q`, com a letra do idioma.
+    promocao = re.search(r"(?<=[a-h][18])(?:=|/|\()?([A-Z])\)?", saida)
+    if promocao:
+        letra = mapa.get(promocao.group(1), promocao.group(1)) if mapa is not MAPA_EN else promocao.group(1)
+        saida = saida[:promocao.start()] + "=" + letra + saida[promocao.end():]
     saida = re.sub(r"^[0o]-[0o](-[0o])?", lambda m: m.group(0).upper().replace("0", "O"), saida)
     return saida
 

@@ -300,3 +300,37 @@ def test_D_e_diagrama():
     """O `(D)` é o diagrama no meio do texto, e não um parêntese que abre variante."""
     assert [t.tipo for t in tokens.tokens("1 ♔d1 (D) and now 1...♖b2")] == ["lance", "diagrama",
                                                                              "numero", "lance"]
+
+
+@pytest.mark.parametrize("texto, mapa", [
+    ("e8=Q", tokens.MAPA_EN), ("e8Q", tokens.MAPA_EN), ("e8(Q)", tokens.MAPA_EN), ("e8/Q", tokens.MAPA_EN),
+    ("e8=♕", tokens.MAPA_EN), ("e8♕", tokens.MAPA_EN),
+    ("e8=D", tokens.MAPAS["pt"]), ("e8D", tokens.MAPAS["pt"]), ("e8(D)", tokens.MAPAS["pt"]),
+    ("e8/D", tokens.MAPAS["pt"]),
+])
+def test_promocao_quatro_formas(texto, mapa):
+    """`=X`, `X`, `(X)` e `/X`, com as letras do idioma: um lance só, e o replay promove."""
+    lances = [t for t in tokens.tokens(texto + "+", mapa=mapa) if t.tipo == "lance"]
+    assert [t.texto for t in lances] == [texto + "+"]
+    assert tokens.lance_em_san(lances[0].texto, mapa) == "e8=Q+"
+    linha = replay.LinhaDeJogo(fen="7k/4P3/8/8/8/8/8/4K3 w - - 0 1", mapa=mapa)
+    assert linha.jogar(lances[0].texto)
+    assert linha.board.piece_at(chess.E8) == chess.Piece(chess.QUEEN, chess.WHITE)
+
+
+def test_promocao_so_na_ultima_fila():
+    """`e4N` é o lance `e4` com a novidade (`$146`), e não a promoção a cavalo."""
+    saida = tokens.tokens("12.e4N")
+    assert [(t.tipo, t.texto) for t in saida if t.tipo in ("lance", "nag")] == [("lance", "e4"), ("nag", "N")]
+    assert [t.texto for t in tokens.tokens("exd1=N") if t.tipo == "lance"] == ["exd1=N"]
+
+
+@pytest.mark.parametrize("texto", ["exd6 e.p.", "exd6e.p.", "exd6 e. p.+"])
+def test_en_passant(texto):
+    """O `e.p.` fica no lance, e o replay joga a captura en passant."""
+    lances = [t for t in tokens.tokens(texto) if t.tipo == "lance"]
+    assert [t.texto for t in lances] == [texto]
+    assert tokens.lance_em_san(lances[0].texto).rstrip("+") == "exd6"
+    linha = replay.LinhaDeJogo(fen="4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1")
+    assert linha.jogar(lances[0].texto.rstrip("+"))
+    assert linha.board.piece_at(chess.D5) is None
