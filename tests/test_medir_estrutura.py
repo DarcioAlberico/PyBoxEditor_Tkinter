@@ -1,0 +1,223 @@
+"""
+A régua de estrutura (ME-00c do motor de estrutura): o tokenizador e o replay da base.
+
+O motor de estrutura vai ser medido por um instrumento que não usa o motor: os lances
+saem do tokenizador da régua (`scripts/medidas/tokens_da_regua.py`, M-27), e a base é um
+replay estrito dos tokens (`scripts/medidas/medir_estrutura.py`, M-08). Estes testes
+prendem as formas que o tokenizador tem de ver e as que não pode ver (o ano, o placar, a
+casa na prosa), que `core/` nunca importa a régua, o replay num livro sintético de três
+páginas e a contagem de glifos sem tradução (M-53).
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+import chess
+import pytest
+
+RAIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(RAIZ))
+
+from scripts.medidas import medir_estrutura as me  # noqa: E402
+from scripts.medidas import tokens_da_regua as regua  # noqa: E402
+
+
+def _lances(texto):
+    return [(t.lance, t.estrato) for t in regua.tokens(texto) if t.tipo == "lance"]
+
+
+def _numeros(texto):
+    return [(t.numero, t.negras) for t in regua.tokens(texto) if t.tipo == "numero"]
+
+
+# ----------------------------------------------------------------------
+# M-27: o tokenizador da régua
+# ----------------------------------------------------------------------
+
+def test_core_nao_importa_a_regua():
+    """A régua é do instrumento: nenhum módulo de `core/` a importa (regra sobre os
+    arquivos inteiros, pelo AST)."""
+    proibidos = ("tokens_da_regua", "medir_estrutura", "scripts.medidas", "scripts")
+    achados = []
+    for arquivo in sorted((RAIZ / "core").rglob("*.py")):
+        arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
+        for no in ast.walk(arvore):
+            nomes = []
+            if isinstance(no, ast.Import):
+                nomes = [a.name for a in no.names]
+            elif isinstance(no, ast.ImportFrom) and no.module:
+                nomes = [no.module] + [f"{no.module}.{a.name}" for a in no.names]
+            for nome in nomes:
+                if any(nome == p or nome.startswith(p + ".") or nome.endswith("." + p)
+                       for p in proibidos):
+                    achados.append(f"{arquivo.relative_to(RAIZ)}: {nome}")
+    assert not achados, achados
+
+
+def test_ano_nao_e_lance():
+    assert regua.tokens("Kasparov 1985.") == []
+    assert _numeros("in 1985. Then 1.e4") == [(1, False)]
+
+
+def test_placar_nao_e_lance():
+    assert regua.tokens("won the match 2.5-1.5 after") == []
+
+
+def test_numero_das_negras_com_espaco():
+    for texto in ("12. ... Bd6", "12...Bd6", "12…Bd6", "12 ... Bd6"):
+        assert _numeros(texto) == [(12, True)], texto
+        assert _lances(texto) == [("Bd6", "ancorado")], texto
+
+
+def test_algebrica_longa_um_token():
+    assert _lances("1. e2 – e4 e7-e5 2.Ng1-f3 e5xd6") == [
+        ("e2–e4", "ancorado"), ("e7-e5", "ancorado"), ("Ng1-f3", "ancorado"),
+        ("e5xd6", "ancorado")]
+
+
+def test_numero_sem_ponto():
+    """O `1 e4 e5 2 Nf3` (e o `1 ♖e1!` da Nunn): o número sem ponto vale seguido de lance."""
+    assert _numeros("1 e4 e5 2 Nf3") == [(1, False), (2, False)]
+    assert _lances("1 e4 e5 2 Nf3") == [("e4", "ancorado"), ("e5", "ancorado"),
+                                       ("Nf3", "ancorado")]
+    assert _lances("1 ♖e1! wins") == [("♖e1", "ancorado")]
+    # Sem lance logo depois, o número é só número.
+    assert _numeros("chapter 3 of the book") == []
+
+
+def test_descritiva_fora_de_A():
+    """A descritiva tem estrato próprio e fica fora dos lances achados (A)."""
+    texto = "1 P-K4 P-K4 2 N-KB3 N-QB3"
+    assert [t.estrato for t in regua.tokens(texto) if t.tipo == "descritiva"] == \
+        ["descritiva"] * 4
+    assert regua.lances_achados(texto) == []
+
+
+def test_casa_em_prosa_e_solta():
+    assert _lances("the knight on f3 is strong") == [("f3", "solto")]
+    # Fora de trecho ancorado, a figurina tem estrato próprio, e entra em A.
+    assert _lances("the move ♘f3 is strong") == [("♘f3", "figurina")]
+    assert [t.lance for t in regua.lances_achados("on f3 and ♘f3")] == ["♘f3"]
+    # Mais de três palavras depois do último lance, o trecho fecha.
+    assert _lances("1.e4 and now the knight goes to f3") == [("e4", "ancorado"),
+                                                            ("f3", "solto")]
+
+
+def test_nag_colado_e_promocao():
+    tokens = [t for t in regua.tokens("5.bxc7+– Qf7+ e8=Q axb8(N) c1/R 0-0 o-o-o")
+              if t.tipo == "lance"]
+    assert [(t.lance, t.xeque, t.nags) for t in tokens] == [
+        ("bxc7", "", (18,)), ("Qf7", "+", ()), ("e8=Q", "", ()), ("axb8(N)", "", ()),
+        ("c1/R", "", ()), ("0-0", "", ()), ("o-o-o", "", ())]
+
+
+def test_regua_tem_identidade():
+    assert regua.sha256_da_regua() == __import__("hashlib").sha256(
+        (RAIZ / "scripts" / "medidas" / "tokens_da_regua.py").read_bytes()).hexdigest()
+
+
+# ----------------------------------------------------------------------
+# M-08: o replay da base num livro sintético
+# ----------------------------------------------------------------------
+
+def _livro_sintetico():
+    depois = chess.Board()
+    for lance in ("e4", "e5", "Nf3", "Nc6"):
+        depois.push_san(lance)
+    outro = "k7/8/8/8/8/8/8/K7 w - - 0 1"
+    return [
+        me.Bloco(1, "titulo", texto="Chapter 1"),
+        me.Bloco(1, "texto", texto="1.e4 e5 2.Nf3 Nc6 and now"),
+        me.Bloco(2, "figura", fen=depois.fen()),
+        me.Bloco(2, "texto", texto="3.Bb5 a6 4.Qh8 Nf6 5.O-O on f3 is fine. P-K4"),
+        me.Bloco(2, "texto", texto="4.Ba4 Nf6 5.O-O Be7"),
+        me.Bloco(3, "figura", fen=outro),
+        me.Bloco(3, "texto", texto="1.Kb1 Ka7 2.Kc2 Kb6 3.Kd3"),
+        me.Bloco(3, "texto", texto="Then ♔e4 and 7.Kf5"),
+    ]
+
+
+def test_livro_sintetico_de_tres_paginas():
+    medida = me.medir_blocos(_livro_sintetico(), semente=3)
+    # A: 14 da página 1–2, 5 da página 3, mais `♔e4` (figurina) e `Kf5`.
+    assert medida["estratos"] == {"ancorado": 20, "figurina": 1, "descritiva": 1}
+    assert medida["achados"] == 21
+    baldes = medida["baldes"]
+    # `4.Qh8` falha; `Nf6 5.O-O f3` ficam abandonados até o `4.` que casa; `7.Kf5` não
+    # casa com a posição (a 4 das brancas) e para o replay.
+    assert baldes == {"sem_posicao": 0, "tentado": 17, "jogado": 15, "abandonado": 4,
+                      "nao_ancorado": 0, "jogado_lido": 15, "jogado_por_proposta": 0}
+    assert medida["rendimento"] == pytest.approx(15 / 21)
+    assert medida["cobertura"] == pytest.approx(17 / 21)
+    assert medida["legalidade"] == pytest.approx(15 / 17)
+    # A primeira figura repete a posição do texto; a segunda abre outro exemplo, e a base,
+    # que não sabe disso, a dá por `difere` (com o número de casas).
+    assert medida["ligacao"]["vereditos"] == {"confere": 1, "difere": 1}
+    assert medida["ligacao"]["ligacao"] == 0.5
+    assert sum(medida["ligacao"]["difere_por_casas"].values()) == 1
+    # O controle (B): cada trecho jogado da raiz do outro diagrama não entra.
+    assert medida["controle_b"]["testados"] == 2
+    assert medida["controle_b"]["raiz_errada_aceita"] == 0
+    assert medida["controle_a"]["perturbados"] >= 0
+    assert medida["regua"] == regua.sha256_da_regua()
+
+
+def test_raiz_da_figura_tenta_os_dois_lados_e_o_roque():
+    figura = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R"
+    # Sem número, a figurina escolhe o lado: `♗c4` só as brancas jogam.
+    blocos = [me.Bloco(1, "figura", fen=figura),
+              me.Bloco(1, "texto", texto="♗c4 ♗c5 and 4.O-O")]
+    resultado = me.replay_estrito(blocos)
+    assert [b for b, _t in resultado.eventos] == ["jogado"] * 3
+    assert resultado.jogados["escolhidos"] == 1 and resultado.jogados["candidata_unica"] == 2
+
+
+def test_replay_volta_pela_variante():
+    """O número que já passou rebobina para a posição dele (é como a variante volta)."""
+    blocos = [me.Bloco(1, "titulo", texto="x"),
+              me.Bloco(1, "texto", texto="1.e4 e5 2.Nf3 (2.Bc4 Nf6) 2...Nc6")]
+    resultado = me.replay_estrito(blocos)
+    assert [b for b, _t in resultado.eventos] == ["jogado"] * 6
+
+
+def test_san_em_ingles():
+    assert me.san_em_ingles("♘xe5") == "Nxe5"
+    assert me.san_em_ingles("Cf3", "pt") == "Nf3"
+    assert me.san_em_ingles("Dxd8", "pt") == "Qxd8"
+    assert me.san_em_ingles("e8(D)", "pt") == "e8=Q"
+    assert me.san_em_ingles("0-0-0") == "O-O-O"
+    assert me.san_em_ingles("e5:d6") == "e5xd6"
+
+
+# ----------------------------------------------------------------------
+# M-53: os glifos sem tradução
+# ----------------------------------------------------------------------
+
+def test_glifo_sem_traducao_contado():
+    """O caractere de fonte de figurina que o mapa dela não tem passa como letra, e a régua
+    o conta; o que está no mapa, os dígitos e `+`/`-` não contam."""
+    from core import pdf_nativo
+
+    mapa = pdf_nativo.mapa_de_figurina("SemFigNormal")
+    fora = next(c for c in "abcdefghijklmnopqrstuvwxyzXYZ" if c not in mapa)
+    dentro = next(iter(mapa))
+    conta = me.contar_sem_traducao([
+        ("SemFigNormal", f"{dentro}{dentro}12+-{fora}{fora}"),
+        ("TimesNewRoman", "abcdef"),
+        ("Merida-Diagram", "qQ+*"),
+    ])
+    assert conta["por_fonte"]["SemFigNormal"] == 2
+    assert conta["exemplos"]["SemFigNormal"] == fora
+    assert "TimesNewRoman" not in conta["por_fonte"]
+    # Uma fonte de xadrez sem mapa conhecido: tudo que não é dígito nem sinal conta.
+    assert pdf_nativo._fonte_de_xadrez_sem_mapa("SomeChessFontXYZ")
+    assert me.contar_sem_traducao([("SomeChessFontXYZ", "Kab1+")])["total"] == 3
+
+
+def test_adaptador_do_texto_para_o_analisar():
+    caixas = me.caixas_do_texto("1.e4 e5")
+    assert "".join(c.char for c in caixas) == "1.e4e5"
+    assert caixas[2].x1 > caixas[1].x2

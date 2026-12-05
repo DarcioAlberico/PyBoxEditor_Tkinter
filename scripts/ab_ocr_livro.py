@@ -48,8 +48,10 @@ if str(RAIZ) not in sys.path:
 
 from core import livro  # noqa: E402
 from core.ocr_ab import medir_por_dominio  # noqa: E402
+from core.editorial_legacy import _variantes_de_texto  # noqa: E402
+from scripts.medidas.tokens_da_regua import nag_f1  # noqa: E402
 from core.rodada import (  # noqa: E402,F401
-    _gravar_predicoes, _leitor_memorizado, _leitores_da_regua, _lexico_da_regua,
+    _disjuntor_disparou, _gravar_predicoes, _leitor_memorizado, _leitores_da_regua, _lexico_da_regua,
     _opcoes_da_regua, _predicao_gravavel, _versoes)
 
 MODOS = ("glifo", "linha", "palavra")
@@ -108,6 +110,9 @@ def construir_parser() -> argparse.ArgumentParser:
                         help="auto: a página que a camada do PDF aceita sai dela (F110)")
     parser.add_argument("--gravar-predicoes", action="store_true",
                         help="grava predicoes.jsonl em --saida e as versões no relatório")
+    parser.add_argument("--variante", dest="variantes", action="append", default=[],
+                        metavar="NOME=VALOR",
+                        help="uma variante de leitura (M-84; repetível); sem nenhuma, a de hoje")
     return parser
 
 
@@ -124,6 +129,7 @@ def _servicos():
 
 def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
+    variantes = _variantes_de_texto(args.variantes)
 
     if not args.pdf.exists():
         raise FileNotFoundError(args.pdf)
@@ -136,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
         lex, identidade_do_lexico = _lexico_da_regua()
         probabilidade = service.probabilidade_de
     opcoes = _opcoes_da_regua(args.idioma, service, geometria=not args.sem_geometria,
-                              camada=args.camada, lex=lex, probabilidade=probabilidade)
+                              camada=args.camada, lex=lex, probabilidade=probabilidade,
+                              variantes=variantes)
     classificar, ler, ler_faixa = _leitores_da_regua(service, ocr_service, opcoes)
     numeros = [numero - 1 for numero in args.paginas]
 
@@ -144,6 +151,7 @@ def main(argv: list[str] | None = None) -> int:
     tempos: dict[str, float] = {}
     roteamentos: dict[str, dict[int, dict]] = {}
     predicoes: list[dict] = []
+    disjuntores: list[bool] = []
     for modo in args.modos:
         inicio = time.time()
         paginas = _extrair(args.pdf, numeros, classificar, ler, ler_faixa, opcoes, modo)
@@ -154,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         pasta.mkdir(parents=True, exist_ok=True)
         for numero, pagina in zip(args.paginas, paginas):
             predicoes.append(_predicao_gravavel(pagina, modo=modo, pagina=numero))
+            disjuntores.append(_disjuntor_disparou(pagina))
             textos[modo][numero] = pagina.texto
             (pasta / f"p{numero:03d}.txt").write_text(pagina.texto + "\n",
                                                       encoding="utf-8")
@@ -174,12 +183,14 @@ def main(argv: list[str] | None = None) -> int:
         relatorio["config"] = {"idioma": args.idioma, "camada": args.camada,
                                "lexico": identidade_do_lexico,
                                "geometria": not args.sem_geometria,
-                               "interpretador": sys.executable}
+                               "interpretador": sys.executable,
+                               "variantes": variantes.identidade()}
         relatorio["versoes"] = _versoes(service, ocr_service, args.idioma)
         relatorio["predicoes"] = {"arquivo": destino_predicoes.name,
                                   "sha256": _gravar_predicoes(destino_predicoes, predicoes)}
         relatorio["falhas"] = [{"modo": p["modo"], "pagina": p["pagina"], "falha": p["falha"]}
                                for p in predicoes if p["falha"]]
+        relatorio["disjuntor_disparou"] = any(disjuntores)
     for numero in args.paginas:
         caminho = args.referencia / f"p{numero:03d}.txt"
         if not caminho.exists():
@@ -198,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
         for modo in args.modos:
             contas = medir_por_dominio(referencia, textos[modo][numero])
             relatorio["metricas"].setdefault(str(numero), {})[modo] = contas
+            # O NAG-F1 sem dobra (M-05): `±` e `⩲` são códigos diferentes.
+            relatorio.setdefault("nag_f1", {}).setdefault(str(numero), {})[modo] = nag_f1(
+                referencia, textos[modo][numero])
             print(f"{modo:8s} {_percentual(contas['prose']['cer']):>10s} "
                   f"{_percentual(contas['prose']['wer']):>10s} "
                   f"{_percentual(contas['notation']['cer']):>12s} "

@@ -1293,6 +1293,11 @@ def _ler_faixa_registrando(ler_faixa: Callable, falhas: List[str]) -> Callable:
 PAGINAS_SEM_RESPOSTA_ATE_DESISTIR = 2
 
 
+#: O fim do motivo que o disjuntor grava em `PaginaExtraida.motor_indisponivel`: é por ele
+#: que a rodada sabe que a medida dependeu do relógio (M-84, L-02).
+_DESLIGADO_PELO_DISJUNTOR = "desligado para o resto do livro"
+
+
 def _disjuntor_do_motor(ler_pagina: Optional[Callable],
                         ler_faixa: Optional[Callable]):
     """`(ler_pagina, ler_faixa)` que desistem do motor **para o resto do livro**
@@ -1321,7 +1326,7 @@ def _disjuntor_do_motor(ler_pagina: Optional[Callable],
             estado["seguidas"] += 1
             if estado["seguidas"] >= PAGINAS_SEM_RESPOSTA_ATE_DESISTIR:
                 estado["motivo"] = (f"{erro} em {estado['seguidas']} páginas "
-                                    "seguidas; desligado para o resto do livro")
+                                    f"seguidas; {_DESLIGADO_PELO_DISJUNTOR}")
             raise
         estado["seguidas"] = 0
         return registros
@@ -4477,9 +4482,15 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
             probabilidade: Optional[Callable] = None,
             progress_callback=None,
             camada: str = "nunca",
-            candidatas: Optional[Callable] = None) -> List[PaginaExtraida]:
+            candidatas: Optional[Callable] = None,
+            variantes=None) -> List[PaginaExtraida]:
     """
     Lê o PDF inteiro (ou as páginas pedidas).
+
+    **`variantes`** (`editorial_legacy.VariantesDeLeitura`, M-84) são as variantes de
+    leitura que as fases do motor de estrutura medem lado a lado. `None` ou o padrão é a
+    leitura de hoje; uma variante que nenhuma fase implementou ainda é **recusada**, para
+    nenhuma medida comparar a leitura de hoje com ela mesma sob outro nome.
 
     **`camada` diz se a página que já traz o texto é lida dele** (F110). Com
     `"nunca"` — o padrão, e o que os instrumentos do OCR medem — toda página é
@@ -4509,6 +4520,9 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
     if camada not in pdf_nativo.MODOS:
         raise ValueError(f"modo de camada inválido: {camada!r} "
                          f"(use um de {pdf_nativo.MODOS})")
+    if variantes is not None and not variantes.padrao:
+        raise NotImplementedError("variante de leitura ainda não implementada: "
+                                  + ", ".join(variantes.diferentes()))
 
     # O motor que não volta é desligado para o livro, e não pago página a
     # página até o fim (F124).

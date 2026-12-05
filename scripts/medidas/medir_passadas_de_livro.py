@@ -110,8 +110,10 @@ def main(argv=None) -> int:
     indices = (None if args.paginas is None
                else tuple(range(args.paginas[0] - 1, args.paginas[1])))
     inicio = time.perf_counter()
+    # Medida não lê do cache (M-84): o resultado gravado de outra configuração passaria
+    # por este.
     paginas = list(extrator(args.pdf, ProcessOptions(
-        dpi=300, language=args.idioma, page_indices=indices)))
+        dpi=300, language=args.idioma, page_indices=indices, use_cache=False)))
     saida = {**resumo(paginas), **contas, "tempo_s": round(time.perf_counter() - inicio, 1),
              "juncoes": juncoes}
     args.saida.mkdir(parents=True, exist_ok=True)

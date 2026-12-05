@@ -458,3 +458,179 @@ def test_pasta_das_rodadas_e_do_abby(monkeypatch, tmp_path):
     assert paths.repositorio_do_abbychesscraft() == paths.projeto_dir().parent / "AbbyChessCraft"
     monkeypatch.setenv("PYBOXEDITOR_ABBY_DIR", str(tmp_path / "abby"))
     assert paths.repositorio_do_abbychesscraft() == tmp_path / "abby"
+
+
+# ----------------------------------------------------------------------
+# M-84: as variantes de leitura
+# ----------------------------------------------------------------------
+
+def test_variantes_padrao_e_hoje(tmp_path):
+    """O padrão de cada variante é a leitura de hoje, e a variante sem fase é recusada."""
+    from core.editorial_legacy import (ConfigTesseract, OpcoesDeLeitura, VariantesDeLeitura,
+                                       _variantes_de_texto)
+
+    padrao = VariantesDeLeitura()
+    assert padrao.padrao and padrao.diferentes() == []
+    assert OpcoesDeLeitura().variantes == padrao
+    assert OpcoesDeLeitura().kwargs()["variantes"] == padrao
+    assert padrao.identidade()["tesseract"] == {"dpi": None, "tessdata": "fast",
+                                                "sauvola_na_trama": False, "user_words": None}
+    pedida = _variantes_de_texto(["crivo=true", "tesseract.dpi=400", "trama=densidade"])
+    assert pedida == VariantesDeLeitura(crivo=True, trama="densidade",
+                                        tesseract=ConfigTesseract(dpi=400))
+    assert pedida.diferentes() == ["tesseract.dpi=400", "trama='densidade'", "crivo=True"]
+    with pytest.raises(ValueError):
+        VariantesDeLeitura(trama="outra")
+    with pytest.raises(ValueError):
+        _variantes_de_texto(["nao_existe=1"])
+    # `livro.extrair` recusa a variante que nenhuma fase implementou, antes de ler.
+    pdf = tmp_path / "livro.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    with pytest.raises(NotImplementedError, match="crivo=True"):
+        livro.extrair(str(pdf), _classificar, variantes=VariantesDeLeitura(crivo=True))
+
+
+def test_identidade_na_chave_do_cache():
+    """A identidade das variantes entra na chave do cache da fachada; a de hoje não muda a
+    chave, e o cache que existe continua valendo."""
+    from core.editorial_legacy import OpcoesDeLeitura, VariantesDeLeitura, pipeline_de_producao
+    from core.editorial_pipeline import PIPELINE_VERSION, ProcessOptions
+
+    hoje, _ = pipeline_de_producao(ServicoFalso(), OCRFalso(), OpcoesDeLeitura())
+    assert hoje.pipeline_version == PIPELINE_VERSION
+    crivo, _ = pipeline_de_producao(ServicoFalso(), OCRFalso(),
+                                    OpcoesDeLeitura(variantes=VariantesDeLeitura(crivo=True)))
+    outra, _ = pipeline_de_producao(ServicoFalso(), OCRFalso(), OpcoesDeLeitura(
+        variantes=VariantesDeLeitura(crivo=True, homografia=True)))
+    opcoes = ProcessOptions(use_cache=False)
+    chaves = {p.pipeline_version: opcoes.cache_key(p.pipeline_version)["code_version"]
+              for p in (hoje, crivo, outra)}
+    assert len(set(chaves.values())) == 3
+
+
+def test_medida_sem_cache():
+    """Todo `ProcessOptions` dos scripts de medida desliga o cache (M-84): o B não pode
+    receber o resultado gravado do A. Regra sobre os arquivos inteiros, pelo AST."""
+    import ast
+
+    arquivos = sorted((RAIZ / "scripts" / "medidas").glob("*.py"))
+    arquivos += [RAIZ / "scripts" / "fila_de_suspeitas.py"]
+    sem = []
+    for arquivo in arquivos:
+        arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
+        for no in ast.walk(arvore):
+            if (isinstance(no, ast.Call) and getattr(no.func, "id", None) == "ProcessOptions"
+                    and not any(k.arg == "use_cache" and isinstance(k.value, ast.Constant)
+                                and k.value.value is False for k in no.keywords)):
+                sem.append(f"{arquivo.name}:{no.lineno}")
+    assert not sem, sem
+
+
+def test_disjuntor_invalida_o_par(rodada_falsa, monkeypatch):
+    """Se o disjuntor do Tesseract disparou, a rodada dependeu do relógio: grava, e sai ≠ 0."""
+    def extrair(caminho, classificar, *, paginas=None, **_kwargs):
+        return [PaginaExtraida(numero=n, blocos=[Paragrafo("texto 0")],
+                               motor_indisponivel="o Tesseract não respondeu em 2 páginas "
+                                                  "seguidas; " + livro._DESLIGADO_PELO_DISJUNTOR)
+                for n in paginas]
+    monkeypatch.setattr(livro, "extrair", extrair)
+    assert rodada_falsa() == 1
+    gravada = json.loads(next(rodada_falsa.pasta.glob("*.json")).read_text(encoding="utf-8"))
+    assert gravada["disjuntor_disparou"] is True
+    assert gravada["paginas"][0]["disjuntor"] is True
+    assert "o disjuntor do Tesseract disparou: o par não vale" in gravada["quality_gate"]["failures"]
+    assert gravada["config"]["variantes"]["crivo"] is False
+
+
+# ----------------------------------------------------------------------
+# M-02, M-05, M-06: a fração da cadeia, o NAG-F1 sem dobra, o FEN por IoU
+# ----------------------------------------------------------------------
+
+def test_fracao_da_cadeia():
+    """A prosa que ficou com a cadeia, em caracteres e por motivo, e a prosa que caiu em
+    linha de notação (essa nunca chega ao Tesseract)."""
+    lida = PaginaExtraida(numero=0, roteamento=[
+        {"dominio": "prose", "fonte": "fusao", "texto": "White wins easily"},
+        {"dominio": "prose", "fonte": "glyph", "texto": "the rook"},
+        {"dominio": "notation", "fonte": "glyph", "texto": "1.e4 e5 here"},
+    ])
+    conta = rodada._fracao_da_cadeia(lida, "White wins easily the rook 1.e4 e5 there")
+    # `the rook` (7) pela cadeia sem registro; `here` (4) numa linha de notação, também.
+    assert conta["por_motivo"] == {"sem_registro_compativel": 7, "dominio_notation": 4}
+    assert conta["da_cadeia"] == 11
+    # Pela referência alinhada: `there` caiu na linha que o domínio chamou notação.
+    assert conta["prosa_em_linha_de_notacao"] == 5
+    assert conta["prosa_da_referencia"] == len("Whitewinseasilytherookthere")
+    assert conta["fracao"] == pytest.approx(16 / 27)
+
+
+def _regua():
+    from scripts.medidas import tokens_da_regua
+    return tokens_da_regua
+
+
+def test_nag_f1_sem_dobra():
+    """`±` e `⩲` são códigos diferentes (sem a dobra do CER); `+-` e `+–` são a mesma
+    grafia; `†` e `+` são xeque, e xeque não é NAG."""
+    conta = _regua().nag_f1("1.e4± e5 2.d4+- d5 3.Qh5† Ke7", "1.e4⩲ e5 2.d4+– d5 3.Qh5+ Ke7")
+    por = conta["por_codigo"]
+    assert por["16"] == {"tp": 0, "fp": 0, "fn": 1, "f1": 0.0}
+    assert por["14"] == {"tp": 0, "fp": 1, "fn": 0, "f1": 0.0}
+    assert por["18"]["tp"] == 1 and por["18"]["f1"] == 1.0
+    assert set(por) == {"14", "16", "18"}
+    assert conta["total"]["tp"] == 1 and conta["regua"] == _regua().sha256_da_regua()
+
+
+def test_nag_colado_contra_separado():
+    """`Rxe4+–` na referência e `Rxe4 +–` na leitura são o mesmo NAG no mesmo lance."""
+    conta = _regua().nag_f1("18.Rxe4+– and wins", "18.Rxe4 +– and wins")
+    assert conta["por_codigo"] == {"18": {"tp": 1, "fp": 0, "fn": 0, "f1": 1.0}}
+
+
+def test_exclamacao_de_prosa_nao_conta():
+    """Os 40 `!` das referências são quase todos pontuação: só conta o NAG preso a lance."""
+    conta = _regua().nag_f1("What a move! 12.Nf5! wins.", "What a move 12.Nf5! wins!")
+    assert conta["por_codigo"] == {"1": {"tp": 1, "fp": 0, "fn": 0, "f1": 1.0}}
+
+
+def test_fen_casado_por_iou_fora_de_ordem():
+    """Os diagramas se casam pela caixa, e não pela ordem: a leitura com as figuras
+    trocadas de lugar acerta as duas, e a figura que não sobrepõe nenhuma não casa."""
+    a = "8/8/8/8/8/8/8/K6k w - - 0 1"
+    b = "8/8/8/8/8/8/8/k6K b - - 0 1"
+    referencia = [{"fen": a, "caixa": [50, 100, 250, 300]},
+                  {"fen": b, "caixa": [300, 100, 500, 300]}]
+    predicao = [{"fen": b.replace(" b ", " w "), "caixa": [302, 98, 498, 301]},
+                {"fen": a, "caixa": [48, 102, 251, 299]},
+                {"fen": a, "caixa": [50, 600, 250, 800]}]
+    conta = rodada._casar_diagramas(referencia, predicao)
+    assert conta["casados"] == 2
+    assert conta["posicao_exata"] == 2 and conta["fen_exato"] == 1
+    assert [(p["referencia"], p["predicao"]) for p in conta["pares"]] == [(0, 1), (1, 0)]
+    # Na medida da página, só quando a referência tem a caixa.
+    medida = rodada._medir_referencia({"text": "x", "diagrams": referencia},
+                                      {"text": "x", "diagrams": predicao}, "p1")
+    assert medida["semantica"]["diagramas_por_iou"]["fen_exato"] == 1
+
+
+def test_predicao_leva_a_caixa_em_pontos():
+    from core.pagina import Figura
+
+    pagina = PaginaExtraida(numero=0, dpi=300, blocos=[
+        Figura(b"", 10, 10, fen="8/8/8/8/8/8/8/K6k w - - 0 1", caixa=(300, 600, 900, 1200))])
+    (diagrama,) = rodada._predicao_estruturada(pagina)["diagrams"]
+    assert diagrama["caixa"] == [72.0, 144.0, 216.0, 288.0]
+
+
+def test_base_escolhida_e_do_mesmo_corpus(tmp_path):
+    """Sem `--comparar-com`, a base é a rodada mais recente do mesmo corpus: a de um
+    manifesto anterior não serve, e não derruba a rodada."""
+    import rodada_do_corpus
+
+    for nome, corpus in (("2026-12-01-100000", "novo"), ("2026-12-02-100000", "velho")):
+        (tmp_path / f"{nome}.json").write_text(
+            json.dumps({"corpus": {"corpus_sha256": corpus}}), encoding="utf-8")
+    caminho, _rodada = rodada_do_corpus._ultima_rodada_com_caminho(tmp_path, "novo")
+    assert caminho.name == "2026-12-01-100000.json"
+    assert rodada_do_corpus._ultima_rodada_com_caminho(tmp_path, "outro") is None
+    assert rodada_do_corpus._ultima_rodada_com_caminho(tmp_path)[0].name ==         "2026-12-02-100000.json"

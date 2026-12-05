@@ -711,6 +711,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 |---|---|---|---|---|---|---|
 | ME-00a | fechada | `facfaf8`: 47 erros de caractere (16/0/9/22), CER 0,91% | L-02 (`facfaf8`) | `facfaf8`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
+| ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 
 ### Registro da ME-00a
 
@@ -823,3 +824,84 @@ ele trata `""` como sem palpite (`abbychess/leitor.py:191-199`).
 **Comandos.** `scripts/medidas/controle_do_corretor.py` (sem argumentos, os três da PD-20 em `PDF/`);
 `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] --linha conserto --comparar-com
 <base>`; a suíte do AbbyChessCraft como no registro da ME-00a.
+
+### Registro da ME-00c
+
+**Fechada em 2026-12-04, pendente de D-1** (o `.json` com os 2 FEN reais da M-06). Entregues:
+
+- **M-84.** `VariantesDeLeitura` e `ConfigTesseract` em `core/editorial_legacy.py`, com o padrão =
+  a leitura de hoje; `OpcoesDeLeitura.variantes` (o último campo, com padrão), repassado por
+  `kwargs()`; `livro.extrair(variantes=)` e `ExtratorDeLivro._leitores` **recusam** a variante
+  que nenhuma fase implementou (nenhuma medida compara a leitura de hoje com ela mesma sob outro
+  nome); a identidade entra na chave do cache da fachada pela versão do pipeline, só fora do padrão
+  (o cache de hoje continua valendo); `--variante nome=valor` na rodada e no A/B; a identidade e o
+  `disjuntor_disparou` no JSON, e o disjuntor derruba o par; `use_cache=False` em todo
+  `ProcessOptions` dos scripts de medida (o `medir_passadas_de_livro.py` ganhou o dele).
+- **M-02, M-05, M-06 na rodada.** A fração da cadeia por página e por motivo; o NAG-F1 sem dobra
+  por página e no corpus (também no A/B); `--diagramas {recorte,render}` e o casamento por IoU
+  (`rodada._casar_diagramas`), com a caixa da `Figura` em pontos do PDF; o metadado do
+  `corpus_v2.json` corrigido (Aagaard p30 e Yusupov p34 sem `diagram`/`diagramas`), o que muda o
+  SHA do corpus (`6d187d98…` → `0ab06cc8…`); a rodada passa a escolher sozinha a última base **do
+  mesmo corpus**.
+- **M-27.** `scripts/medidas/tokens_da_regua.py`, SHA `971e157260da…`; `core/` não o importa (teste
+  por AST).
+- **M-08 e M-53.** `scripts/medidas/medir_estrutura.py`: o replay estrito da §5 (a raiz no último
+  diagrama, com os dois lados e o roque inferido do rei e das torres; a posição inicial só depois
+  de um título e num `1.`; o número que já passou volta à posição dele), os baldes, rendimento,
+  cobertura e legalidade, os controles (A) e (B), a ligação, o `notacao.analisar` descritivo e os
+  glifos sem tradução. O delimitador é o título (a M-08 foi atualizada: o `xadrez.segmentos` ficou
+  de fora). O conjunto de lados da M-24 em `benchmarks/estrutura/` — a pasta nasce aqui, e não na ME-01, como a
+  §4.7 dizia (a M-47 acusou; a §4.7 foi corrigida).
+
+**A identidade com as variantes no padrão (L-02).** No corpus corrigido, sem e com léxico
+(`benchmarks/rodadas/2026-12-04-205818`, `-205906`) e com `--diagramas render` (`-205943`): as
+predições saem iguais byte a byte às da base da série (`730dbcf656b1…`), 47 erros. São as bases da
+série no corpus novo. Uma execução que eu tinha interrompido continuou e rodou em paralelo com
+estas (a rodada duplicada que ela gravou foi apagada); as predições saíram iguais mesmo assim, e
+nenhum disjuntor disparou.
+
+**O que a rodada mede de novo no corpus** (descritivo): **NAG-F1** 0,928 (64 certos, 2 a mais, 8 a
+menos — o `+–` é o que mais escapa: 5 de 12; `±`/`⩲` uma vez cada lado); **fração da cadeia**
+1,69% da prosa da referência (3.425 caracteres: 31 sem registro compatível, 14 em linha só de
+lances, 13 de prosa caídos em linha que o domínio chamou notação; Nunn p237 3,4%, Yusupov p34 2,8%,
+p47 1,7%, Aagaard p30 0,1%) — passa de 1%, e rotear pela função do motor fica como proposta. Com
+`--diagramas render` o FEN é lido; as referências são `.txt`, sem diagrama, e o IoU só roda quando
+o `.json` vier (D-1).
+
+**Os instrumentos provados num livro** — o Dvoretsky pela camada, SHA `87dc42e279f7…`, 816
+páginas, 1 min 47 s sem o `analisar`. Não é a base de estrutura (ela sai no fecho da ME-00e, que
+muda a camada dele):
+
+| | |
+|---|---:|
+| lances achados (A): ancorado / figurina; soltos à parte | 46.125: 45.927 / 198; 1.982 |
+| baldes: sem posição / tentado / jogado / abandonado | 18 / 31.782 / 27.147 / 14.325 |
+| rendimento · cobertura · legalidade | 58,9% · 68,9% · 85,4% |
+| jogados de candidata única / escolhidos entre as duas raízes; empates | 23.498 / 3.649; 2.172 |
+| controle (A), 5% dos jogados com uma troca (semente 11) | 1.230: 1.117 detectados no lance, 1.156 em até 2; **113 continuam legais (9,2%)** |
+| controle (B), o trecho jogado da raiz de outro diagrama (4 meios-lances) | 4 aceitos em 1.240 (0,3%) |
+| ligação: confere / difere / sem lance / sem FEN | 90 / 195 / 987 / 1 de 1.273 (7,1%) |
+| `notacao.analisar` de hoje: lances lidos (legal / corrigido / ambíguo / perdido) | 1.395 (154 / 111 / 562 / 568) |
+| glifos sem tradução (M-53) | **0** |
+
+Dois resultados de passagem. O primeiro rendeu um conserto da própria régua: a M-53 contava 1.348
+"sem tradução" na `SemFigNormal`, e eram os 1.337 `–` do `+–` e os `=`, `±`, `∞` que a fonte já
+escreve em Unicode — a régua passou a aceitar o que já é o sinal certo, e a M-53 diz isso. O segundo
+é o `notacao.analisar` de hoje ler 1.395 lances onde a régua acha 46.125, o que a §5 previa.
+
+**O conjunto de lados (M-24), recontado.** O Dvoretsky (`lados_dvoretsky.json`): **1.235** figuras
+com o lado da legenda (o mesmo número da F110), 1.112 com lance numerado logo depois, **1.085
+concordam e 27 discordam** — as 27 começam por um lance hipotético do outro lado (`1...♔g6` depois
+de uma legenda das brancas, na p. 42) —, e em 1.081 o lance joga da posição. A F110 contara "315 de
+315" com outro critério, que não se reproduziu. O Yusupov (`lados_yusupov.json`, pelo OCR, p. 30–45
+do `… - mapeamento corrigido.pdf`): os "6 de 6 pelo triângulo" da análise não estavam identificados
+em lugar nenhum; recontado o trecho, **33** figuras com o triângulo, 9 com lance numerado depois, 7
+concordam e 2 discordam (p. 30, figura 1, e p. 33, figura 6).
+
+**AbbyChessCraft**: as mesmas 6 falhas da base (2.915 passam, 3 pulam). A M-84 toca
+`OpcoesDeLeitura` (campo novo, por último e com padrão) e `livro.extrair` (parâmetro novo, com
+padrão).
+
+**Comandos.** `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] [--diagramas render]`;
+`scripts/medidas/medir_estrutura.py <pdf> --caminho camada --lados benchmarks/estrutura/lados_dvoretsky.json`;
+`scripts/medidas/medir_estrutura.py <yusupov> --caminho ocr --paginas 30-45 --lados …`.

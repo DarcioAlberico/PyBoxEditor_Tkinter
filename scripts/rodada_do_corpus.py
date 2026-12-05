@@ -63,6 +63,8 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
 from config.paths import pasta_das_rodadas  # noqa: E402
+from core.editorial_legacy import _variantes_de_texto  # noqa: E402
+from scripts.medidas.tokens_da_regua import nag_f1  # noqa: E402
 from core import familias_de_pagina  # noqa: E402
 # O miolo da medida mora em `core/rodada.py` desde a PD-23, para o treino poder
 # medir um peso novo sem importar script; os nomes seguem acessíveis por aqui.
@@ -125,12 +127,18 @@ def _carregar_rodada(caminho: Path) -> dict:
     return valor
 
 
-def _ultima_rodada_com_caminho(pasta: Path) -> tuple[Path, dict] | None:
-    anteriores = sorted(pasta.glob("*.json"))
-    if not anteriores:
-        return None
-    caminho = anteriores[-1]
-    return caminho, _carregar_rodada(caminho)
+def _ultima_rodada_com_caminho(pasta: Path, corpus_sha256: str = ""
+                               ) -> tuple[Path, dict] | None:
+    """A rodada mais recente da pasta — e, com `corpus_sha256`, a mais recente **do mesmo
+    corpus**: quando o manifesto muda (a ME-00c corrigiu o metadado de diagramas do
+    `corpus_v2.json`), a base escolhida sozinha não pode ser uma do corpus de antes. A
+    base dada à mão (`--comparar-com`) de outro corpus continua sendo recusada."""
+    for caminho in sorted(pasta.glob("*.json"), reverse=True):
+        rodada = _carregar_rodada(caminho)
+        if not corpus_sha256 or str((rodada.get("corpus") or {}).get("corpus_sha256")
+                                    or "") in ("", corpus_sha256):
+            return caminho, rodada
+    return None
 
 
 def _validar_baseline(rodada: Mapping[str, Any], identidade: Mapping[str, Any],
@@ -142,6 +150,31 @@ def _validar_baseline(rodada: Mapping[str, Any], identidade: Mapping[str, Any],
         raise ValueError(
             "baseline pertence a outro corpus: "
             f"{caminho} ({corpus_anterior} != {corpus_atual})")
+
+
+def _nag_f1_das_paginas(paginas: list[dict], medidas: list[dict],
+                        predicoes: list[dict]) -> dict[str, Any]:
+    """O NAG-F1 sem dobra de cada página e o do corpus (M-05): vai em cada medida e no
+    total, somando acertos e erros por código, e não a média das páginas."""
+    texto_lido = {p["id"]: p["texto"] for p in predicoes if "id" in p}
+    pagina_por_id = {p["id"]: p for p in paginas}
+    total: dict[str, dict[str, int]] = {}
+    for medida in medidas:
+        if not medida.get("metricas") or medida["id"] not in texto_lido:
+            continue
+        referencia = str(_ler_referencia(pagina_por_id[medida["id"]]["referencia"])
+                         .get("text", ""))
+        medida["nag_f1"] = conta = nag_f1(referencia, texto_lido[medida["id"]])
+        for codigo, valores in conta["por_codigo"].items():
+            soma = total.setdefault(codigo, {"tp": 0, "fp": 0, "fn": 0})
+            for chave in ("tp", "fp", "fn"):
+                soma[chave] += valores[chave]
+
+    def f1(conta):
+        base = 2 * conta["tp"] + conta["fp"] + conta["fn"]
+        return {**conta, "f1": (2 * conta["tp"] / base) if base else None}
+    geral = {chave: sum(c[chave] for c in total.values()) for chave in ("tp", "fp", "fn")}
+    return {"por_codigo": {c: f1(v) for c, v in sorted(total.items())}, "total": f1(geral)}
 
 
 def _validar_configuracao(rodada: Mapping[str, Any], config: Mapping[str, Any],
@@ -236,7 +269,9 @@ def _configuracao(args, identidade_do_lexico) -> dict[str, Any]:
         "ensemble": bool(args.usar_ensemble),
         "lexico": identidade_do_lexico,
         "camada": args.camada,
+        "diagramas_lidos": args.diagramas,
         "interpretador": sys.executable,
+        "variantes": args.variantes.identidade(),
     }
 
 
@@ -263,7 +298,8 @@ def _rodar_livro(args, rodadas: Path) -> int:
     medidas, predicoes = _ler_livro(
         pdf, service, ocr_service, paginas=paginas, idioma=args.idioma, dpi=args.dpi,
         camada=args.camada, lex=lex, probabilidade=probabilidade,
-        geometria=not args.sem_geometria, ensemble=args.usar_ensemble)
+        geometria=not args.sem_geometria, ensemble=args.usar_ensemble,
+        variantes=args.variantes, diagramas=args.diagramas)
     saida: dict[str, Any] = {
         "data": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "rotulo": args.rotulo,
@@ -275,6 +311,7 @@ def _rodar_livro(args, rodadas: Path) -> int:
         "tempo_s": round(time.time() - inicio, 1),
         "paginas": medidas,
         "falhas": [m["pagina"] for m in medidas if m["falha"]],
+        "disjuntor_disparou": any(m["disjuntor"] for m in medidas),
         "da_camada": sum(1 for m in medidas if m["leitura"] == "camada"),
     }
     if args.gravar_predicoes:
@@ -287,7 +324,10 @@ def _rodar_livro(args, rodadas: Path) -> int:
     print(f"rodada: {destino}")
     if args.gravar_predicoes:
         print(f"predições: {destino_predicoes} (sha256 {saida['predicoes']['sha256'][:12]})")
-    return 1 if saida["falhas"] else 0
+    if saida["disjuntor_disparou"]:
+        print("o disjuntor do Tesseract disparou: a leitura dependeu do relógio, e a "
+              "identidade não vale")
+    return 1 if saida["falhas"] or saida["disjuntor_disparou"] else 0
 
 
 def falhas_de_qualidade(totais: dict[str, dict[str, float]],
@@ -421,6 +461,13 @@ def construir_parser() -> argparse.ArgumentParser:
     parser.add_argument("--paginas", type=_intervalo, nargs="+", default=None,
                         help="com --livro: páginas visíveis, N ou A-B")
     parser.add_argument("--idioma", default="en", help="com --livro: o idioma do PDF")
+    parser.add_argument("--diagramas", choices=("recorte", "render"), default="recorte",
+                        help="render: lê o FEN de cada diagrama e o casa por IoU com a "
+                             "referência .json (M-06); recorte, o de sempre, não lê")
+    parser.add_argument("--variante", dest="variantes", action="append", default=[],
+                        metavar="NOME=VALOR",
+                        help="uma variante de leitura (M-84; repetível, tesseract.dpi=400); "
+                             "sem nenhuma, a leitura de hoje")
     parser.add_argument("--tolerancia", type=float, default=0.001,
                         help="quanto o CER de uma página pode piorar sem "
                              "derrubar a rodada (0,001 = 0,1 ponto percentual)")
@@ -452,6 +499,7 @@ def construir_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     configurar_saida_terminal()
     args = construir_parser().parse_args(argv)
+    args.variantes = _variantes_de_texto(args.variantes)
     rodadas = args.rodadas or pasta_das_rodadas()
     if args.livro is not None:
         return _rodar_livro(args, rodadas)
@@ -472,12 +520,15 @@ def main(argv: list[str] | None = None) -> int:
     config = _configuracao(args, identidade_do_lexico)
 
     inicio = time.time()
-    predicoes: list[dict] | None = [] if args.gravar_predicoes else None
+    predicoes: list[dict] = []
     medidas = medir_paginas(paginas, service, ocr_service, dpi=args.dpi,
                             ensemble=args.usar_ensemble,
                             geometria=not args.sem_geometria, avisar=print,
                             camada=args.camada, lex=lex, probabilidade=probabilidade,
-                            predicoes=predicoes)
+                            predicoes=predicoes, variantes=args.variantes,
+                            diagramas=args.diagramas)
+    nags = _nag_f1_das_paginas(paginas, medidas, predicoes)
+    disjuntor = any(medida.get("disjuntor") for medida in medidas)
 
     totais = _totais(medidas)
     semanticas = _totais_semanticos(medidas)
@@ -508,11 +559,15 @@ def main(argv: list[str] | None = None) -> int:
     falhas_qualidade.extend(
         f"{medida['id']}: {medida['erro']}"
         for medida in medidas if medida.get("erro"))
+    if disjuntor:
+        # M-84: o disjuntor de uma rodada e não o da outra mede o prazo, e não a mudança.
+        falhas_qualidade.append("o disjuntor do Tesseract disparou: o par não vale")
     if args.comparar_com:
         bases = [(caminho.resolve(), _carregar_rodada(caminho.resolve()))
                  for caminho in args.comparar_com]
     else:
-        encontrada = _ultima_rodada_com_caminho(rodadas)
+        encontrada = _ultima_rodada_com_caminho(
+            rodadas, str(identidade.get("corpus_sha256") or ""))
         bases = [(encontrada[0].resolve(), encontrada[1])] if encontrada else []
     pioraram: list[str] = []
     comparacoes = []
@@ -555,8 +610,10 @@ def main(argv: list[str] | None = None) -> int:
             "bases": comparacoes,
         },
         "tempo_s": round(time.time() - inicio, 1),
+        "disjuntor_disparou": disjuntor,
         "paginas": medidas,
         "totais": totais,
+        "nag_f1": nags,
         "semanticas": semanticas,
         "cobertura": cobertura,
         "quality_gate": {
@@ -618,13 +675,13 @@ def main(argv: list[str] | None = None) -> int:
         for falha in falhas_gate:
             print(f"  {falha}")
 
-    if predicoes is not None:
+    if args.gravar_predicoes:
         rodadas.mkdir(parents=True, exist_ok=True)
         rodada["predicoes"] = {"arquivo": destino_predicoes.name,
                                "sha256": _gravar_predicoes(destino_predicoes, predicoes)}
     _gravar_json(destino, rodada)
     print(f"rodada: {destino}")
-    if predicoes is not None:
+    if args.gravar_predicoes:
         print(f"predições: {destino_predicoes} "
               f"(sha256 {rodada['predicoes']['sha256'][:12]})")
 

@@ -41,6 +41,132 @@ from core.log import logger
 log = logger(__name__)
 
 
+# ----------------------------------------------------------------------
+# As variantes de leitura (ME-00c do motor de estrutura, M-84)
+# ----------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ConfigTesseract:
+    """Como o Tesseract lê: o padrão é o de hoje (`ocr_service.py`, `--psm` fixo, o
+    `tessdata` instalado, sem Sauvola nem lista de palavras). As outras configurações são
+    a M-31 da ME-14 (`dpi` e `best` pendem da D-8)."""
+
+    dpi: Optional[int] = None
+    tessdata: str = "fast"
+    sauvola_na_trama: bool = False
+    user_words: Optional[str] = None
+
+
+#: Os valores que cada variante aceita; o primeiro é o de hoje.
+_VALORES_DAS_VARIANTES = {
+    "trama": ("hoje", "densidade"),
+    "fusao": ("palavra", "palavra_travada"),
+    "confianca": ("classe", "familia"),
+    "gramatica": ("hoje", "nucleo"),
+    "arbitro": ("hoje", "legal"),
+}
+
+
+@dataclass(frozen=True)
+class VariantesDeLeitura:
+    """As variantes da leitura que as fases da Onda 4 medem lado a lado, no mesmo A/B.
+
+    **O padrão é o comportamento de hoje**, campo a campo: sem nenhuma pedida, a leitura
+    não muda um byte (é o que a ME-00c prova, L-02). Cada fase que implementa uma
+    variante a liga aqui; quando ela entra, o padrão muda no commit de fecho dela, e o
+    ramo antigo só sai na ME-18. Até lá, `livro.extrair` **recusa** a variante que
+    nenhuma fase implementou, em vez de medir a de hoje com outro nome.
+
+    A `identidade()` vai ao JSON de cada medida (M-25) e à chave do cache da fachada
+    (`pipeline_de_producao`): sem ela, o B receberia o resultado gravado do A.
+    """
+
+    tesseract: ConfigTesseract = field(default_factory=ConfigTesseract)
+    trama: str = "hoje"
+    negativo_na_pagina: bool = False
+    fusao: str = "palavra"
+    crivo: bool = False
+    confianca: str = "classe"
+    gramatica: str = "hoje"
+    arbitro: str = "hoje"
+    homografia: bool = False
+    #: O caminho do peso candidato da rede de glifos (o `_candidato` da ME-12).
+    peso: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        for nome, valores in _VALORES_DAS_VARIANTES.items():
+            if getattr(self, nome) not in valores:
+                raise ValueError(f"variante {nome}={getattr(self, nome)!r} desconhecida "
+                                 f"(use {', '.join(valores)})")
+        if not isinstance(self.tesseract, ConfigTesseract):
+            raise TypeError("tesseract precisa ser um ConfigTesseract")
+
+    @property
+    def padrao(self) -> bool:
+        """É a leitura de hoje, sem variante nenhuma?"""
+        return self == VariantesDeLeitura()
+
+    def identidade(self) -> dict:
+        """As variantes num dicionário que o `json` grava, campo a campo."""
+        from dataclasses import asdict
+        return asdict(self)
+
+    def diferentes(self) -> list[str]:
+        """Os campos fora do padrão, como `nome=valor` (`tesseract.dpi=400`)."""
+        padrao = VariantesDeLeitura()
+        saida = []
+        for nome in self.__dataclass_fields__:
+            valor, de_hoje = getattr(self, nome), getattr(padrao, nome)
+            if nome == "tesseract":
+                saida += [f"tesseract.{campo}={getattr(valor, campo)!r}"
+                          for campo in valor.__dataclass_fields__
+                          if getattr(valor, campo) != getattr(de_hoje, campo)]
+            elif valor != de_hoje:
+                saida.append(f"{nome}={valor!r}")
+        return saida
+
+
+def _variantes_de_texto(pedidas: Sequence[str]) -> VariantesDeLeitura:
+    """As variantes de `--variante nome=valor` (repetível; `tesseract.dpi=400`)."""
+    campos: dict[str, Any] = {}
+    tesseract: dict[str, Any] = {}
+    padrao = VariantesDeLeitura()
+    for pedida in pedidas:
+        nome, sinal, valor = str(pedida).partition("=")
+        nome = nome.strip()
+        if not sinal or not nome:
+            raise ValueError(f"variante sem valor: {pedida!r} (use nome=valor)")
+        if nome.startswith("tesseract."):
+            campo = nome.split(".", 1)[1]
+            if campo not in ConfigTesseract.__dataclass_fields__:
+                raise ValueError(f"campo do Tesseract desconhecido: {campo!r}")
+            tesseract[campo] = _valor_da_variante(valor, getattr(padrao.tesseract, campo))
+        elif nome in VariantesDeLeitura.__dataclass_fields__ and nome != "tesseract":
+            campos[nome] = _valor_da_variante(valor, getattr(padrao, nome))
+        else:
+            raise ValueError(f"variante desconhecida: {nome!r}")
+    if tesseract:
+        campos["tesseract"] = ConfigTesseract(**tesseract)
+    return VariantesDeLeitura(**campos)
+
+
+def _valor_da_variante(texto: str, de_hoje: Any) -> Any:
+    """O valor do texto, no tipo do valor de hoje (`True`, `400`, `None`)."""
+    texto = texto.strip()
+    if texto in ("None", "none", ""):
+        return None
+    if isinstance(de_hoje, bool):
+        if texto.lower() not in ("true", "false", "1", "0", "sim", "nao", "não"):
+            raise ValueError(f"valor booleano inválido: {texto!r}")
+        return texto.lower() in ("true", "1", "sim")
+    if isinstance(de_hoje, int) or texto.isdigit():
+        try:
+            return int(texto)
+        except ValueError:
+            return texto
+    return texto
+
+
 @dataclass
 class OpcoesDeLeitura:
     """O que a exportação de livro pergunta ao usuário, num objeto só.
@@ -73,6 +199,10 @@ class OpcoesDeLeitura:
     dpi: int = 300
     camada: str = "nunca"
     extras: dict = field(default_factory=dict)
+    #: As variantes de leitura (M-84), por último e com o padrão de hoje: o
+    #: AbbyChessCraft monta este objeto por nome, e campo novo não muda a posição dos
+    #: outros.
+    variantes: VariantesDeLeitura = field(default_factory=VariantesDeLeitura)
 
     def kwargs(self) -> dict:
         """Os argumentos nomeados de `livro.extrair`, sem os `None`."""
@@ -81,7 +211,7 @@ class OpcoesDeLeitura:
                  "lex": self.lex, "probabilidade": self.probabilidade,
                  "candidatas": self.candidatas,
                  "coletor": self.coletor, "dpi": self.dpi,
-                 "camada": self.camada}
+                 "camada": self.camada, "variantes": self.variantes}
         if self.fonte is not None:
             saida["fonte"] = self.fonte
         if self.moldura is not None:
@@ -183,8 +313,18 @@ class ExtratorDeLivro:
         self.leitor_de_faixa = "tesseract"
 
     def _leitores(self):
-        """`(classificar, ler_pagina, ler_faixa)` — os mesmos da exportação."""
+        """`(classificar, ler_pagina, ler_faixa)` — os mesmos da exportação.
+
+        A configuração do Tesseract vem de `opcoes.variantes.tesseract` (M-84); hoje só
+        a de sempre existe, e outra é recusada aqui, antes de carregar a rede (a ME-14
+        liga as outras).
+        """
         idioma = self.opcoes.idioma
+        if self.opcoes.variantes.tesseract != ConfigTesseract():
+            raise NotImplementedError(
+                "configuração do Tesseract ainda não implementada: "
+                + ", ".join(v for v in self.opcoes.variantes.diferentes()
+                            if v.startswith("tesseract.")))
         if not self.learning_service.load_predictor():
             raise RuntimeError(self.learning_service.motivo_do_modelo())
         classificar = self.learning_service.leitor_de_texto(idioma)
@@ -263,9 +403,31 @@ def pipeline_de_producao(learning_service: Any, ocr_service: Any,
     `progresso` é o do `ExtratorDeLivro`."""
     from core.editorial_pipeline import EditorialPipeline
 
+    from core.editorial_pipeline import PIPELINE_VERSION
+
     extrator = ExtratorDeLivro(learning_service, ocr_service, opcoes,
                                progresso=progresso)
-    return EditorialPipeline(legacy_extractor=extrator), extrator
+    return (EditorialPipeline(legacy_extractor=extrator,
+                              pipeline_version=_versao_com_variantes(
+                                  PIPELINE_VERSION, extrator.opcoes.variantes)),
+            extrator)
+
+
+def _versao_com_variantes(versao: str, variantes: VariantesDeLeitura) -> str:
+    """A versão do pipeline com a identidade das variantes, quando não são as de hoje.
+
+    A versão entra na chave do cache (`ProcessOptions.cache_key`, `code_version`): sem
+    isto, ler o mesmo PDF com outra variante servia o resultado gravado da primeira (o
+    `processar_editorial.py` liga o cache por padrão). Com as de hoje, a versão é a
+    mesma de antes, e o cache que já existe continua valendo.
+    """
+    if variantes.padrao:
+        return versao
+    import hashlib
+    import json
+    assinatura = hashlib.sha256(json.dumps(variantes.identidade(), sort_keys=True)
+                                .encode("utf-8")).hexdigest()[:12]
+    return f"{versao}+variantes-{assinatura}"
 
 
 # ----------------------------------------------------------------------

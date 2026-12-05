@@ -36,7 +36,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from core import familias_de_pagina
 from core.ocr_ab import medir_por_dominio
@@ -92,8 +92,14 @@ def _predicao_estruturada(pagina: Any) -> dict[str, Any]:
     if figuras:
         # Figura sem FEN é uma hipótese de diagrama ainda não resolvida; ela
         # permanece na contagem e falha legalidade, em vez de desaparecer.
-        predicao["diagrams"] = [{"fen": str(figura.fen or "")}
-                                 for figura in figuras]
+        # A caixa vai em pontos do PDF (M-06): é a unidade da referência, e a da
+        # `Figura` é o pixel da página lida, que depende do dpi.
+        dpi = int(getattr(pagina, "dpi", 0) or 0)
+        predicao["diagrams"] = [
+            {"fen": str(figura.fen or ""),
+             **({"caixa": [round(v * 72.0 / dpi, 2) for v in figura.caixa]}
+                if getattr(figura, "caixa", None) and dpi else {})}
+            for figura in figuras]
 
     tipos = []
     for bloco in getattr(pagina, "blocos", ()):
@@ -121,8 +127,110 @@ def _medir_referencia(referencia: Mapping[str, Any],
     semantica = {nome: estruturadas[nome]
                  for nome in ("diagrams", "notation", "layout")
                  if nome in estruturadas}
+    diagramas_da_referencia = referencia.get("diagrams") or []
+    if any(isinstance(d, Mapping) and d.get("caixa") for d in diagramas_da_referencia):
+        semantica["diagramas_por_iou"] = _casar_diagramas(
+            diagramas_da_referencia, predicao.get("diagrams") or [])
     return {"text": referencia_texto, "metricas": metricas,
             "semantica": semantica}
+
+
+#: A sobreposição mínima entre a caixa da referência e a da predição para as duas serem
+#: o mesmo diagrama (M-06).
+_IOU_MINIMO_DO_DIAGRAMA = 0.5
+
+
+def _iou(a: Sequence[float], b: Sequence[float]) -> float:
+    """A interseção sobre a união de duas caixas `(x0, y0, x1, y1)`."""
+    x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+    x1, y1 = min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    uniao = ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
+    return inter / uniao if uniao > 0 else 0.0
+
+
+def _casar_diagramas(referencia: Sequence[Mapping], predicao: Sequence[Mapping]) -> dict:
+    """A posição exata e o FEN exato, com os diagramas casados por IoU, e não por ordem.
+
+    `medir_diagramas` casa o primeiro da referência com o primeiro da predição; uma
+    figura a mais ou fora de ordem desalinha todas as seguintes. Aqui cada par sai da
+    maior sobreposição de caixa (pontos do PDF), um a um, com `_IOU_MINIMO_DO_DIAGRAMA`.
+    **Posição exata** são as 64 casas iguais; **FEN exato**, a posição e o lado.
+    """
+    candidatos = sorted(
+        ((_iou(r["caixa"], p["caixa"]), i, j)
+         for i, r in enumerate(referencia) if r.get("caixa")
+         for j, p in enumerate(predicao) if p.get("caixa")),
+        reverse=True)
+    usados_r: set = set()
+    usados_p: set = set()
+    pares = []
+    for iou, i, j in candidatos:
+        if iou < _IOU_MINIMO_DO_DIAGRAMA or i in usados_r or j in usados_p:
+            continue
+        usados_r.add(i)
+        usados_p.add(j)
+        pares.append((i, j, iou))
+    posicao = fen = 0
+    for i, j, _iou_do_par in pares:
+        lido = str(predicao[j].get("fen") or "").split()
+        certo = str(referencia[i].get("fen") or "").split()
+        if lido and certo and lido[0] == certo[0]:
+            posicao += 1
+            if len(lido) > 1 and len(certo) > 1 and lido[1] == certo[1]:
+                fen += 1
+    return {"referencia": len(referencia), "predicao": len(predicao), "casados": len(pares),
+            "posicao_exata": posicao, "fen_exato": fen,
+            "pares": [{"referencia": i, "predicao": j, "iou": round(v, 3)}
+                      for i, j, v in sorted(pares)]}
+
+
+def _fracao_da_cadeia(lida: Any, referencia_texto: str) -> dict[str, Any]:
+    """Quanto da prosa da página ficou com a cadeia própria, e por quê (M-02).
+
+    Duas contas, em **caracteres** (sem espaço): (1) a prosa das linhas que saíram da
+    cadeia (`fonte == "glyph"`), pelo motivo — `dominio_notation` (a linha só de lances
+    nem chama o motor), `sem_registro_compativel` (o motor leu e a linha não casou, ou não
+    leu); (2) pela referência alinhada, a prosa que caiu em linha que `_dominio_da_linha`
+    chamou `notation` — essa nunca chega ao Tesseract. Rotear pela função do motor só se
+    propõe se (1) + (2) passar de 1% da prosa da referência: a função sai do texto já
+    lido, e rotear por ela seria circular.
+    """
+    from core.notacao import e_token_de_notacao
+    from core.ocr_ab import alinhar_tokens
+
+    def prosa(texto: str) -> int:
+        return sum(len(t) for t in str(texto).split() if not e_token_de_notacao(t))
+
+    por_motivo: dict[str, int] = {}
+    tokens_previstos: list[tuple[str, str]] = []
+    for registro in getattr(lida, "roteamento", ()) or ():
+        texto = str(registro.get("texto", "") or "")
+        dominio = str(registro.get("dominio", ""))
+        tokens_previstos.extend((t, dominio) for t in texto.split())
+        if registro.get("fonte") != "glyph" or not texto:
+            continue
+        motivo = ("dominio_notation" if dominio == "notation"
+                  else "sem_registro_compativel")
+        chars = prosa(texto)
+        if chars:
+            por_motivo[motivo] = por_motivo.get(motivo, 0) + chars
+    referencia = str(referencia_texto or "").split()
+    em_linha_de_notacao = 0
+    pares = alinhar_tokens(referencia, [t for t, _d in tokens_previstos])
+    j = 0
+    for certo, lido in pares:
+        if lido is not None:
+            dominio = tokens_previstos[j][1]
+            j += 1
+            if (certo is not None and dominio == "notation"
+                    and not e_token_de_notacao(certo)):
+                em_linha_de_notacao += len(certo)
+    total = prosa(referencia_texto)
+    cadeia = sum(por_motivo.values())
+    return {"prosa_da_referencia": total, "da_cadeia": cadeia, "por_motivo": por_motivo,
+            "prosa_em_linha_de_notacao": em_linha_de_notacao,
+            "fracao": (cadeia + em_linha_de_notacao) / total if total else 0.0}
 
 
 def paginas_do_manifesto(caminho: Path) -> list[dict]:
@@ -434,6 +542,16 @@ def _versoes(service: Any, ocr_service: Any, idioma: str = "en") -> dict[str, An
     }
 
 
+def _disjuntor_disparou(lida: Any) -> bool:
+    """A página saiu sem o Tesseract porque o disjuntor o desligou para o livro (F124)?
+
+    Se disparou, a leitura dependeu do relógio, e a comparação com outra rodada não vale
+    (M-84): o disjuntor de uma variante e não o da outra mede o prazo, não a variante.
+    """
+    from core import livro
+    return livro._DESLIGADO_PELO_DISJUNTOR in str(getattr(lida, "motor_indisponivel", "") or "")
+
+
 def _predicao_gravavel(lida: Any, **chave: Any) -> dict[str, Any]:
     """Uma linha do `.predicoes.jsonl`: a chave da página, o texto e como ele saiu."""
     return {**chave, "texto": str(lida.texto), "falha": str(getattr(lida, "falha", "") or ""),
@@ -456,19 +574,21 @@ def _gravar_predicoes(destino: Path, predicoes: list[dict]) -> str:
 
 def _opcoes_da_regua(idioma: str, service: Any, *, dpi: int = 300, ensemble: bool = False,
                      geometria: bool = True, camada: str = "nunca", lex: Any = None,
-                     probabilidade: Optional[Callable] = None):
+                     probabilidade: Optional[Callable] = None, variantes: Any = None,
+                     diagramas: str = "recorte"):
     """As `OpcoesDeLeitura` da régua: as da exportação, com o que a rodada sempre fixou.
 
     Fusão por palavra e diagrama por recorte, como desde a primeira rodada; o resto tem o
-    padrão de `livro.extrair`, e `lex`, `probabilidade` e `camada` só mudam por opção.
+    padrão de `livro.extrair`, e `lex`, `probabilidade`, `camada` e `diagramas` só mudam por
+    opção (`diagramas="render"` lê o FEN, M-06).
     """
-    from core.editorial_legacy import OpcoesDeLeitura
+    from core.editorial_legacy import OpcoesDeLeitura, VariantesDeLeitura
 
     return OpcoesDeLeitura(
-        idioma=idioma, fusao="palavra", diagramas="recorte",
+        idioma=idioma, fusao="palavra", diagramas=diagramas,
         candidatas=service.candidatas if geometria else None,
         usar_ensemble=ensemble, dpi=dpi, camada=camada, lex=lex,
-        probabilidade=probabilidade)
+        probabilidade=probabilidade, variantes=variantes or VariantesDeLeitura())
 
 
 def _leitores_da_regua(service: Any, ocr_service: Any, opcoes: Any):
@@ -484,7 +604,8 @@ def _ler_livro(pdf: Path, service: Any, ocr_service: Any, *,
                paginas: Optional[list[int]] = None, idioma: str = "en", dpi: int = 300,
                camada: str = "nunca", lex: Any = None,
                probabilidade: Optional[Callable] = None, geometria: bool = True,
-               ensemble: bool = False) -> tuple[list[dict], list[dict]]:
+               ensemble: bool = False, variantes: Any = None,
+               diagramas: str = "recorte") -> tuple[list[dict], list[dict]]:
     """Um PDF **sem referência**, inteiro ou nas páginas pedidas (base 0) — a M-78.
 
     Devolve `(medidas, predicoes)`: por página, o veredito da camada
@@ -495,7 +616,8 @@ def _ler_livro(pdf: Path, service: Any, ocr_service: Any, *,
 
     opcoes = _opcoes_da_regua(idioma, service, dpi=dpi, ensemble=ensemble,
                               geometria=geometria, camada=camada, lex=lex,
-                              probabilidade=probabilidade)
+                              probabilidade=probabilidade, variantes=variantes,
+                              diagramas=diagramas)
     classificar, ler_pagina, ler_faixa = _leitores_da_regua(service, ocr_service, opcoes)
     vereditos = pdf_nativo.avaliar(str(pdf), paginas)
     lidas = list(livro.extrair(str(pdf), classificar, paginas=paginas,
@@ -512,6 +634,7 @@ def _ler_livro(pdf: Path, service: Any, ocr_service: Any, *,
             "camada": {"aceita": bool(veredito.aceita), "motivo": str(veredito.motivo)},
             "leitura": str(getattr(lida, "leitura", "imagem") or "imagem"),
             "falha": str(getattr(lida, "falha", "") or ""),
+            "disjuntor": _disjuntor_disparou(lida),
             "caracteres": len(texto),
             "sha256_do_texto": hashlib.sha256(texto.encode("utf-8")).hexdigest(),
         })
@@ -538,7 +661,8 @@ def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
                   avisar: Callable[[str], None] | None = None,
                   camada: str = "nunca", lex: Any = None,
                   probabilidade: Optional[Callable] = None,
-                  predicoes: Optional[list] = None) -> list[dict]:
+                  predicoes: Optional[list] = None, variantes: Any = None,
+                  diagramas: str = "recorte") -> list[dict]:
     """A medida de cada página do manifesto, na ordem dele.
 
     `service` é o `LearningService` com o peso a medir já carregado; `ocr_service`,
@@ -568,7 +692,8 @@ def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
         idioma = do_pdf[0]["idioma"]
         opcoes = _opcoes_da_regua(idioma, service, dpi=dpi, ensemble=ensemble,
                                   geometria=geometria, camada=camada, lex=lex,
-                                  probabilidade=probabilidade)
+                                  probabilidade=probabilidade, variantes=variantes,
+                                  diagramas=diagramas)
         classificar, ler, ler_faixa = _leitores_da_regua(service, ocr_service, opcoes)
         numeros = [pagina["page_index"] - pagina["page_index_base"]
                    for pagina in do_pdf]
@@ -605,5 +730,7 @@ def medir_paginas(paginas: list[dict], service: Any, ocr_service: Any, *,
                 "semantica": medicao["semantica"],
                 "leitura": str(getattr(lida, "leitura", "imagem") or "imagem"),
                 "falha": str(getattr(lida, "falha", "") or ""),
+                "disjuntor": _disjuntor_disparou(lida),
+                "cadeia": _fracao_da_cadeia(lida, medicao["text"]),
             })
     return medidas

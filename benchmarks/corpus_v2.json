@@ -19,10 +19,10 @@
           "predictions": {
             "current": "corpus_v2/predictions/aagaard_calculation_p030.txt"
           },
-          "domains": ["body", "notation", "diagram"],
+          "domains": ["body", "notation"],
           "metadata": {
             "difficulty": "mixed_layout",
-            "familias": ["diagramas", "notacao", "prosa"],
+            "familias": ["notacao", "prosa"],
             "annotation_status": "reviewed",
             "materialized_from": "PDF/Aagaard - Grandmaster Preparation - Calculation (2012) (2)"
           }
@@ -81,10 +81,10 @@
           "predictions": {
             "current": "corpus_v2/predictions/yusupov_evolution_1_p034.txt"
           },
-          "domains": ["body", "notation", "diagram"],
+          "domains": ["body", "notation"],
           "metadata": {
             "difficulty": "two_columns",
-            "familias": ["negativo", "duas_colunas", "diagramas", "notacao", "prosa"],
+            "familias": ["negativo", "duas_colunas", "notacao", "prosa"],
             "annotation_status": "reviewed",
             "materialized_from": "PDF/Artur Yusupov - Chess Evolution 1"
           }
@@ -121,5 +121,5 @@
     "page_index_base": 1,
     "notes": "Four reviewed pages; expand before commercial claims."
   },
-  "corpus_sha256": "6d187d987f044fed684e731fdeec6c21f2293809fb630275da69837b64395724"
+  "corpus_sha256": "0ab06cc8d3446745414b28961105f95452e4f56ec9ce24868ed6281418e8badc"
 }

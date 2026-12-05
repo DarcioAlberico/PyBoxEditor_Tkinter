@@ -1,0 +1,315 @@
+{
+ "livro": {
+  "arquivo": "Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable - mapeamento corrigido.pdf",
+  "sha256": "086ac3161cad759bf7ae32f29ad19ad8a6bd507858e5fb7114b04c2245d8e73b"
+ },
+ "caminho": "ocr",
+ "paginas": "30-45",
+ "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945",
+ "contagem": {
+  "legendas": 33,
+  "com_lance_numerado": 9,
+  "concordam": 7,
+  "discordam": 2,
+  "lance_joga_com_a_legenda": 6
+ },
+ "figuras": [
+  {
+   "pagina": 30,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": "b",
+   "lance": "4...♗xe4",
+   "joga": false,
+   "fen": "6k1/5ppp/pb2p3/1p2P3/1P2bPnP/P6r/1B4QP/R4R1K w - - 0 1"
+  },
+  {
+   "pagina": 30,
+   "figura": 2,
+   "legenda": "b",
+   "primeiro_lance": "b",
+   "lance": "1...♗g5",
+   "joga": true,
+   "fen": "r4r1k/3qb1pp/p5b1/1p1pB3/3Pn1P1/1B5P/PP1N4/2RQ1RK1 b - - 0 1"
+  },
+  {
+   "pagina": 31,
+   "figura": 3,
+   "legenda": "b",
+   "primeiro_lance": "b",
+   "lance": "3...♘f3",
+   "joga": false,
+   "fen": "3rr1k1/p3q2p/1p1n2p1/2p2P2/N2p1P2/1P1P1bP1/P1NQ3P/1R2R1K1 b - - 0 1"
+  },
+  {
+   "pagina": 32,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "2kr1b1r/pp3ppp/2n5/2q5/2bpBB2/1Q3N1P/PP3PP1/R3R1K1 w - - 0 1"
+  },
+  {
+   "pagina": 32,
+   "figura": 2,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "3qr1k1/pbr1bp1p/1pn1p1pB/8/2BP1QN1/2P3P1/P4P1P/2R1R1K1 w - - 0 1"
+  },
+  {
+   "pagina": 32,
+   "figura": 3,
+   "legenda": "b",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "2k5/ppp3pp/8/NQ2n2q/2Pp1n2/R4bP1/1P3P1P/4R1K1 b - - 0 1"
+  },
+  {
+   "pagina": 32,
+   "figura": 4,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "5rk1/7p/b2pNp2/3P1N2/1p2P3/6KP/P2Q1P2/2B1nq2 w - - 0 1"
+  },
+  {
+   "pagina": 32,
+   "figura": 5,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "4kr2/ppp3pp/4P3/1N1pq1B1/8/8/PPn1Q1PP/R3b2K w - - 0 1"
+  },
+  {
+   "pagina": 32,
+   "figura": 6,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "r6k/1ppq2np/p2p2p1/2PPpbN1/4Nr2/4Q2P/PP3PP1/3RR1K1 w - - 0 1"
+  },
+  {
+   "pagina": 33,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "r3rnk1/p1bq1pp1/5n2/1p1p2N1/2pP4/2N1PQ1P/PP1B1P2/2K3RR w - - 0 1"
+  },
+  {
+   "pagina": 33,
+   "figura": 2,
+   "legenda": "b",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "4rrk1/ppp4p/3p2p1/6q1/2P2P2/1P4Pb/PQ2B2P/R4RK1 b - - 0 1"
+  },
+  {
+   "pagina": 33,
+   "figura": 3,
+   "legenda": "b",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "2kq2r1/p7/2p5/1pR5/1K1P1pP1/1PP2R2/P2r4/5Q2 b - - 0 1"
+  },
+  {
+   "pagina": 33,
+   "figura": 4,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "2rqkb1r/3npppp/2Q2n2/2pPN1B1/1p6/8/PP3PPP/R3KB1R w - - 0 1"
+  },
+  {
+   "pagina": 33,
+   "figura": 5,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "1r3rk1/3Q2pp/p3p3/6B1/3np3/6R1/PqP1B2P/3K2R1 w - - 0 1"
+  },
+  {
+   "pagina": 33,
+   "figura": 6,
+   "legenda": "b",
+   "primeiro_lance": "w",
+   "lance": "1.♕xf7",
+   "joga": true,
+   "fen": "2r4k/pp2Q1pp/5r2/P2P4/3Pb1P1/4Ppq1/1P1R3N/3R3K b - - 0 1"
+  },
+  {
+   "pagina": 38,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": "w",
+   "lance": "11.f3",
+   "joga": true,
+   "fen": "8/8/2k5/p1P3p1/P2K3p/8/5PP1/8 w - - 0 1"
+  },
+  {
+   "pagina": 38,
+   "figura": 2,
+   "legenda": "w",
+   "primeiro_lance": "w",
+   "lance": "1.b6",
+   "joga": true,
+   "fen": "8/1k6/8/1PK3p1/7p/7P/7P/8 w - - 0 1"
+  },
+  {
+   "pagina": 38,
+   "figura": 3,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/7p/4k1pP/6P1/3KP3/8/8/8 w - - 0 1"
+  },
+  {
+   "pagina": 39,
+   "figura": 1,
+   "legenda": "b",
+   "primeiro_lance": "b",
+   "lance": "7...♔e8",
+   "joga": true,
+   "fen": "8/4k2p/4P1pP/4K1P1/8/8/8/8 b - - 0 1"
+  },
+  {
+   "pagina": 39,
+   "figura": 2,
+   "legenda": "w",
+   "primeiro_lance": "w",
+   "lance": "1.a5",
+   "joga": true,
+   "fen": "8/5k2/p7/5PK1/P7/8/8/8 w - - 0 1"
+  },
+  {
+   "pagina": 40,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": "w",
+   "lance": "1.h3",
+   "joga": true,
+   "fen": "8/6kp/8/6K1/6P1/8/7P/8 w - - 0 1"
+  },
+  {
+   "pagina": 41,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "6k1/1p6/6KP/8/p7/P7/P7/8 w - - 0 1"
+  },
+  {
+   "pagina": 41,
+   "figura": 2,
+   "legenda": "b",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/8/8/p4k1K/P7/7P/8/8 b - - 0 1"
+  },
+  {
+   "pagina": 41,
+   "figura": 3,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "7k/7p/7K/7P/8/8/6P1/8 w - - 0 1"
+  },
+  {
+   "pagina": 41,
+   "figura": 4,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "1k6/p7/K7/1P6/8/8/P7/8 w - - 0 1"
+  },
+  {
+   "pagina": 41,
+   "figura": 5,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/8/8/7p/pk6/7P/K7/8 w - - 0 1"
+  },
+  {
+   "pagina": 41,
+   "figura": 6,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/5k2/7p/5K2/6PP/8/8/8 w - - 0 1"
+  },
+  {
+   "pagina": 42,
+   "figura": 1,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "6k1/6p1/6KP/8/8/4P3/8/8 w - - 0 1"
+  },
+  {
+   "pagina": 42,
+   "figura": 2,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/8/6p1/7p/6k1/8/6KP/8 w - - 0 1"
+  },
+  {
+   "pagina": 42,
+   "figura": 3,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/k7/P7/K7/5p1p/8/6PP/8 w - - 0 1"
+  },
+  {
+   "pagina": 42,
+   "figura": 4,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/3k4/8/2p1p3/2P5/5K2/8/8 w - - 0 1"
+  },
+  {
+   "pagina": 42,
+   "figura": 5,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "6k1/p5P1/7K/8/8/8/P7/8 w - - 0 1"
+  },
+  {
+   "pagina": 42,
+   "figura": 6,
+   "legenda": "w",
+   "primeiro_lance": null,
+   "lance": null,
+   "joga": null,
+   "fen": "8/8/8/6p1/6Pp/2k1p2p/7P/5K2 w - - 0 1"
+  }
+ ]
+}
