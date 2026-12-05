@@ -713,7 +713,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
-| ME-03 | em andamento | `eebb98c` (a paridade gravada nele) | — | — | — | — |
+| ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 
 ### Registro da ME-00a
 
@@ -979,3 +979,42 @@ lance numerado depois, 128 concordam e 35 discordam; o conjunto versionado conti
 **Comandos.** `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] [--diagramas render]
 --linha conserto --comparar-com <base>`; `--livro "PDF/Dvoretsky…" --camada auto --gravar-predicoes`;
 `scripts/medidas/medir_estrutura.py <pdf> --caminho {camada,ocr} --json …`.
+
+### Registro da ME-03
+
+**Fechada em 2026-12-04**, em seis commits com a suíte verde em cada um. A função única, primeiro
+tempo (M-46): as primitivas de texto da notação saem das duas cópias — `core/editor/xadrez.py` e
+`core/notacao.py` — para `core/estrutura/`, com os nomes de hoje reexportados (os mesmos objetos, e
+um teste confere a identidade):
+
+1. **`a85cc04`, a paridade.** `scripts/medidas/gravar_paridade.py` grava, no `HEAD` `eebb98c` de
+   antes, `tests/dados/estrutura/paridade.jsonl` (127 casos: tokens, linha de jogo, validação,
+   segmentos, posição, PGN, marcar lances e NAGs, conversões, figurina ao digitar, custo da troca,
+   melhor lance legal das duas cópias, constantes), **com os defeitos de hoje** (o `g16` vira o
+   lance `g1`, o `57..` vira número das brancas, `Cf3` vira `f3`); e a do Kasparov (322 capítulos,
+   tokens, validação e segmentos), fora do git pelo `*.paridade.jsonl`.
+2. **`8a877c2`, `tokens.py`.** Um só dicionário de figurinas (o editor tinha uma cópia),
+   `Token`, `tokens(texto, *, mapa=MAPA_EN)`, `lance_em_san`, `codigo_nag` (o `pgn_io` e a paleta
+   passam a usá-la); o `__init__` vazio; `core.estrutura` no wheel, e o verificador confere todo
+   `core/**/__init__.py`.
+3. **`d08ad6a`, `cabecalho.py`** (`RE_CABECALHO`).
+4. **`d38c221`, `replay.py`.** `LinhaDeJogo` (`xadrez.Linha` é ela), o custo da troca (igual nas
+   duas cópias) e `melhor_lance_legal(..., *, desempate_por_prefixo)` **sem padrão**: o editor
+   passa `True` e o `notacao` `False`, porque as cópias já eram funções diferentes.
+5. **`5b81d46`, `itens.py` e `core/editor/estrutura_do_livro.py`**, com o teste de pureza (M-29): o
+   núcleo só importa a biblioteca padrão, o `python-chess`, `core.nags` e `core.log`; o núcleo e o
+   xadrez do editor sobem sem `numpy`, `cv2`, `fitz`, `PIL`, `torch`, `core.notacao` nem
+   `core.box_model`; `import core.notacao` traz só os tokens e o replay.
+
+**Medidas do fecho** (no `HEAD` `5b81d46`): **a paridade** e **a do Kasparov** saem iguais em todo
+commit — o "Validar" do Kasparov dá os mesmos problemas de antes, capítulo a capítulo; **a rodada**
+(`benchmarks/rodadas/2026-12-04-230532`, `--linha conserto` contra a `-212956`) sai com as predições
+iguais byte a byte (`730dbcf656b1…`); **o A/B** (Aagaard p30 e Nunn p237, modo `palavra`, com
+`--gravar-predicoes`) lê as duas páginas iguais às da rodada; **o EPUB do editor salvo sem edição**
+(o Kasparov, lido e regravado pelo código de `eebb98c` e pelo de agora) sai com as 929 entradas
+iguais depois de normalizar o carimbo `dcterms:modified` e os `id` sorteados dos blocos sem id
+persistente — duas gravações do **mesmo** código já diferem nesses dois pontos, que não são da
+ME-03; **o wheel** construído com `pip wheel` passa no `verificar_empacotamento.py --wheel` e leva
+`core/estrutura/`. **AbbyChessCraft**: as mesmas 6 falhas da base. Um teste de janela do editor (o
+zoom da página do PDF, ED-28) falhou uma vez numa suíte inteira e passou 3 de 3 sozinho e na suíte
+seguinte: intermitente, de fora da ME-03.
