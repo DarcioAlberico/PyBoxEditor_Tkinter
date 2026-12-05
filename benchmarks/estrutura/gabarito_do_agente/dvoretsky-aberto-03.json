@@ -1,0 +1,124 @@
+{
+ "exemplo": "dvoretsky-aberto-03",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  596
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 596,
+   "indice": 1,
+   "prefixo": "11-27 11/6 B?",
+   "sha": "88ea2009fa71e92ec6e5d70d5d71772c62287b0a761240bd9a4c0f40aadbd285",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 596,
+   "indice": 2,
+   "prefixo": "11/6. Moiseev-Botvinnik, USSR ",
+   "sha": "d7b8eb10f60c3e4ccda2655a4b3ccbb16acd63cc646aa1c595f091cadc1a2fad",
+   "caixa": null,
+   "funcao": "cabecalho_partida",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 596,
+   "indice": 3,
+   "prefixo": "Black’s position is won. The c",
+   "sha": "a912b613e319937924e0cb7bc5d611bacacbe8bb3f42ea6a03915d16be7a57e8",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 596,
+   "indice": 4,
+   "prefixo": "1...♖c7!!⨀ 2.♗h3",
+   "sha": "4092b4d497bc87b9d3545a939eca0b9c3371cdc7be95bf38587ec9fa8ca0d6f6",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 596,
+   "indice": 5,
+   "prefixo": "2.♔e4 ♖e7 3.♔e5 ♖e8⨀ is also b",
+   "sha": "e0ef90e144fb93d159365ae7713a11cf686b74bf1ae421ba434d6074ae4db591",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 596,
+   "indice": 6,
+   "prefixo": "2...♖c3+ 3.♔e4 ♖g3!⨀ 4.♔e5 ♖e3",
+   "sha": "1243ded5d6a61768edb1ae72edf137644d2b35d92b77cda648143fdb60dbf23a",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 596,
+   "indice": 7,
+   "prefixo": "The black king takes the key f",
+   "sha": "3981c5da8133482ae6b8cf7797154c9f33d3ed48ae4d6ce5c2a31fcedcd85e40",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 596,
+   "indice": 8,
+   "prefixo": "exchange sacrifice decides.",
+   "sha": "b289dbd413cd1e2f51841b825d7fde796eeaacb6e1a08fbfd5a8712dd649831f",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 596,
+   "fen": "8/8/4B3/6k1/7p/5K2/2r3P1/8 b - - 0 1",
+   "caixa": [
+    268,
+    226,
+    1062,
+    1021
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "b",
+   "ancora": null,
+   "motivo": "exercicio"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"8/8/4B3/6k1/7p/5K2/2r3P1/8 b - - 0 1\"]\n[SetUp \"1\"]\n\n1... Rc7 (1... Rc3+ 2. Ke4 (2. Kf2 Kf4) 2... Rg3 3. Bh3) 2. Bh3 (2. Ke4 Re7 3. Ke5 Re8) (2. g4 Rc3+ 3. Kg2 h3+ 4. Kh2 Kh4 5. g5 Rc2+) 2... Rc3+ 3. Ke4 Rg3 4. Ke5 Re3+ *\n",
+   "inicio": {
+    "fen": "8/8/4B3/6k1/7p/5K2/2r3P1/8 b - - 0 1",
+    "numero": 1,
+    "lado": "b",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

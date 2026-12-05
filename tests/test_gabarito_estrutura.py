@@ -162,3 +162,25 @@ def test_segunda_abertura_exige_motivo(tmp_path):
     julgamento.registrar_abertura("ME-04b", None, aberturas)
     linhas = aberturas.read_text(encoding="utf-8").splitlines()
     assert len(linhas) == 3 and "a árvore mudou" in linhas[1]
+
+
+def test_montar_o_gabarito_do_agente():
+    """O gabarito do agente junta o sorteio sem texto (SHA, prefixo, caixa, FEN) e a anotação, e
+    valida."""
+    from scripts.medidas import julgamento
+
+    exemplo = _exemplo()
+    sorteado = {"exemplo": exemplo["exemplo"], "paginas": [37],
+                "diagrama": {"pagina": 37, "fen": "8/8/8/4k3/8/8/4K3/8", "caixa": [60, 80, 300, 290],
+                             "orientacao": "brancas"},
+                "paragrafos": [{k: p[k] for k in ("pagina", "indice", "prefixo", "sha", "caixa")}
+                               for p in exemplo["paragrafos"]]}
+    anotacao = {"exemplo": exemplo["exemplo"],
+                "paragrafos": [{k: p[k] for k in ("pagina", "indice", "funcao", "profundidade", "partida")}
+                               for p in exemplo["paragrafos"]],
+                "diagrama": {"tipo": "posicao", "lado": "w", "ancora": None, "motivo": "abre_partida"},
+                "partidas": exemplo["partidas"]}
+    gabarito = julgamento.montar(sorteado, anotacao, "Livro/livro.pdf")
+    assert vg.validar(gabarito) == []
+    assert [p["funcao"] for p in gabarito["paragrafos"]] == ["principal", "misto"]
+    assert gabarito["conferido"] is False and gabarito["conferido_por"] == "agente"

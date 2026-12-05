@@ -1,0 +1,64 @@
+{
+ "exemplo": "dvoretsky-aberto-05",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  337
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 337,
+   "indice": 4,
+   "prefixo": "16-72 W?",
+   "sha": "b4e0aa138c255475989190fb6c40fe18222e38fee36dbd67903977896648a00b",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 337,
+   "indice": 5,
+   "prefixo": "and here only 4.♔d5!=, for oth",
+   "sha": "b03a55b87c326b1368c2d2aa52a60bceaf8811b38f86283b3614601a9f03ef6b",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": "p1"
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 337,
+   "fen": "6R1/8/8/8/2K2r2/2P5/4k1p1/8 w - - 0 1",
+   "caixa": [
+    268,
+    966,
+    1062,
+    1761
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "w",
+   "ancora": null,
+   "motivo": "exercicio"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"6R1/8/8/8/2K2r2/2P5/4k1p1/8 w - - 0 4\"]\n[SetUp \"1\"]\n\n4. Kd5 *\n",
+   "inicio": {
+    "fen": "6R1/8/8/8/2K2r2/2P5/4k1p1/8 w - - 0 4",
+    "numero": 4,
+    "lado": "w",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

@@ -1,0 +1,719 @@
+{
+ "livro": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf",
+ "semente": 74,
+ "exemplos": [
+  {
+   "exemplo": "dvoretsky-aberto-01",
+   "capitulo": 4,
+   "paginas": [
+    214
+   ],
+   "diagrama": {
+    "pagina": 214,
+    "fen": "8/7P/kP6/4K3/8/8/1P6/2b5 w - - 0 1",
+    "caixa": [
+     268,
+     226,
+     1062,
+     1021
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 214,
+     "indice": 1,
+     "prefixo": "16-46 W?",
+     "sha": "98c0d43962bb5b4ed6f4faafa08e039d721809f6af7c5f465bfabe93f0c86611",
+     "caixa": null
+    },
+    {
+     "pagina": 214,
+     "indice": 2,
+     "prefixo": "5.♔d6! ♗xb2 6.♔c7! (Δ 7.b7) 6.",
+     "sha": "97c18398d17fca0037f4a6cdbd1e0f9be438c67680790aa20985e837045573b0",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-02",
+   "capitulo": 13,
+   "paginas": [
+    654
+   ],
+   "diagrama": {
+    "pagina": 654,
+    "fen": "2Q5/8/3p4/3kr3/5K2/8/8/8 b - - 0 1",
+    "caixa": [
+     268,
+     2031,
+     1062,
+     2826
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 654,
+     "indice": 8,
+     "prefixo": "13-18 B",
+     "sha": "e427196135fa804e24a3c90d04373ddaf06db369d7990b564d5da7a68afbd1ea",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 9,
+     "prefixo": "The first stage ends successfu",
+     "sha": "37af44bf5e4d3941cdfa337d631a753ce86fc4b0e7f549dd4e553c43620584ec",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 10,
+     "prefixo": "9...♖e4+ 10.♔f5 ♖e5+ 11.♔f6",
+     "sha": "9eef58ac0b9011ab105d4e09da174bd4a1d064a59247fb3428e08cc93d1b4cde",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 11,
+     "prefixo": "The second stage is also fulfi",
+     "sha": "d66a37efaf18afe5a30d760d1a59458d45a39196dbc8024d598d2f60e480a977",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 12,
+     "prefixo": "11...♖e4",
+     "sha": "14358545f8b643e5d102299075c81c8f98bd93a3148ccc6a69176a72d81a2ed9",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 13,
+     "prefixo": "Both 11...♖e1 12.♕b7+ ♔c5 13.♕",
+     "sha": "a4986c66d4dc4c98c7d4379af98cde6eb5f74e579fe76a1d8aa6b209a1208d1f",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 14,
+     "prefixo": "12.♕c3!",
+     "sha": "064f7e7be458dc9ccee742f74906b5bf5876c85ebf134ecac6b9f2b6faf2b276",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 15,
+     "prefixo": "A neat method that stems from ",
+     "sha": "8bbb7de2c60ec71392981ce6d03d817fec3c757960181e59e7445e17d2df26e9",
+     "caixa": null
+    },
+    {
+     "pagina": 654,
+     "indice": 16,
+     "prefixo": "12...♖e6+ (12...♖e5 13.♔f7!⨀) ",
+     "sha": "ff637d205c53a21d0fc8531212e085257f4d24601513746562265e331fab1f1c",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-03",
+   "capitulo": 11,
+   "paginas": [
+    596
+   ],
+   "diagrama": {
+    "pagina": 596,
+    "fen": "8/8/4B3/6k1/7p/5K2/2r3P1/8 b - - 0 1",
+    "caixa": [
+     268,
+     226,
+     1062,
+     1021
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 596,
+     "indice": 1,
+     "prefixo": "11-27 11/6 B?",
+     "sha": "88ea2009fa71e92ec6e5d70d5d71772c62287b0a761240bd9a4c0f40aadbd285",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 2,
+     "prefixo": "11/6. Moiseev-Botvinnik, USSR ",
+     "sha": "d7b8eb10f60c3e4ccda2655a4b3ccbb16acd63cc646aa1c595f091cadc1a2fad",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 3,
+     "prefixo": "Black’s position is won. The c",
+     "sha": "a912b613e319937924e0cb7bc5d611bacacbe8bb3f42ea6a03915d16be7a57e8",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 4,
+     "prefixo": "1...♖c7!!⨀ 2.♗h3",
+     "sha": "4092b4d497bc87b9d3545a939eca0b9c3371cdc7be95bf38587ec9fa8ca0d6f6",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 5,
+     "prefixo": "2.♔e4 ♖e7 3.♔e5 ♖e8⨀ is also b",
+     "sha": "e0ef90e144fb93d159365ae7713a11cf686b74bf1ae421ba434d6074ae4db591",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 6,
+     "prefixo": "2...♖c3+ 3.♔e4 ♖g3!⨀ 4.♔e5 ♖e3",
+     "sha": "1243ded5d6a61768edb1ae72edf137644d2b35d92b77cda648143fdb60dbf23a",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 7,
+     "prefixo": "The black king takes the key f",
+     "sha": "3981c5da8133482ae6b8cf7797154c9f33d3ed48ae4d6ce5c2a31fcedcd85e40",
+     "caixa": null
+    },
+    {
+     "pagina": 596,
+     "indice": 8,
+     "prefixo": "exchange sacrifice decides.",
+     "sha": "b289dbd413cd1e2f51841b825d7fde796eeaacb6e1a08fbfd5a8712dd649831f",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-04",
+   "capitulo": 1,
+   "paginas": [
+    44,
+    45
+   ],
+   "diagrama": {
+    "pagina": 44,
+    "fen": "6k1/p7/3K2p1/1P5p/7P/8/8/8 w - - 0 1",
+    "caixa": [
+     1580,
+     951,
+     2375,
+     1746
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 44,
+     "indice": 15,
+     "prefixo": "1-38 1/12 W?",
+     "sha": "b8001a9d06ae362f28c0571a9273921aba03538428b9febb2dbcc62215f74f80",
+     "caixa": null
+    },
+    {
+     "pagina": 44,
+     "indice": 16,
+     "prefixo": "1/12. R.Réti 1929",
+     "sha": "c74d5b6de0a2821f2d982ae103439e37ccdd4fb2d074095048d3abae9becab1d",
+     "caixa": null
+    },
+    {
+     "pagina": 44,
+     "indice": 17,
+     "prefixo": "First let us try 1.♔c6 g5! 2.♔",
+     "sha": "66e001d30d087ea4279d8ed6e7c182103f5a04f5ea0d4a02c8dd55b9c8904aa2",
+     "caixa": null
+    },
+    {
+     "pagina": 44,
+     "indice": 18,
+     "prefixo": "White cannot prevent ...g6-g5,",
+     "sha": "278f1e7b5b98e6e2f96be08fed89b2db1ce2cf4dff801606295965f138cd1ae1",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 0,
+     "prefixo": "We know enough to define the c",
+     "sha": "4085387e0ae30b2a3aeb0a34766e614bece2912fa8466104ade89cabc522f40b",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 1,
+     "prefixo": "or 1.♔g3 ♔e5–+",
+     "sha": "ffedb258540a1e812e5b132ea9e0905526c5bdcfc99f24144b430cee47cbd73c",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 2,
+     "prefixo": "The correspondence between the",
+     "sha": "5b321f1664ffaf8ed68a023a2c49d05f66ecd9a76f4d865d2700cd97d923c7f2",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 3,
+     "prefixo": "But what if White is on move? ",
+     "sha": "7da81b8234a1a8f302f4a697525d5ba3d313cefa3964f76cd5f13fa2145aced5",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 4,
+     "prefixo": "while after 1.♔d5, Black wins ",
+     "sha": "132a30d81992b721c3e702af2231381afb6cc9fc9ddad82775961863c8292019",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 5,
+     "prefixo": "Using the neighborhood princip",
+     "sha": "218c26dd7c898db11275b03f011fd8aac28a65c12c8eb0e22fdfb15d4cf69c95",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 6,
+     "prefixo": "1.♔d5! (1.♔e6? g5–+;",
+     "sha": "2d7d8c73f9b078ec425f4e5db3276ac0bb571ab1262c76753277d33a607b35a6",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 7,
+     "prefixo": "1.♔e5? ♔f7⨀–+)",
+     "sha": "a261e93e041dd07ed1346da54ab1bf58fe1de083c97ed1d05a74becfbf26a64e",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 8,
+     "prefixo": "1.♔d5! ♔f7",
+     "sha": "5adb1c32468d17af7b655ef9ceffe803a4aac06dc920dbc6f77753eb217afe1c",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 9,
+     "prefixo": "Or 1...♔g7 2.♔e4! ♔f6 3.♔f4 ♔e",
+     "sha": "29432803cba9872d6c65ad51c3e94c7880f3929997bfb74ae43d91eb895cd53c",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 10,
+     "prefixo": "4.♔e3!=, rather than 4.♔e5? ♔f",
+     "sha": "dee59e7382da2d35232caef288860d857d89e74f6b82ce5f30692551938b8b6c",
+     "caixa": null
+    },
+    {
+     "pagina": 45,
+     "indice": 11,
+     "prefixo": "2.♔e5! ♔e7 3.♔d5! ♔f6 (3...♔d7",
+     "sha": "1cb3fff1da5abc6d51f66cc92ffcfff098f1420ac7a486156c87290d3a2e7860",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-05",
+   "capitulo": 8,
+   "paginas": [
+    337
+   ],
+   "diagrama": {
+    "pagina": 337,
+    "fen": "6R1/8/8/8/2K2r2/2P5/4k1p1/8 w - - 0 1",
+    "caixa": [
+     268,
+     966,
+     1062,
+     1761
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 337,
+     "indice": 4,
+     "prefixo": "16-72 W?",
+     "sha": "b4e0aa138c255475989190fb6c40fe18222e38fee36dbd67903977896648a00b",
+     "caixa": null
+    },
+    {
+     "pagina": 337,
+     "indice": 5,
+     "prefixo": "and here only 4.♔d5!=, for oth",
+     "sha": "b03a55b87c326b1368c2d2aa52a60bceaf8811b38f86283b3614601a9f03ef6b",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-06",
+   "capitulo": 15,
+   "paginas": [
+    752
+   ],
+   "diagrama": {
+    "pagina": 752,
+    "fen": "6k1/8/4N3/8/4N2p/5K1P/p7/8 b - - 0 1",
+    "caixa": [
+     1580,
+     226,
+     2375,
+     1021
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 752,
+     "indice": 6,
+     "prefixo": "15-64 B",
+     "sha": "5cf700530bae7391806a9d980e7584d82ee284e84794cd96d45b73d77dffa9e5",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 7,
+     "prefixo": "After 1...a1=♕ 2.♘4g5, the bla",
+     "sha": "178a1d4d713a29e6b3209084a39d1652594ce1e34f3978cb43e6f832aa343eb3",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 8,
+     "prefixo": "1...♔f7!? 2.♘6g5+ ♔g6",
+     "sha": "f2616b3626bfa47ba7d58c0f3a1433854404d57850c6e6220be3ff3869611b72",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 9,
+     "prefixo": "The king is free, but White ma",
+     "sha": "79b3a2bb4dc263430f88a8ed4c4784142f6bd69ba3883d8f0879d493f015ef85",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 10,
+     "prefixo": "3.♔g2! a1=♕ 4.♘f3 ♔f5 5.♘fd2=",
+     "sha": "410960b37ae194961faee87785ee385a0e090e75c7e3bcd20158fc19f2521e0d",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 11,
+     "prefixo": "The black king cannot go farth",
+     "sha": "9763235e8b53e7f546cfbdf9fd4e182e0387dba4db9ac49f44de8775431458d4",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 12,
+     "prefixo": "Here is another example of thi",
+     "sha": "5473077b24e6553f0613edf2b201f42dbb6f4f257593cdd02fc2014567538fdf",
+     "caixa": null
+    },
+    {
+     "pagina": 752,
+     "indice": 13,
+     "prefixo": "K.Behting 1906",
+     "sha": "8fad4a0ea92f140c344dc3c5a078a8e55b739853ff07de301b0762466963eca3",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-07",
+   "capitulo": 7,
+   "paginas": [
+    322
+   ],
+   "diagrama": {
+    "pagina": 322,
+    "fen": "8/4k1K1/N7/1p1p4/1P1P4/P2b4/8/8 w - - 0 1",
+    "caixa": [
+     268,
+     1272,
+     1062,
+     2067
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 322,
+     "indice": 2,
+     "prefixo": "7-57 W",
+     "sha": "17fde05efdca79f8918da66d093d3bfc619179134307fb6854c497e9ca21f2fd",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 3,
+     "prefixo": "And White will not have an eas",
+     "sha": "a5c6813d2cdded94fad67d6d98797d895302370ec0dc6e893278ba114df3667a",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 4,
+     "prefixo": "(a) 24.♔f8 ♗g6 25.♘a7 ♗d3 26.♔",
+     "sha": "21555015b5a368876ac38b937714fbde2935c4bbac0e8ad26ddbab50b7c6beb5",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 5,
+     "prefixo": "♗e2 (26...♔f5 27.♔d7 ♔e4 28.♘c",
+     "sha": "44257624223b380a11312c92d3052779196b983fc73c8d25904f9a51e0fa1901",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 6,
+     "prefixo": "(b) 24.♘e5 ♔f5 (after the pass",
+     "sha": "037beaaec9ff3759e36a1d1a1e23171c1118556cdb9b59529f7dfa9c796177d1",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 7,
+     "prefixo": "10...♔e6",
+     "sha": "f1138242df9e28b8f8c84958bc9c5f0e68d3e118a5bd22921fb338610bea446b",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 8,
+     "prefixo": "10...♔d6!? was more precise, l",
+     "sha": "fc5b288a4f023b208ed27c243af65a6d0ea5eb4866a2e5c9deab0db178a5e1f3",
+     "caixa": null
+    },
+    {
+     "pagina": 322,
+     "indice": 9,
+     "prefixo": "11.♘c7+",
+     "sha": "970543dcec72e7bfe1d73ceb4246bbf7de2cf6657a33cc656b874395375a66b2",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-08",
+   "capitulo": 3,
+   "paginas": [
+    175
+   ],
+   "diagrama": {
+    "pagina": 175,
+    "fen": "8/8/2N1n1K1/1k6/7P/8/8/8 w - - 0 1",
+    "caixa": [
+     1580,
+     399,
+     2375,
+     1194
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 175,
+     "indice": 8,
+     "prefixo": "3-1 W",
+     "sha": "c9af727d33b354f4c8c2eea017ddbedc56844f4b9cef0c706b5bc40d6d52dd9a",
+     "caixa": null
+    },
+    {
+     "pagina": 175,
+     "indice": 9,
+     "prefixo": "1.♘d4+! ♘xd4 2.♔f6!+–",
+     "sha": "d32173787b0e1302730c9b8f25535157f148f363fef03cd7f5f3e34c6bb99288",
+     "caixa": null
+    },
+    {
+     "pagina": 175,
+     "indice": 10,
+     "prefixo": "The king goes, as we taught, o",
+     "sha": "c7db8c8238184935ae46f3890c17bbf4bcb66af7bfdd681bef0d5a1e790f6f35",
+     "caixa": null
+    },
+    {
+     "pagina": 175,
+     "indice": 11,
+     "prefixo": "2...♘c2 3.h5 ♘e3 4.♔g5! (the s",
+     "sha": "b0f4922e8d9f7be5eac87ab39459347c7cac15e8feca03f40130258b4f13cf92",
+     "caixa": null
+    },
+    {
+     "pagina": 175,
+     "indice": 12,
+     "prefixo": "In the next diagram, Black may",
+     "sha": "61c27a3974e46f755e18d5c38de53fb8b0c19e69605b7aa2e9d7649f3f6cb09b",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-09",
+   "capitulo": 5,
+   "paginas": [
+    248
+   ],
+   "diagrama": {
+    "pagina": 248,
+    "fen": "8/2p5/5p1p/5Bp1/3k4/2p2PbP/4K1P1/8 b - - 0 1",
+    "caixa": [
+     1580,
+     226,
+     2375,
+     1021
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 248,
+     "indice": 10,
+     "prefixo": "5-40 B?",
+     "sha": "7b4a9fc7c19291d0ee33a391813c60f2b9f77637b0028b2095f6342b9fa9bb40",
+     "caixa": null
+    },
+    {
+     "pagina": 248,
+     "indice": 11,
+     "prefixo": "Black’s plan is the same as in",
+     "sha": "4e6a73e17a4751324003da9eb0e4f2cc809526ae5bbc9c9b2330e45d73efc134",
+     "caixa": null
+    },
+    {
+     "pagina": 248,
+     "indice": 12,
+     "prefixo": "1...♔e5 2.♗c2 ♔f4 3.♗b1 ♗h2 4.",
+     "sha": "2ba6441b7501ee0bef087ee53a2b10984fcced98ce1f595e29b6dd060dd6fba9",
+     "caixa": null
+    },
+    {
+     "pagina": 248,
+     "indice": 13,
+     "prefixo": "5.♔xg1 ♔e3 6.♔f1 ♔d2 would los",
+     "sha": "e96ba80105bb2607d0686c7651b35c5712363f6c3a5cc4f7dd4c01809bd82889",
+     "caixa": null
+    },
+    {
+     "pagina": 248,
+     "indice": 14,
+     "prefixo": "5...♔g3 6.♔f1",
+     "sha": "deee713f9b8cace4886687b1a22d528601d57a756acfed706f5a0a3b708c5eed",
+     "caixa": null
+    }
+   ]
+  },
+  {
+   "exemplo": "dvoretsky-aberto-10",
+   "capitulo": 12,
+   "paginas": [
+    634,
+    635
+   ],
+   "diagrama": {
+    "pagina": 634,
+    "fen": "8/7Q/p4k2/1p4q1/1P2p3/P6P/7K/8 b - - 0 1",
+    "caixa": [
+     1580,
+     226,
+     2375,
+     1021
+    ],
+    "orientacao": "brancas"
+   },
+   "paragrafos": [
+    {
+     "pagina": 634,
+     "indice": 10,
+     "prefixo": "12-33 B?",
+     "sha": "0dde950fb386266a208830d319959fc79058f932a8116f3a563623e99c8d7fd0",
+     "caixa": null
+    },
+    {
+     "pagina": 634,
+     "indice": 11,
+     "prefixo": "Black obviously stands better ",
+     "sha": "e66a494d59f965f852f77bd8d66e47f29b5437030585dc02564d1f09d3147089",
+     "caixa": null
+    },
+    {
+     "pagina": 634,
+     "indice": 12,
+     "prefixo": "1...e3? is harmless in view of",
+     "sha": "ec9175581e2cd3d82d62b3986100d62cbe27df2060165be1298df53be16ea1f5",
+     "caixa": null
+    },
+    {
+     "pagina": 634,
+     "indice": 13,
+     "prefixo": "The try to activate the king i",
+     "sha": "5d91279a7395399578e442b3f93194f6983513ef229e83e10f5755930e8abd90",
+     "caixa": null
+    },
+    {
+     "pagina": 635,
+     "indice": 0,
+     "prefixo": "However, instead of the exchan",
+     "sha": "4ba3b788c7173e4eb83a33ae74e2fb3ab938b233f882d1158a02d821a15ac841",
+     "caixa": null
+    },
+    {
+     "pagina": 635,
+     "indice": 1,
+     "prefixo": "After 1...♕d2+! 2.♔g3 e3? Blac",
+     "sha": "217ce538f968bdeb92dae867458bf2012a70bb3c36de4b50b1aaa95e1be4e9f1",
+     "caixa": null
+    },
+    {
+     "pagina": 635,
+     "indice": 2,
+     "prefixo": "However, 2...♕e3+ (instead of ",
+     "sha": "9daad7c51902a0984a61ab353f734f51d778cf70b9d5ea9baa6308d5c0fbe3d6",
+     "caixa": null
+    },
+    {
+     "pagina": 635,
+     "indice": 3,
+     "prefixo": "1...♕f4+ 2.♔g1 ♕g3+? (Black st",
+     "sha": "d621fe893ddb8fd2219f3692092965a3b6cbe9e3f61e643624b41204148b3bd9",
+     "caixa": null
+    },
+    {
+     "pagina": 635,
+     "indice": 4,
+     "prefixo": "The white king has managed to ",
+     "sha": "1d0f5d1c28d929d620ae3834bf14bf82e568006fe5f019de443b0329d4b58622",
+     "caixa": null
+    },
+    {
+     "pagina": 635,
+     "indice": 5,
+     "prefixo": "4...♔e5 5.♕c7+",
+     "sha": "4b2d00a484f974f5bf5bee69902711493847c13e1c25cc1b8f1dee40c74685ec",
+     "caixa": null
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "exemplo": "aagaard-calculation-p030",
+ "livro": {
+  "arquivo": "Aagaard - Grandmaster Preparation - Calculation (2012) (2)/Aagaard - Grandmaster Preparation - Calculation (2012) (2).pdf"
+ },
+ "referencia": "aagaard_calculation_p030.txt",
+ "paginas": [
+  30
+ ],
+ "conferido": false,
+ "conferido_por": null,
+ "paragrafos": [
+  {
+   "pagina": 30,
+   "indice": 0,
+   "prefixo": "8. Gashimov – Navara, Wijk aan",
+   "sha": "6d5a1e543ac936483d34694a8d1eecfbc7a172b2688f1376c25534691438c726",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 1,
+   "prefixo": "25.♖xc7! Amazingly Gashimov mi",
+   "sha": "96bf40458e5fee4a75219a72328d0f49ffbed6dac2afa33679e96f2614c91b05",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 2,
+   "prefixo": "9. El Debs – Valhondo Morales,",
+   "sha": "e17ca30116ac85f51aff95f5360248610a995356589970abe35c57cd42a7f6f7",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 3,
+   "prefixo": "The unprotected knight on c6 i",
+   "sha": "b494b4cd2d45483f7175fd188cd4cef0351c45efb1d7561968d75136e85d254c",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 4,
+   "prefixo": "10. Brandenburg – Grover, Wijk",
+   "sha": "5d9bb58eeb1d09f7ed60067a1df80556707895d54fb98b72c1a95d0b16f5618e",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 5,
+   "prefixo": "This game was drawn after a co",
+   "sha": "3b519bf438694b7e44336a27cd2bdf685bd90b4dc50ac59a70b9a4d1f8d58605",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 6,
+   "prefixo": "But Black could have won with ",
+   "sha": "e9f1b82bd526af433624302040e0b17f9cc749ee670ac32e25df383b6a35bc58",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 7,
+   "prefixo": "11. B. Smith – Laznicka, Phila",
+   "sha": "5b62e9c19400cfbd0c1619eb6cc92914deec1c02f71d85202a6bd9a46b0921e7",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 8,
+   "prefixo": "After 27...♔e6? the game was m",
+   "sha": "bf370b5bdebab4ac9158d3a075879496d5f6af4a1c0427925bf5d7901fabfe11",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 9,
+   "prefixo": "12. Baklan – Getz, Reykjavik 2",
+   "sha": "f0b351252ca924091c8476df6b9e4f56d81756fec97cd74582b34daa54f96032",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 30,
+   "indice": 10,
+   "prefixo": "White was able to ruin the bla",
+   "sha": "6e0ac5aa51ac68d88063711a179504c27d3628e510ac048a787e1c0780136213",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [],
+ "partidas": [],
+ "exercicios": []
+}

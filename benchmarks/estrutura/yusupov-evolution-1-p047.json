@@ -1,0 +1,247 @@
+{
+ "exemplo": "yusupov-evolution-1-p047",
+ "livro": {
+  "arquivo": "Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable/Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable.pdf"
+ },
+ "referencia": "yusupov_evolution_1_p047.txt",
+ "paginas": [
+  47
+ ],
+ "conferido": false,
+ "conferido_por": null,
+ "paragrafos": [
+  {
+   "pagina": 47,
+   "indice": 0,
+   "prefixo": "CHAPTER 5",
+   "sha": "6b5eb0fc805dfc4b78ee89502f289c72a60802f42083757f72220d3cc000902c",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 1,
+   "prefixo": "Contents",
+   "sha": "437aea62a5bd6ad4762e494c81b88532809a231477c82bdecf6fd6636908b7ab",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 2,
+   "prefixo": "✓ Two methods",
+   "sha": "dc0ace5abae399facc9d25dd2942f4b937c8ae705962333f2e67017401058e11",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 3,
+   "prefixo": "✓ How to force an exchange of ",
+   "sha": "33a7b2b8993181161af6c4a3aa4b719693605fb5c065c64db6d58bb9c7a1e030",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 4,
+   "prefixo": "✓ Combining both methods",
+   "sha": "26e9e38d4fb8a23e900d8e78d29dc8bb5c32d0401e8afe4fec154e041e5fb914",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 5,
+   "prefixo": "Diagram 5-1",
+   "sha": "9f6898c5202f29e5c937bf92b8a1dc773a33a70085ad6f608912f6b956cfb35d",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 6,
+   "prefixo": "Realizing a material advantage",
+   "sha": "8157cfa1363b451f34bf270efe75df6be189191b09ae76b32c833f15ab5df76f",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 7,
+   "prefixo": "This important practical theme",
+   "sha": "14a4123421ad8652401bf19af3a1f32fa1cea516ff53cc343d0bd42f1b33b15a",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 8,
+   "prefixo": "We can play for an attack with",
+   "sha": "862a1a8c0458b7f262bfea00856ce2579439fa8970366c4fd9d19995ebe2288e",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 9,
+   "prefixo": "The second method is used more",
+   "sha": "a511662e838478f01bef93a736330d10108b06d8841e38b2fd7eb29c588ae78d",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 10,
+   "prefixo": "In some cases both methods can",
+   "sha": "3608528fcb622ad93b9cf5f31d6e542d52f9d4afd89c16baca4ffbd1dc8a5b35",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 11,
+   "prefixo": "We shall look at some practica",
+   "sha": "0c6782e3dec442d90a1c0c910222bb7d4cd929ad12482dcb76d1025335b1ed91",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 12,
+   "prefixo": "Diagram 5-1",
+   "sha": "9f6898c5202f29e5c937bf92b8a1dc773a33a70085ad6f608912f6b956cfb35d",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 13,
+   "prefixo": "A.Yusupov – A.Reuss",
+   "sha": "c3b8e0326f67a7faf53eb25572d8c535d2f680fe6bd055acf6164a561c52ee38",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 14,
+   "prefixo": "German Ch, Altenkirchen 2005",
+   "sha": "e18c058ccb93465fec0f3c04fb84b7dd0f6984e71a27daa5edb6aeed96d60130",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 15,
+   "prefixo": "1...♘e4?",
+   "sha": "58120a9a0ad1de47c8340cadf66ad0b7cafc04ef0880fab6d5ff4242be3d8352",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 16,
+   "prefixo": "This move allows White to occu",
+   "sha": "173e9dbef582f497b7a67ac1c6ca886582ef78ac3b5f5ddde58cec7d7f351c3a",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 17,
+   "prefixo": "1...♘g4! is correct. Then afte",
+   "sha": "d1f49371e373f3c78e47b7c88058c0731a257a38a6ceb2b125fecd613a311db1",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 18,
+   "prefixo": "2.♗xe4 dxe4 3.♘e5 ♖ac8 4.♖c1 ♔",
+   "sha": "3cab61b18231c4c3ef028414f217a34a12ebd12d21cd545f971ce24e7d5ba72d",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 19,
+   "prefixo": "It is correct to take the cent",
+   "sha": "9a40639c08f0a146a02cc9bc8b4bd115246a4dfb47ed05d2da3e1326be108dea",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 20,
+   "prefixo": "5...c5 6.♕f4 cxb4",
+   "sha": "ced236cf6d8add15ce51453d50a8937c7d12669e8c9b086ee159e532f74b7f5b",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 21,
+   "prefixo": "6...f6 7.♘d3 ♕d7 would not be ",
+   "sha": "f9b56126d22a3bd48b157dac0b64083d7b07853e2a3200f29f9597c5c11de9d9",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 47,
+   "indice": 22,
+   "prefixo": "46",
+   "sha": "25fc0e7096fc653718202dc30b0c580b8ab87eac11a700cba03a7c021bc35b0c",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [],
+ "partidas": [],
+ "exercicios": []
+}

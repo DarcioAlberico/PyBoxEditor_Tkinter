@@ -1,0 +1,205 @@
+{
+ "exemplo": "dvoretsky-aberto-04",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  44,
+  45
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 44,
+   "indice": 15,
+   "prefixo": "1-38 1/12 W?",
+   "sha": "b8001a9d06ae362f28c0571a9273921aba03538428b9febb2dbcc62215f74f80",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 44,
+   "indice": 16,
+   "prefixo": "1/12. R.Réti 1929",
+   "sha": "c74d5b6de0a2821f2d982ae103439e37ccdd4fb2d074095048d3abae9becab1d",
+   "caixa": null,
+   "funcao": "cabecalho_partida",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 44,
+   "indice": 17,
+   "prefixo": "First let us try 1.♔c6 g5! 2.♔",
+   "sha": "66e001d30d087ea4279d8ed6e7c182103f5a04f5ea0d4a02c8dd55b9c8904aa2",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 44,
+   "indice": 18,
+   "prefixo": "White cannot prevent ...g6-g5,",
+   "sha": "278f1e7b5b98e6e2f96be08fed89b2db1ce2cf4dff801606295965f138cd1ae1",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 0,
+   "prefixo": "We know enough to define the c",
+   "sha": "4085387e0ae30b2a3aeb0a34766e614bece2912fa8466104ade89cabc522f40b",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 1,
+   "prefixo": "or 1.♔g3 ♔e5–+",
+   "sha": "ffedb258540a1e812e5b132ea9e0905526c5bdcfc99f24144b430cee47cbd73c",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 2,
+   "prefixo": "The correspondence between the",
+   "sha": "5b321f1664ffaf8ed68a023a2c49d05f66ecd9a76f4d865d2700cd97d923c7f2",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 3,
+   "prefixo": "But what if White is on move? ",
+   "sha": "7da81b8234a1a8f302f4a697525d5ba3d313cefa3964f76cd5f13fa2145aced5",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 4,
+   "prefixo": "while after 1.♔d5, Black wins ",
+   "sha": "132a30d81992b721c3e702af2231381afb6cc9fc9ddad82775961863c8292019",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 5,
+   "prefixo": "Using the neighborhood princip",
+   "sha": "218c26dd7c898db11275b03f011fd8aac28a65c12c8eb0e22fdfb15d4cf69c95",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 45,
+   "indice": 6,
+   "prefixo": "1.♔d5! (1.♔e6? g5–+;",
+   "sha": "2d7d8c73f9b078ec425f4e5db3276ac0bb571ab1262c76753277d33a607b35a6",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 45,
+   "indice": 7,
+   "prefixo": "1.♔e5? ♔f7⨀–+)",
+   "sha": "a261e93e041dd07ed1346da54ab1bf58fe1de083c97ed1d05a74becfbf26a64e",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 45,
+   "indice": 8,
+   "prefixo": "1.♔d5! ♔f7",
+   "sha": "5adb1c32468d17af7b655ef9ceffe803a4aac06dc920dbc6f77753eb217afe1c",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 45,
+   "indice": 9,
+   "prefixo": "Or 1...♔g7 2.♔e4! ♔f6 3.♔f4 ♔e",
+   "sha": "29432803cba9872d6c65ad51c3e94c7880f3929997bfb74ae43d91eb895cd53c",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 45,
+   "indice": 10,
+   "prefixo": "4.♔e3!=, rather than 4.♔e5? ♔f",
+   "sha": "dee59e7382da2d35232caef288860d857d89e74f6b82ce5f30692551938b8b6c",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 45,
+   "indice": 11,
+   "prefixo": "2.♔e5! ♔e7 3.♔d5! ♔f6 (3...♔d7",
+   "sha": "1cb3fff1da5abc6d51f66cc92ffcfff098f1420ac7a486156c87290d3a2e7860",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 44,
+   "fen": "6k1/p7/3K2p1/1P5p/7P/8/8/8 w - - 0 1",
+   "caixa": [
+    1580,
+    951,
+    2375,
+    1746
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "w",
+   "ancora": null,
+   "motivo": "exercicio"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"6k1/p7/3K2p1/1P5p/7P/8/8/8 w - - 0 1\"]\n[SetUp \"1\"]\n\n1. Kd5 (1. Kc6 g5 2. Kb7 (2. hxg5 h4) 2... g4) (1. Ke6 g5) (1. Ke5 Kf7) 1... Kf7 (1... Kg7 2. Ke4 Kf6 3. Kf4 Ke7 4. Ke3 (4. Ke5 Kf7) (4. Kg5 Kf7 5. Kf4 Kf6)) 2. Ke5 Ke7 3. Kd5 Kf6 (3... Kd7 4. Ke5 Kc7 5. Kd5) 4. Kc6 g5 5. hxg5+ Kxg5 6. Kb7 *\n",
+   "inicio": {
+    "fen": "6k1/p7/3K2p1/1P5p/7P/8/8/8 w - - 0 1",
+    "numero": 1,
+    "lado": "w",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

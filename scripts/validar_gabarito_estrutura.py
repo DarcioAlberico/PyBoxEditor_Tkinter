@@ -174,7 +174,8 @@ def denominador_do_fen_exato(gabarito: dict) -> int:
 def gabaritos() -> list[Path]:
     """Os gabaritos do repositório: `benchmarks/estrutura/<livro>-p<NNN>.json` e os do agente."""
     pasta = RAIZ / "benchmarks" / "estrutura"
-    return sorted(set(pasta.glob("*-p[0-9][0-9][0-9]*.json")) | set((pasta / "gabarito_do_agente").glob("*.json")))
+    do_agente = {p for p in (pasta / "gabarito_do_agente").glob("*.json") if p.name.startswith("dvoretsky-")}
+    return sorted(set(pasta.glob("*-p[0-9][0-9][0-9]*.json")) | do_agente)
 
 
 def referencia_de(gabarito: dict) -> Optional[list[str]]:

@@ -1,0 +1,669 @@
+{
+ "exemplo": "yusupov-evolution-1-p034",
+ "livro": {
+  "arquivo": "Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable/Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable.pdf"
+ },
+ "referencia": "yusupov_evolution_1_p034.txt",
+ "paginas": [
+  34
+ ],
+ "conferido": false,
+ "conferido_por": null,
+ "paragrafos": [
+  {
+   "pagina": 34,
+   "indice": 0,
+   "prefixo": "Solutions",
+   "sha": "900fe12faa2658c32e12a164133effea50bbdf97b401b4c872b1fcbe8d6b9205",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 1,
+   "prefixo": "Ex. 3-1",
+   "sha": "cd91c2de4da9067676b20c9e27d55c34d2ad827dbdd2ecfb2037808cd9852adb",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 2,
+   "prefixo": "J.Bolbochan – L.Pachman",
+   "sha": "411aaba4388460a200caae87906adcbaccbeefcf7e3abc3bae37cfbee6d09165",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 3,
+   "prefixo": "Moscow Olympiad 1956",
+   "sha": "ccb1c4081d5e7a9666d606a21f10511b633894745a67d55786a283b57216da8d",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 4,
+   "prefixo": "1.♕xf7+! ♔xf7 2.♗xe6#",
+   "sha": "a9046ba12677fb070e6fbfeac592567c9e0139e854b71450603aac69788e637c",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 5,
+   "prefixo": "(1 point)",
+   "sha": "80d6c60a6726ba5bb7a80844f6c8ad08b699691f3a25626236713177ef368385",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 6,
+   "prefixo": "Ex. 3-2",
+   "sha": "82d3fc7b46c230a593ffdf561f1e9fcfe31c185ece4f47a03f3910ed72a9be6c",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 7,
+   "prefixo": "S.Urusov – Kalinovsky",
+   "sha": "3c5449461093d00c7ca2476af9311a648c93b171017912bf8b8f0884e09a9b33",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 8,
+   "prefixo": "St Petersburg 1880",
+   "sha": "9d78f1f8e1d6ca7171b2ffeb64b4cb42acd138842de1059af389608177b5393b",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 9,
+   "prefixo": "1.♕g5+!! fxg5",
+   "sha": "58fbab7be770776990ab8daef208a812c93a731896887aee2dd573959280c2b4",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 10,
+   "prefixo": "1...♔f7 2.♕g7+ ♔e8 3.♕e7#",
+   "sha": "24b5c9e3e489feb4f0624d3cbfb5a90f51b42c2197c490d80c1aebd88c0893bc",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 11,
+   "prefixo": "2.♘h6+! ♔h8 3.♗b2+ ♖f6 4.♗xf6#",
+   "sha": "222e94437e234525afc112bf8cb3c42898fac5cdfb8a76efa62f2aa6da66d2ea",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 12,
+   "prefixo": "(1 point)",
+   "sha": "80d6c60a6726ba5bb7a80844f6c8ad08b699691f3a25626236713177ef368385",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 13,
+   "prefixo": "Ex. 3-3",
+   "sha": "06655e72fc210050e834edd0611435549744345d61a9a8f17cefd1c7c4e4f991",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 14,
+   "prefixo": "Em.Lasker – W.Steinitz",
+   "sha": "89829ed204742d62dddead30f7c776d0efa8c77d3844f159affcb5437f38a772",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 15,
+   "prefixo": "St Petersburg 1895",
+   "sha": "8f45f3ae18e59b550677fdbc27a489e6365f26d3972db4a99ae49570d032f475",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 16,
+   "prefixo": "1.♕xf4!!",
+   "sha": "afaad3fbf84b462a7d8976645738a320606895fcd71bb691114f69f1ab8c1fec",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 17,
+   "prefixo": "White can play his moves in a ",
+   "sha": "70cf8a06297996101ce0475c65a6ca1c25000476470d79bc8113fd6d48193b10",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 18,
+   "prefixo": "1...exf4 2.♘f6!",
+   "sha": "9d8b41f461c49d125ba681e06c32a1370b1c0604e1279ac1212db6a7a7d9920c",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 19,
+   "prefixo": "(1 point)",
+   "sha": "80d6c60a6726ba5bb7a80844f6c8ad08b699691f3a25626236713177ef368385",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 20,
+   "prefixo": "2...♘e6",
+   "sha": "b288aac410f0bd171699f1ee9d53992ed67252e49dfdd715d7ee1553b7659315",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 21,
+   "prefixo": "The black queen cannot flee: 2",
+   "sha": "78442b16b4311e285ff22ee21df142398678f19cf01ed7762b282ae311eb1959",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 22,
+   "prefixo": "(another 1 point for this vari",
+   "sha": "ab374259f4aa823d675e63a6729f27e6f58c80513be1c682c3770115fcab3caf",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 23,
+   "prefixo": "If 2...h6 then 3.♘xd7 hxg5 4.♘",
+   "sha": "6d7cfa05d8839b9ccef37b6b718844fd09025e21922be93894cb6e032fb6ccf3",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 24,
+   "prefixo": "3.♘xd7+-",
+   "sha": "b5c59ab6a1171bcb65fe2c9a8dd490836b70a03ed3c46b783faf913e6a962994",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 25,
+   "prefixo": "Ex. 3-4",
+   "sha": "cb363e68dc0d37132610ea0abb5becf5b350cf960baf11c00ece2290ed1f290c",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 26,
+   "prefixo": "Variation from the game",
+   "sha": "f771a65e5eddcf1bc8b31178e9e43b3b00fe1705b205195049030c9ab33c6556",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 27,
+   "prefixo": "S.Tarrasch – S.Tartakower",
+   "sha": "07da81e1d819b7034f33622087197286a5df6418a1e210342834b630c915a06f",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 28,
+   "prefixo": "Berlin 1920",
+   "sha": "ec5bd142e6eeaee12cdc6e5fd52f6f7cb7030480bf8623912f62196fa263b350",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 29,
+   "prefixo": "1.♕xc4!!",
+   "sha": "798442725c2e41d1742caad5484b236c7ada0ec5311dd6e928bccee9fb8408e3",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 30,
+   "prefixo": "(1 point)",
+   "sha": "80d6c60a6726ba5bb7a80844f6c8ad08b699691f3a25626236713177ef368385",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 31,
+   "prefixo": "1...♕xc4 2.♗f5+ ♖d7",
+   "sha": "bd0bc125cb01808f74aaa43a0af68f13213e2746fbb07971fc95763faf15bd29",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 32,
+   "prefixo": "2...♕e6 is more resilient: 3.♖",
+   "sha": "45c7625f4ae0ed0a9926abce2dcce76da303a89cd79d427bebea278884b81509",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 33,
+   "prefixo": "3.♖e8+ ♘d8 4.♘e5",
+   "sha": "49a51aaebcc5a63c9bd026d41d40a6b435db0dc69b8f36dc55ebbc7dc9d5070e",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 34,
+   "prefixo": "(another 1 point)",
+   "sha": "dc7b3a92cf017b6ed52ce830d07200540beb2d5864f89f861fb3c383b303cf8e",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 35,
+   "prefixo": "4.♖xf8 is just as good: 4...♖x",
+   "sha": "b56e7885bd29f78a9588cc5e8ff980bc8c8172bcd20f3a05d72774405ed23d8d",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 36,
+   "prefixo": "4...♕b5",
+   "sha": "2913b145b3b68388f10a64af184d05eb404221a50aa1f4f67a264989fa307923",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 37,
+   "prefixo": "4...♕c7 5.♗xd7+ ♔b8 6.♖xd8+ ♕x",
+   "sha": "291ed44848d4594aca1d83e2ee2116854dadeb9c32e9ff9c29ecb743b25b6d25",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 38,
+   "prefixo": "5.♖c1+ ♗c5 6.♘xd7+- ♖xe8 7.♘b6",
+   "sha": "6616fa39c0bbbb3fc52e951ae040e2bd0ccd9a3b1c403492e739a85d43ea515d",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 39,
+   "prefixo": "Ex. 3-5",
+   "sha": "0291e7c981626a2b76f19b5d57a3fc4568df66ca2cf2cc5ad5da79a4ca5414dc",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 40,
+   "prefixo": "K.Emmrich – B.Moritz",
+   "sha": "4ce50869211ef02d53dd4b5998b41f6e974ffcfceac452a328d5091cf0b3eee5",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 41,
+   "prefixo": "Germany 1922",
+   "sha": "e922122bba5cecc9754b5800a80a629af44352c7d4ce650b2855a7bae4624d85",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 42,
+   "prefixo": "In the game, Black went on to ",
+   "sha": "968efd67f45b33a0d70960ecae66ad214c51dc9013352a1ac694952d96f356e5",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 43,
+   "prefixo": "1...♕xh2+!! 2.♔xh2 ♘g4+ 3.♔g1 ",
+   "sha": "897d9942f07c293a62622cb4fa5b061158d07604ec8ee995f1cb7c9dd35d0e21",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 44,
+   "prefixo": "(1 point)",
+   "sha": "80d6c60a6726ba5bb7a80844f6c8ad08b699691f3a25626236713177ef368385",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 45,
+   "prefixo": "Ex. 3-6",
+   "sha": "eebccfbe66583fa4cf7b4cdcee779083c41279d0802c5423f02237c60d0a8efc",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 46,
+   "prefixo": "M.Tal – Miller",
+   "sha": "c7c0818f61f66eb4a2af135965ea313d02fbe45a4018f6708ac2f058ab024d70",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 47,
+   "prefixo": "Los Angeles 1988",
+   "sha": "d526860f86d6469fb4bab0bd8d642b8f40c8970c3af52441e276958afee786f6",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 48,
+   "prefixo": "1.h4!!",
+   "sha": "87cca70e7ebd538a8814e60a6bcdd3da586436afe8b7972bb568b3d3ab5c76de",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 49,
+   "prefixo": "(2 points)",
+   "sha": "6a4526754d2db808c28a5d0a752c9b00df482d8bd365866e3f012734f7808be8",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 50,
+   "prefixo": "Of course not 1.♕xe5?? ♖f1#.",
+   "sha": "5a3131e5ae1c244d34ccf8923ce37eae87a29fda45ee9e3e3488c8a2501be422",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 51,
+   "prefixo": "1...♕g3",
+   "sha": "fe722ed3fff45e09c851fe569570e65d48994f01eaf345978cc730279bad157f",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 52,
+   "prefixo": "If 1...♕xe2 then 2.♘xc7#.",
+   "sha": "81252f6abb6b70af56bbd995514084d2860bf71616bcca74e80fae45dda89f11",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 53,
+   "prefixo": "2.♖d1!",
+   "sha": "94886204192bc5ae7f1bda018fafa78bd94cbc9671fb7aea53ba6fa782ce4460",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 54,
+   "prefixo": "(another 1 point)",
+   "sha": "dc7b3a92cf017b6ed52ce830d07200540beb2d5864f89f861fb3c383b303cf8e",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 55,
+   "prefixo": "Threatening both ♖xd5 and ♖d3.",
+   "sha": "d88ba6f3cb3c6f26712b7fce03ff91fa06fd6ac4055ef0d6b792a23598080beb",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 56,
+   "prefixo": "2...♖f2",
+   "sha": "54225067ad99de06ab0179241ca35b13eba2d310c0446fb2b97f3ece327a3d32",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 57,
+   "prefixo": "2...c6 is met by 3.♖d3 ♕b8 4.♖",
+   "sha": "8bd5f030f37689655bb43353ead5223bcac38e7bbedefc0cf8ac5be3c82c774a",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 58,
+   "prefixo": "3.♕xf2!!",
+   "sha": "918ccee665e13ca0d48dcec008fcedb71ffefb4dcbb26b6d6a3f54f6d9f32880",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 59,
+   "prefixo": "(another 1 point)",
+   "sha": "dc7b3a92cf017b6ed52ce830d07200540beb2d5864f89f861fb3c383b303cf8e",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 60,
+   "prefixo": "3.♘xc7+ also wins: 3...♕xc7 4.",
+   "sha": "cb01dd41ede0b7f813b524643cafd51555a8b84896a8d71dc1902df0c85ef9cf",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 61,
+   "prefixo": "3...♗xf2",
+   "sha": "a70d5ed6cab12f6f5e9df7e1cc38f3af7637567119463a034264bff8e3c51563",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 62,
+   "prefixo": "3...♕xf2 4.♘xc7+ ♔f8 5.e7++-",
+   "sha": "465c7f35c478d5c9b67ef6bee485dc415ca24610e3c8f77eb1112582d17d3adf",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 34,
+   "indice": 63,
+   "prefixo": "4.♖xd5+-",
+   "sha": "ffcea18ab236d7fb31c0389a99ebca92fadd5f9d8c3a96da291a2a7fc03d7801",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[Event \"?\"]\n[Site \"?\"]\n[Date \"????.??.??\"]\n[Round \"?\"]\n[White \"?\"]\n[Black \"?\"]\n[Result \"*\"]\n[Annotator \"motor de estrutura, partida 645f17996539 (integra)\"]\n\n1. h4 $1 $3 $4 $18 { p. 35 } *",
+   "inicio": {
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "numero": 1,
+    "lado": "w",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

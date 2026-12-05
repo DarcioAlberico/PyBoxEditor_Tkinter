@@ -111,6 +111,23 @@ def pacote_cego(exemplo: dict) -> dict:
             "paragrafos": [{k: v for k, v in p.items() if k not in CHAVES_DO_MOTOR} for p in exemplo["paragrafos"]]}
 
 
+def montar(sorteado: dict, anotacao: dict, livro: str) -> dict:
+    """O gabarito de um exemplo: o que o sorteio guardou sem texto (página, índice, prefixo, SHA e
+    caixa de cada parágrafo; o FEN, a caixa e a orientação do diagrama) com o que a anotação diz
+    (função, profundidade e partida de cada parágrafo; tipo, lado e âncora do diagrama; as partidas)."""
+    por_paragrafo = {(p["pagina"], p["indice"]): p for p in anotacao["paragrafos"]}
+    paragrafos = []
+    for p in sorteado["paragrafos"]:
+        anotado = por_paragrafo.get((p["pagina"], p["indice"]), {})
+        paragrafos.append({**p, "funcao": anotado.get("funcao", ""), "profundidade": anotado.get("profundidade", 0),
+                           "partida": anotado.get("partida")})
+    diagrama = {**sorteado["diagrama"], **{k: v for k, v in anotacao["diagrama"].items()
+                                           if k in ("tipo", "lado", "ancora", "motivo")}}
+    return {"exemplo": sorteado["exemplo"], "livro": {"arquivo": livro}, "paginas": sorteado["paginas"],
+            "conferido": False, "conferido_por": "agente", "paragrafos": paragrafos, "diagramas": [diagrama],
+            "partidas": anotacao["partidas"], "exercicios": []}
+
+
 # ----------------------------------------------------------------------
 # Os trancados
 # ----------------------------------------------------------------------
@@ -235,6 +252,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--comparar", nargs=2, type=Path, metavar=("A", "B"))
     parser.add_argument("--medir-trancadas", action="store_true")
+    parser.add_argument("--trancar", type=Path, default=None, metavar="PASTA",
+                        help="tranca os gabaritos da pasta (a sessão anotadora): pede --sal e a chave na variável")
+    parser.add_argument("--sal", default=None)
     parser.add_argument("--fase", default="")
     parser.add_argument("--reabrir", default=None, metavar="MOTIVO")
     args = parser.parse_args(argv)
@@ -243,6 +263,15 @@ def main(argv: Optional[list[str]] = None) -> int:
         resultado = comparar(a, b)
         print(json.dumps(resultado, ensure_ascii=False, indent=1))
         return 0 if resultado["kappa"] is not None and resultado["kappa"] >= KAPPA_MINIMO else 1
+    if args.trancar:
+        chave = os.environ.get(VARIAVEL_DA_CHAVE)
+        if not chave or not args.sal:
+            raise SystemExit(f"--trancar pede --sal e a chave em {VARIAVEL_DA_CHAVE}")
+        gabaritos = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(args.trancar.glob("*.json"))]
+        paginas = sorted({pagina for g in gabaritos for pagina in g["paginas"]})
+        registro = trancar(gabaritos, paginas, args.sal, chave.encode("utf-8"))
+        print(f"{len(registro['anotacoes'])} anotações trancadas; o registro está em {TRANCADAS}")
+        return 0
     if args.medir_trancadas:
         chave = os.environ.get(VARIAVEL_DA_CHAVE)
         if not chave or not args.fase:

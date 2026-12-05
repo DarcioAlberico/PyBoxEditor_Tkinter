@@ -1,0 +1,124 @@
+{
+ "exemplo": "dvoretsky-aberto-07",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  322
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 322,
+   "indice": 2,
+   "prefixo": "7-57 W",
+   "sha": "17fde05efdca79f8918da66d093d3bfc619179134307fb6854c497e9ca21f2fd",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 322,
+   "indice": 3,
+   "prefixo": "And White will not have an eas",
+   "sha": "a5c6813d2cdded94fad67d6d98797d895302370ec0dc6e893278ba114df3667a",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 322,
+   "indice": 4,
+   "prefixo": "(a) 24.♔f8 ♗g6 25.♘a7 ♗d3 26.♔",
+   "sha": "21555015b5a368876ac38b937714fbde2935c4bbac0e8ad26ddbab50b7c6beb5",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 322,
+   "indice": 5,
+   "prefixo": "♗e2 (26...♔f5 27.♔d7 ♔e4 28.♘c",
+   "sha": "44257624223b380a11312c92d3052779196b983fc73c8d25904f9a51e0fa1901",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 322,
+   "indice": 6,
+   "prefixo": "(b) 24.♘e5 ♔f5 (after the pass",
+   "sha": "037beaaec9ff3759e36a1d1a1e23171c1118556cdb9b59529f7dfa9c796177d1",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 322,
+   "indice": 7,
+   "prefixo": "10...♔e6",
+   "sha": "f1138242df9e28b8f8c84958bc9c5f0e68d3e118a5bd22921fb338610bea446b",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 322,
+   "indice": 8,
+   "prefixo": "10...♔d6!? was more precise, l",
+   "sha": "fc5b288a4f023b208ed27c243af65a6d0ea5eb4866a2e5c9deab0db178a5e1f3",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 322,
+   "indice": 9,
+   "prefixo": "11.♘c7+",
+   "sha": "970543dcec72e7bfe1d73ceb4246bbf7de2cf6657a33cc656b874395375a66b2",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 322,
+   "fen": "8/4k1K1/N7/1p1p4/1P1P4/P2b4/8/8 w - - 0 1",
+   "caixa": [
+    268,
+    1272,
+    1062,
+    2067
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "w",
+   "ancora": null,
+   "motivo": "abre_partida"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"8/4k1K1/N7/1p1p4/1P1P4/P2b4/8/8 w - - 0 22\"]\n[SetUp \"1\"]\n\n22. Nb8 Bc2 23. Nc6+ Ke6 24. Kf8 (24. Ne5 Kf5 (24... Ke7 25. Ng4) 25. Kf7 Ke4 (25... Bd1 26. Nc6 Ke4 27. Ke6) 26. Nc6 Bd1 27. Ke6 (27. Ke7 Kd3 28. Kd6 Kc4 29. Ke5 Bf3) 27... Bh5 28. Kd7 (28. Kd6 Be8 29. Ne7 Kxd4 30. Nxd5 Kc4) 28... Bg6 (28... Be2 29. Kd6) (28... Kd3 29. a4) 29. a4 bxa4 30. b5 a3 31. Nb4) 24... Bg6 25. Na7 Bd3 26. Ke8 Be2 (26... Kf5 27. Kd7 Ke4 28. Nc6) 27. Nc6 Kd6 28. Ne7 (28. Ne5 Ke6 29. Kd8 Kf5 30. Nc6 Ke4 31. Kc7 Kd3 32. Kb6 Kc4) 28... Ke6 29. Kd8 Kd6 (29... Bf1 30. Nc6) 30. Nf5+ Ke6 31. Ne3 Kd6 32. Kc8 Kc6 33. Kb8 *\n",
+   "inicio": {
+    "fen": "8/4k1K1/N7/1p1p4/1P1P4/P2b4/8/8 w - - 0 22",
+    "numero": 22,
+    "lado": "w",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

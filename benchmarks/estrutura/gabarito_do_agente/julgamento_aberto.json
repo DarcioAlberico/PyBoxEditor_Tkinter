@@ -1,0 +1,99 @@
+{
+ "protocolo": "M-75: duas anotações cegas e independentes (A e B), sem a saída do motor",
+ "kappa_por_funcao": 0.845,
+ "paragrafos": 73,
+ "arvores_exatas": 10,
+ "exemplos": 10,
+ "divergencias": [
+  {
+   "exemplo": "dvoretsky-aberto-01",
+   "sha": "98c0d43962bb",
+   "prefixo": "16-46 W?",
+   "a": "enunciado",
+   "b": "",
+   "proposta": "",
+   "regra": "§4.6c (f): as marcas da legenda (W?, B?, o número do diagrama) não são texto do parágrafo",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-03",
+   "sha": "88ea2009fa71",
+   "prefixo": "11-27 11/6 B?",
+   "a": "enunciado",
+   "b": "",
+   "proposta": "",
+   "regra": "§4.6c (f): as marcas da legenda (W?, B?, o número do diagrama) não são texto do parágrafo",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-04",
+   "sha": "b8001a9d06ae",
+   "prefixo": "1-38 1/12 W?",
+   "a": "enunciado",
+   "b": "",
+   "proposta": "",
+   "regra": "§4.6c (f): as marcas da legenda (W?, B?, o número do diagrama) não são texto do parágrafo",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-05",
+   "sha": "b4e0aa138c25",
+   "prefixo": "16-72 W?",
+   "a": "enunciado",
+   "b": "",
+   "proposta": "",
+   "regra": "§4.6c (f): as marcas da legenda (W?, B?, o número do diagrama) não são texto do parágrafo",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-07",
+   "sha": "f1138242df9e",
+   "prefixo": "10...♔e6",
+   "a": "comentario",
+   "b": "principal",
+   "proposta": "comentario",
+   "regra": "§4.6c (c): o parágrafo que não cria nó (as duas árvores não o têm) é comentário",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-07",
+   "sha": "fc5b288a4f02",
+   "prefixo": "10...♔d6!? was more precise, l",
+   "a": "comentario",
+   "b": "misto",
+   "proposta": "comentario",
+   "regra": "§4.6c (c): o parágrafo que não cria nó (as duas árvores não o têm) é comentário",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-07",
+   "sha": "970543dcec72",
+   "prefixo": "11.♘c7+",
+   "a": "comentario",
+   "b": "principal",
+   "proposta": "comentario",
+   "regra": "§4.6c (c): o parágrafo que não cria nó (as duas árvores não o têm) é comentário",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-09",
+   "sha": "7b4a9fc7c192",
+   "prefixo": "5-40 B?",
+   "a": "enunciado",
+   "b": "",
+   "proposta": "",
+   "regra": "§4.6c (f): as marcas da legenda (W?, B?, o número do diagrama) não são texto do parágrafo",
+   "decidido_pelo_usuario": false
+  },
+  {
+   "exemplo": "dvoretsky-aberto-10",
+   "sha": "0dde950fb386",
+   "prefixo": "12-33 B?",
+   "a": "enunciado",
+   "b": "",
+   "proposta": "",
+   "regra": "§4.6c (f): as marcas da legenda (W?, B?, o número do diagrama) não são texto do parágrafo",
+   "decidido_pelo_usuario": false
+  }
+ ]
+}

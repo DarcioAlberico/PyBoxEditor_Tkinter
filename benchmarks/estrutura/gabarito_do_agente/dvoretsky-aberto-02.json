@@ -1,0 +1,134 @@
+{
+ "exemplo": "dvoretsky-aberto-02",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  654
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 654,
+   "indice": 8,
+   "prefixo": "13-18 B",
+   "sha": "e427196135fa804e24a3c90d04373ddaf06db369d7990b564d5da7a68afbd1ea",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 654,
+   "indice": 9,
+   "prefixo": "The first stage ends successfu",
+   "sha": "37af44bf5e4d3941cdfa337d631a753ce86fc4b0e7f549dd4e553c43620584ec",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 654,
+   "indice": 10,
+   "prefixo": "9...♖e4+ 10.♔f5 ♖e5+ 11.♔f6",
+   "sha": "9eef58ac0b9011ab105d4e09da174bd4a1d064a59247fb3428e08cc93d1b4cde",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 654,
+   "indice": 11,
+   "prefixo": "The second stage is also fulfi",
+   "sha": "d66a37efaf18afe5a30d760d1a59458d45a39196dbc8024d598d2f60e480a977",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 654,
+   "indice": 12,
+   "prefixo": "11...♖e4",
+   "sha": "14358545f8b643e5d102299075c81c8f98bd93a3148ccc6a69176a72d81a2ed9",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 654,
+   "indice": 13,
+   "prefixo": "Both 11...♖e1 12.♕b7+ ♔c5 13.♕",
+   "sha": "a4986c66d4dc4c98c7d4379af98cde6eb5f74e579fe76a1d8aa6b209a1208d1f",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 654,
+   "indice": 14,
+   "prefixo": "12.♕c3!",
+   "sha": "064f7e7be458dc9ccee742f74906b5bf5876c85ebf134ecac6b9f2b6faf2b276",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 654,
+   "indice": 15,
+   "prefixo": "A neat method that stems from ",
+   "sha": "8bbb7de2c60ec71392981ce6d03d817fec3c757960181e59e7445e17d2df26e9",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 654,
+   "indice": 16,
+   "prefixo": "12...♖e6+ (12...♖e5 13.♔f7!⨀) ",
+   "sha": "ff637d205c53a21d0fc8531212e085257f4d24601513746562265e331fab1f1c",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 654,
+   "fen": "2Q5/8/3p4/3kr3/5K2/8/8/8 b - - 0 1",
+   "caixa": [
+    268,
+    2031,
+    1062,
+    2826
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "b",
+   "ancora": null,
+   "motivo": "abre_partida"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"2Q5/8/3p4/3kr3/5K2/8/8/8 b - - 0 9\"]\n[SetUp \"1\"]\n\n9... Re4+ (9... Rh5 10. Qa8+ Kd4 11. Qa4+) (9... Kd4 10. Qc6 Rd5 11. Kf3 Ke5 (11... Rf5+ 12. Kg4 Rd5 13. Kf4) 12. Ke3 Rc5 13. Qe8+ Kf6 (13... Kf5 14. Qf7+ Ke5 15. Qe7+) 14. Qd7 Rd5 15. Ke4) 10. Kf5 Re5+ 11. Kf6 Re4 (11... Re1 12. Qb7+ Kc5 13. Qc7+ Kd5 14. Qa5+) (11... Re2 12. Qa8+ Kd4 13. Qa4+ Kc5 14. Qa3+) 12. Qc3 (12. Qf5+ Re5 13. Qd3+ Kc5 14. Qd2) (12. Qb7+ Kd4 13. Qc6 d5 14. Qb6+ Kd3 (14... Kc4 15. Kf5) 15. Qc5 d4 16. Qa3+ Ke2 (16... Kc4 17. Qc1+) (16... Kc2 17. Qb4) 17. Qb2+ Ke3 18. Qc1+ Ke2 19. Qc2+ Ke3 20. Kf5 Rf4+ 21. Ke5 d3 22. Qc5+ Kf3 23. Qc6+ Ke3 24. Qh6) 12... Re6+ (12... Re5 13. Kf7) 13. Kf7 Re5 14. Kf8 *\n",
+   "inicio": {
+    "fen": "2Q5/8/3p4/3kr3/5K2/8/8/8 b - - 0 9",
+    "numero": 9,
+    "lado": "b",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

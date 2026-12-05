@@ -713,7 +713,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
-| ME-01 | em andamento | — | — | — | — | — |
+| ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -982,6 +982,46 @@ lance numerado depois, 128 concordam e 35 discordam; o conjunto versionado conti
 **Comandos.** `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] [--diagramas render]
 --linha conserto --comparar-com <base>`; `--livro "PDF/Dvoretsky…" --camada auto --gravar-predicoes`;
 `scripts/medidas/medir_estrutura.py <pdf> --caminho {camada,ocr} --json …`.
+
+### Registro da ME-01
+
+**Em andamento** (começou em 2026-12-05, depois da ME-03b: o roadmap a punha antes da ME-03, e ela
+ficou para trás; o fecho da ME-04a depende dela). Feito:
+
+1. **O validador** (`scripts/validar_gabarito_estrutura.py`, M-07) e **o protocolo de julgamento**
+   (`scripts/medidas/julgamento.py`, M-75): κ de Cohen por função, árvore exata e distância em lances
+   (a ordem dos irmãos não conta), o pacote cego, o trancamento em HMAC-SHA256 em modo contador fora do
+   repositório (`config.paths.gabarito_trancado_dir()`, a chave em `PYBOXEDITOR_CHAVE_TRANCADA`), o
+   `--trancar`, o `--medir-trancadas` só com agregados e a reabertura com motivo.
+2. **O rascunho das 4 páginas do corpus** (`scripts/medidas/rascunho_do_gabarito.py`,
+   `benchmarks/estrutura/<página>.json`, `conferido: false`): as funções estimadas pela notação
+   ancorada; as partidas saem quase vazias (as páginas começam no meio da partida, sem raiz), e os
+   diagramas ficam para o usuário.
+3. **Os 10 exemplos abertos do Dvoretsky** (M-74): sorteados com a semente pública 74, um por
+   capítulo (1, 3, 4, 5, 7, 8, 11, 12, 13, 15), do diagrama ao próximo delimitador
+   (`scripts/medidas/exemplos_do_gabarito.py`; no git, `gabarito_do_agente/sorteio_aberto.json`, sem
+   texto). **Duas anotações cegas e independentes** (dois agentes, só com o texto e o manual da §4.6c,
+   sem a saída do motor): **κ por função 0,845** em 73 parágrafos (o teto é 0,8) e **árvore exata em 10
+   de 10** (distância 0: as duas árvores são iguais). As 9 divergências estão em
+   `gabarito_do_agente/julgamento_aberto.json`, cada uma com a resolução proposta e a regra: 6 legendas
+   "W?"/"B?" (`enunciado` × `""` → `""`, §4.6c (f)) e 3 parágrafos do exemplo 07 com lances da partida
+   que não saem do diagrama (`comentario` × `principal`/`misto` → `comentario`, §4.6c (c)). **Vão ao
+   usuário**: nenhuma está decidida por ele.
+
+**A árvore conferida** (o item da ME-04a): a árvore do motor contra o gabarito nos 10 abertos, com o
+texto rederivado da camada — **6 de 10 exatas** (01, 03, 06, 07 com 76 nós, 08, 09); diferem 02
+(distância 67: o ramo do `Re4` pendurado no `Re2`, mesmo número e lado), 04 (30: o motor joga a partir
+do diagrama as linhas que o texto põe em posições hipotéticas), 05 (3: o motor pendura "otherwise
+4...♔f3 5.♖xg2", que os anotadores deixaram fora) e 10 (28: variantes aninhadas em outro ponto). Os
+quatro viram casos de teste da árvore.
+
+**Falta, e é do usuário**: (1) confirmar as 9 resoluções e conferir ≥ 4 exemplos (o acordo com o
+usuário abaixo de 95% derruba o gabarito do agente); (2) os **10 trancados**: o usuário escolhe um sal
+e uma chave, e uma sessão anotadora distinta da que implementa roda
+`exemplos_do_gabarito.py --sal <sal> --pacote <pasta fora do git>` (sorteia entre os capítulos que
+sobram), anota pelo mesmo manual, e tranca com
+`PYBOXEDITOR_CHAVE_TRANCADA=<chave> julgamento.py --trancar <pasta> --sal <sal>`; no git entra só o
+`benchmarks/estrutura/trancadas.json`.
 
 ### Registro da ME-03
 

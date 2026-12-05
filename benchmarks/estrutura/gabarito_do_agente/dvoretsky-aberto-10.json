@@ -1,0 +1,145 @@
+{
+ "exemplo": "dvoretsky-aberto-10",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  634,
+  635
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 634,
+   "indice": 10,
+   "prefixo": "12-33 B?",
+   "sha": "0dde950fb386266a208830d319959fc79058f932a8116f3a563623e99c8d7fd0",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 634,
+   "indice": 11,
+   "prefixo": "Black obviously stands better ",
+   "sha": "e66a494d59f965f852f77bd8d66e47f29b5437030585dc02564d1f09d3147089",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 634,
+   "indice": 12,
+   "prefixo": "1...e3? is harmless in view of",
+   "sha": "ec9175581e2cd3d82d62b3986100d62cbe27df2060165be1298df53be16ea1f5",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 634,
+   "indice": 13,
+   "prefixo": "The try to activate the king i",
+   "sha": "5d91279a7395399578e442b3f93194f6983513ef229e83e10f5755930e8abd90",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 635,
+   "indice": 0,
+   "prefixo": "However, instead of the exchan",
+   "sha": "4ba3b788c7173e4eb83a33ae74e2fb3ab938b233f882d1158a02d821a15ac841",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 2,
+   "partida": "p1"
+  },
+  {
+   "pagina": 635,
+   "indice": 1,
+   "prefixo": "After 1...♕d2+! 2.♔g3 e3? Blac",
+   "sha": "217ce538f968bdeb92dae867458bf2012a70bb3c36de4b50b1aaa95e1be4e9f1",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 635,
+   "indice": 2,
+   "prefixo": "However, 2...♕e3+ (instead of ",
+   "sha": "9daad7c51902a0984a61ab353f734f51d778cf70b9d5ea9baa6308d5c0fbe3d6",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 2,
+   "partida": "p1"
+  },
+  {
+   "pagina": 635,
+   "indice": 3,
+   "prefixo": "1...♕f4+ 2.♔g1 ♕g3+? (Black st",
+   "sha": "d621fe893ddb8fd2219f3692092965a3b6cbe9e3f61e643624b41204148b3bd9",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 635,
+   "indice": 4,
+   "prefixo": "The white king has managed to ",
+   "sha": "1d0f5d1c28d929d620ae3834bf14bf82e568006fe5f019de443b0329d4b58622",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 635,
+   "indice": 5,
+   "prefixo": "4...♔e5 5.♕c7+",
+   "sha": "4b2d00a484f974f5bf5bee69902711493847c13e1c25cc1b8f1dee40c74685ec",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 634,
+   "fen": "8/7Q/p4k2/1p4q1/1P2p3/P6P/7K/8 b - - 0 1",
+   "caixa": [
+    1580,
+    226,
+    2375,
+    1021
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "b",
+   "ancora": null,
+   "motivo": "exercicio"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"8/7Q/p4k2/1p4q1/1P2p3/P6P/7K/8 b - - 0 1\"]\n[SetUp \"1\"]\n\n1... Qf4+ (1... e3 2. Qe4 (2. Qc7)) (1... Ke5 2. Qc7+ (2. Qh8+ Kd5 (2... Kf4 3. Qf8+ Ke3 4. Qc5+) 3. Qc3) 2... Kd4 3. Qc5+ (3. Qd6+ Kc4 4. Qe6+ Kd3 5. Qb3+) 3... Qxc5 4. bxc5 Kxc5 (4... e3 5. Kg2) 5. h4 (5. Kg2 Kd4 6. Kf2 Kd3 7. Ke1 a5) 5... Kd4 6. h5 e3 (6... Ke5 7. Kg3 a5 8. h6 Kf6 9. Kf4 b4 10. axb4 a4 11. b5) 7. Kg2 (7. h6 e2 8. h7 e1=Q 9. h8=Q+ Qe5+) 7... Kd3 8. h6 e2 9. h7 e1=Q 10. h8=Q Qd2+) (1... Qd2+ 2. Kg3 e3 (2... Qe3+ 3. Kg2 Qe2+ 4. Kg3 Ke5) 3. Qh4+ Ke5 4. Kf3) 2. Kg1 Qg3+ (2... Qc1+ 3. Kg2 Qd2+ 4. Kf1 e3) 3. Kf1 Qf3+ 4. Ke1 Ke5 5. Qc7+ *\n",
+   "inicio": {
+    "fen": "8/7Q/p4k2/1p4q1/1P2p3/P6P/7K/8 b - - 0 1",
+    "numero": 1,
+    "lado": "b",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

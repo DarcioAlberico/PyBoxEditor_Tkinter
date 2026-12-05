@@ -1,0 +1,94 @@
+{
+ "exemplo": "dvoretsky-aberto-09",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  248
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 248,
+   "indice": 10,
+   "prefixo": "5-40 B?",
+   "sha": "7b4a9fc7c19291d0ee33a391813c60f2b9f77637b0028b2095f6342b9fa9bb40",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 248,
+   "indice": 11,
+   "prefixo": "Black’s plan is the same as in",
+   "sha": "4e6a73e17a4751324003da9eb0e4f2cc809526ae5bbc9c9b2330e45d73efc134",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 248,
+   "indice": 12,
+   "prefixo": "1...♔e5 2.♗c2 ♔f4 3.♗b1 ♗h2 4.",
+   "sha": "2ba6441b7501ee0bef087ee53a2b10984fcced98ce1f595e29b6dd060dd6fba9",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 248,
+   "indice": 13,
+   "prefixo": "5.♔xg1 ♔e3 6.♔f1 ♔d2 would los",
+   "sha": "e96ba80105bb2607d0686c7651b35c5712363f6c3a5cc4f7dd4c01809bd82889",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 248,
+   "indice": 14,
+   "prefixo": "5...♔g3 6.♔f1",
+   "sha": "deee713f9b8cace4886687b1a22d528601d57a756acfed706f5a0a3b708c5eed",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 248,
+   "fen": "8/2p5/5p1p/5Bp1/3k4/2p2PbP/4K1P1/8 b - - 0 1",
+   "caixa": [
+    1580,
+    226,
+    2375,
+    1021
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "b",
+   "ancora": null,
+   "motivo": "exercicio"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"8/2p5/5p1p/5Bp1/3k4/2p2PbP/4K1P1/8 b - - 0 1\"]\n[SetUp \"1\"]\n\n1... Ke5 2. Bc2 Kf4 3. Bb1 Bh2 4. Kf2 Bg1+ 5. Ke2 (5. Kxg1 Ke3 6. Kf1 Kd2) 5... Kg3 6. Kf1 *\n",
+   "inicio": {
+    "fen": "8/2p5/5p1p/5Bp1/3k4/2p2PbP/4K1P1/8 b - - 0 1",
+    "numero": 1,
+    "lado": "b",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}

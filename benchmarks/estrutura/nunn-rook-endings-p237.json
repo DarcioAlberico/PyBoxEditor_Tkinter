@@ -1,0 +1,177 @@
+{
+ "exemplo": "nunn-rook-endings-p237",
+ "livro": {
+  "arquivo": "Nunn - Secrets of Rook Endings (1999)/Nunn - Secrets of Rook Endings (1999).pdf"
+ },
+ "referencia": "nunn_rook_endings_p237.txt",
+ "paginas": [
+  237
+ ],
+ "conferido": false,
+ "conferido_por": null,
+ "paragrafos": [
+  {
+   "pagina": 237,
+   "indice": 0,
+   "prefixo": "236 SECRETS OF ROOK ENDINGS",
+   "sha": "ccc9e68d28c77bc6b1b2e9f6839cdc31f24c447d297c7176a26e85c5b04c04ab",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 1,
+   "prefixo": "In all cases W♖g1, ♙c3 and B♔h",
+   "sha": "44e8b63f225007a6f1f6c44fb20b1f90d95cf9a1a112d8097e85ce844aaaacc9",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 2,
+   "prefixo": "W♔d1 W♔c1 W♔b1",
+   "sha": "09f1afd36be64cc8a1cf42daf4b30003c59223559e8c4e01a22877cf1cfad39d",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 3,
+   "prefixo": "B♖h2 W: Win (1 ♖e1!) B: Draw (",
+   "sha": "d16408882f74e811c176194be21359c9f370ed366144a8e024cdaed2a0038129",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 4,
+   "prefixo": "B♖f2 W: Win (1 ♖e1!) B: Draw (",
+   "sha": "19afa5cee8795054f3b13b5559763dee93f3988ffd0de8c9586e0b19562dd403",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 5,
+   "prefixo": "B♖e2 B: Draw (1...♖a2!) W: Win",
+   "sha": "c7afb2333e3b6ff6ffe0cbf5b39b34eb3e7e6da73982985e4902341763534ddc",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 6,
+   "prefixo": "B♖d2 * B: Draw (1...♖h2!) W: D",
+   "sha": "8fac77cee1c471240f59774c6f8a679b110f7520fff4e803d5d09d93999cc6bd",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 7,
+   "prefixo": "B♖b2 W: Win (1 ♖e1!) B: Draw (",
+   "sha": "3a66e68975395dbb1c615ddf420a4159777ef17b8e000c5580ae30de8ecdb382",
+   "caixa": null,
+   "funcao": "variante",
+   "profundidade": 1,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 8,
+   "prefixo": "B♖a2 W: Draw W: Win (1 ♖d1!) B",
+   "sha": "7b5ead735c75d024a0bdc2e5f20af8f115269cf6bcc36b7edf0e928f818fe474",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 9,
+   "prefixo": "the b-file, winning as in diag",
+   "sha": "5342c42ca925a71c1b27474c2db79225e5bd57e1918e72fe3f64dd241e868567",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 10,
+   "prefixo": "W2) 1 ♖b8 ♔g5 2 ♖b2 ♖a1+ 3 ♔c2",
+   "sha": "72a7b98fb34fa1bac1089108f980defa96a913847c8c60235c6704a1f34af74d",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 11,
+   "prefixo": "W3) 1 ♔d1 (D) and now:",
+   "sha": "531d37d7d674bf5d9f748b80b9a563dc6dbccb596bc3ff60935fb0d3ad9fc9a0",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 12,
+   "prefixo": "W3a) 1...♖b2? (1...♖f2? 2 ♖e8!",
+   "sha": "ed7a1fd58344ec458b72fea257acbc57d1d54bcc65ecaabf289f39896f9b59b4",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 13,
+   "prefixo": "W3b) 1...♔h6 (1...♔h4 is also ",
+   "sha": "ed792d0d18cbc4e0a08235a68ed96cf8d0aa8c46786c7fcb32a5b0f95611cc06",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 14,
+   "prefixo": "399a =/=",
+   "sha": "ab1b23dfcdee874c4d4e637af78cdc2c86ce940d2792ef6186fb3f09306056ac",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 237,
+   "indice": 15,
+   "prefixo": "2 ♖e8 ♔g6 3 ♖e2 ♖a8 4 ♔c1 ♔f6 ",
+   "sha": "cafdded283fc02e784ddaeaa628b9814490c4b6aba8916a7dff70c28fef04eb5",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [],
+ "partidas": [],
+ "exercicios": []
+}

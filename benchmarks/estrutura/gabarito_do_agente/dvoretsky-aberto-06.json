@@ -1,0 +1,124 @@
+{
+ "exemplo": "dvoretsky-aberto-06",
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)/Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf"
+ },
+ "paginas": [
+  752
+ ],
+ "conferido": false,
+ "conferido_por": "agente",
+ "paragrafos": [
+  {
+   "pagina": 752,
+   "indice": 6,
+   "prefixo": "15-64 B",
+   "sha": "5cf700530bae7391806a9d980e7584d82ee284e84794cd96d45b73d77dffa9e5",
+   "caixa": null,
+   "funcao": "",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 752,
+   "indice": 7,
+   "prefixo": "After 1...a1=♕ 2.♘4g5, the bla",
+   "sha": "178a1d4d713a29e6b3209084a39d1652594ce1e34f3978cb43e6f832aa343eb3",
+   "caixa": null,
+   "funcao": "misto",
+   "profundidade": 1,
+   "partida": "p1"
+  },
+  {
+   "pagina": 752,
+   "indice": 8,
+   "prefixo": "1...♔f7!? 2.♘6g5+ ♔g6",
+   "sha": "f2616b3626bfa47ba7d58c0f3a1433854404d57850c6e6220be3ff3869611b72",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 752,
+   "indice": 9,
+   "prefixo": "The king is free, but White ma",
+   "sha": "79b3a2bb4dc263430f88a8ed4c4784142f6bd69ba3883d8f0879d493f015ef85",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 752,
+   "indice": 10,
+   "prefixo": "3.♔g2! a1=♕ 4.♘f3 ♔f5 5.♘fd2=",
+   "sha": "410960b37ae194961faee87785ee385a0e090e75c7e3bcd20158fc19f2521e0d",
+   "caixa": null,
+   "funcao": "principal",
+   "profundidade": 0,
+   "partida": "p1"
+  },
+  {
+   "pagina": 752,
+   "indice": 11,
+   "prefixo": "The black king cannot go farth",
+   "sha": "9763235e8b53e7f546cfbdf9fd4e182e0387dba4db9ac49f44de8775431458d4",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 752,
+   "indice": 12,
+   "prefixo": "Here is another example of thi",
+   "sha": "5473077b24e6553f0613edf2b201f42dbb6f4f257593cdd02fc2014567538fdf",
+   "caixa": null,
+   "funcao": "comentario",
+   "profundidade": 0,
+   "partida": null
+  },
+  {
+   "pagina": 752,
+   "indice": 13,
+   "prefixo": "K.Behting 1906",
+   "sha": "8fad4a0ea92f140c344dc3c5a078a8e55b739853ff07de301b0762466963eca3",
+   "caixa": null,
+   "funcao": "cabecalho_partida",
+   "profundidade": 0,
+   "partida": null
+  }
+ ],
+ "diagramas": [
+  {
+   "pagina": 752,
+   "fen": "6k1/8/4N3/8/4N2p/5K1P/p7/8 b - - 0 1",
+   "caixa": [
+    1580,
+    226,
+    2375,
+    1021
+   ],
+   "orientacao": "brancas",
+   "tipo": "posicao",
+   "lado": "b",
+   "ancora": null,
+   "motivo": "abre_partida"
+  }
+ ],
+ "partidas": [
+  {
+   "id": "p1",
+   "pgn": "[FEN \"6k1/8/4N3/8/4N2p/5K1P/p7/8 b - - 0 1\"]\n[SetUp \"1\"]\n\n1... Kf7 (1... a1=Q 2. N4g5) 2. N6g5+ Kg6 3. Kg2 a1=Q 4. Nf3 Kf5 5. Nfd2 *\n",
+   "inicio": {
+    "fen": "6k1/8/4N3/8/4N2p/5K1P/p7/8 b - - 0 1",
+    "numero": 1,
+    "lado": "b",
+    "pilha": []
+   },
+   "continua_em": null
+  }
+ ],
+ "exercicios": []
+}
