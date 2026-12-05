@@ -719,6 +719,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
 | ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
+| ME-05a | em andamento | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -1423,3 +1424,25 @@ decisão do usuário).
 5. **AbbyChessCraft**: as mesmas 6 falhas (2.915 passed).
 6. Os testes passam, inclusive o do IR gravado com as chaves novas, que valida e volta ao leitor
    sem elas.
+
+### Registro da ME-05a
+
+**Em andamento** (começou em 2026-12-05, com a ME-04c fechada; a ME-04a segue `em andamento` pela
+decisão do usuário).
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase; a suíte da base é a do `caceaa0`,
+4.662 passed):
+
+1. **L-02 do `desligado`**: o IR do Dvoretsky inteiro no modo padrão igual byte a byte (com a origem
+   normalizada) ao do `caceaa0` — sem `value["candidate"]` em figura nenhuma: a candidata só existe com
+   o motor ligado.
+2. **L-02 do `marcar`**: contra o IR do `marcar` do `caceaa0`, o texto de todo bloco e o FEN de toda
+   figura aceita iguais; o JSON difere **só** em `value["candidate"]` das figuras (a candidata só se
+   acrescenta).
+3. **A cobertura das top-2**: nos 346 tabuleiros do split `test` da F8.4 (na máquina, fora do git), a
+   fração das casas lidas erradas em que a peça certa está entre as duas mais prováveis da candidata —
+   medida e registrada; não há limiar de aceite (é a matéria-prima da ME-05b, que a usa).
+4. **p95 da M-82** ≤ 200 ms (base 12 / 10 / 13 ms, da ME-04c).
+5. **AbbyChessCraft**: o mesmo conjunto de 6 falhas (a `Figura` ganha um último campo com padrão).
+6. Os testes da M-57 (`tests/test_estrutura_ligacao.py`) passam.
+
