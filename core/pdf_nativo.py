@@ -214,6 +214,25 @@ FIGURINAS_CHESSBASE_SP = {
 #: virava `♗♝5`). É o que o perfil `10_figurina_unica` faz com as figurinas.
 FIGURINAS_SIMPLES = {"K": "♔", "Q": "♕", "R": "♖", "B": "♗", "N": "♘", "P": "♙"}
 
+#: A `SkakNew-Figurine` (regular e bold), **montada pela tabela da própria fonte**
+#: (`fonts/SkakNew.pdf`, p. 2, que imprime cada tecla ao lado do glifo; ME-00e do motor
+#: de estrutura, M-54). Caiu na `figurine` genérica, e lá saía errada: o `P` dela é `‖`,
+#: e não o peão (que é o `p`); o `X` é a captura (`♗Xc3`); e os símbolos — `f` é `⩲`, `c`
+#: é `±` — saíam como letra. O ponto de código de chegada é o da barra rápida
+#: (`core/nags.py`): `⨀` (o `D`, que a fonte desenha `⊙`), `⨁` (o `T`, que ela desenha
+#: `⊕`), `⇄` (o `V`), `⯹` (o `n`, a compensação). O `+–`/`–+` fica com o travessão, como
+#: na `SemFig`. Os glifos sem código NAG (`a d o q r s t u y P S G H I L M l m v`) viram o
+#: símbolo que a fonte desenha, e não a letra. **A letra de coluna seguida de dígito é
+#: casa** (`f3` não vira `⩲3`): `_caractere` olha o glifo seguinte.
+FIGURINAS_SKAKNEW = {
+    "K": "♔", "Q": "♕", "R": "♖", "B": "♗", "N": "♘", "p": "♙", "X": "x",
+    "A": "→", "C": "↑", "D": "⨀", "E": "△", "F": "□", "G": "⇗", "H": "⇔", "I": "⊞",
+    "J": "✕", "L": "⊥", "M": "«", "O": "»", "P": "‖", "S": ">", "T": "⨁", "U": "○",
+    "V": "⇄", "a": "⧉", "b": "⌓", "c": "±", "d": "⦂", "e": "∓", "f": "⩲", "g": "⩱",
+    "h": "+–", "i": "–+", "j": "=", "k": "∞", "l": "—", "m": "#", "n": "⯹", "o": "◪",
+    "q": "○-○", "r": "♁", "s": "▚", "t": "↻", "u": "○○", "v": "∟", "x": "✕", "y": "◯",
+}
+
 #: `(trecho do nome da fonte, mapa)` — o primeiro que casa ganha.
 #:
 #: **Não são os perfis de `config/profiles`, e é de propósito.** Aqueles servem
@@ -232,6 +251,7 @@ FONTES_DE_FIGURINA: Tuple[Tuple[str, Dict[str, str]], ...] = (
     ("spariesfig", FIGURINAS_CHESSBASE_SP),
     ("figurinecbtimesp", FIGURINAS_CHESSBASE_SP),
     ("figurinecbariessp", FIGURINAS_CHESSBASE_SP),
+    ("skaknewfigurine", FIGURINAS_SKAKNEW),
     ("figurine", FIGURINAS_SIMPLES),
 )
 
@@ -1287,10 +1307,17 @@ VAO_DE_COLUNA = 2.0
 VAO_DA_CALHA = 0.9
 
 
-def _caractere(g: _Glifo) -> str:
-    """O que o glifo quer dizer no texto corrido."""
+def _caractere(g: _Glifo, seguinte: Optional[_Glifo] = None) -> str:
+    """O que o glifo quer dizer no texto corrido.
+
+    `seguinte` é o glifo logo depois, na linha: na fonte em que a letra de coluna é
+    também um símbolo (a `SkakNew-Figurine`, onde o `f` é `⩲`), a letra seguida de
+    dígito é casa, e fica letra (`f3`, nunca `⩲3`)."""
     mapa = mapa_de_figurina(g.fonte)
     if mapa is not None:
+        if (mapa is FIGURINAS_SKAKNEW and g.c in "abcdefgh" and seguinte is not None
+                and seguinte.c in "12345678"):
+            return g.c
         return mapa.get(g.c, g.c)
     diagrama = mapa_de_diagrama(g.fonte)
     # A fonte de diagrama que também escreve texto (o ChessBase põe `White to
@@ -1319,14 +1346,15 @@ def _montar(glifos: List[_Glifo]) -> _Linha:
     italico: List[bool] = []
     neutros: List[int] = []
     anterior: Optional[_Glifo] = None
-    for g in glifos:
+    for indice, g in enumerate(glifos):
         if (anterior is not None and not g.c.isspace() and not anterior.c.isspace()
                 and g.x0 - anterior.x1 > VAO_DE_ESPACO * max(g.tamanho, anterior.tamanho)
                 and texto and texto[-1] != " "):
             texto.append(" ")
             negrito.append(anterior.negrito and g.negrito)
             italico.append(anterior.italico and g.italico)
-        pedaco = " " if g.c.isspace() else _caractere(g)
+        seguinte = glifos[indice + 1] if indice + 1 < len(glifos) else None
+        pedaco = " " if g.c.isspace() else _caractere(g, seguinte)
         xadrez = not g.c.isspace() and _de_xadrez(g.fonte)
         for c in pedaco:
             if c == " " and (not texto or texto[-1] == " "):

@@ -177,14 +177,43 @@ class Leitura:
         return ", ".join(partes)
 
 
+#: As peças que cada lado tem no começo, para a conta de promoção (o bispo conta à parte,
+#: pela cor da casa).
+_INICIAIS = {"Q": 1, "R": 2, "N": 2}
+
+
+def _cabe_na_conta(simbolos: Sequence[str], casas: Sequence[Tuple[int, int]]) -> bool:
+    """A conta de promoção (ME-00e do motor de estrutura, M-70): por lado,
+
+        P + Σ_{Q,R,N} max(0, n − inicial) + max(0, bispos claros − 1)
+          + max(0, bispos escuros − 1) ≤ 8.
+
+    Cada peça além das iniciais só pode ter vindo de um peão, e o bispo conta por cor da
+    casa — dois bispos na mesma cor são uma promoção. O Σ **não** inclui o bispo, senão
+    ele seria contado duas vezes: 7 peões com dois bispos escuros e um claro é uma
+    promoção, e é válida. Substitui as duas regras de antes (peões ≤ 8, peças ≤ 16), que
+    deixavam passar 9 damas sem peão e recusavam nada que as contasse junto. A casa clara
+    é `(linha + coluna)` par: a8, `(0, 0)`, é clara."""
+    import collections
+    for cor in (str.upper, str.lower):
+        c = collections.Counter(s for s in simbolos if s and s == cor(s))
+        claros = sum(1 for s, (r, col) in zip(simbolos, casas)
+                     if s == cor("B") and (r + col) % 2 == 0)
+        escuros = c[cor("B")] - claros
+        excesso = (c[cor("P")]
+                   + sum(max(0, c[cor(p)] - n) for p, n in _INICIAIS.items())
+                   + max(0, claros - 1) + max(0, escuros - 1))
+        if excesso > 8:
+            return False
+    return True
+
+
 def _plausivel(simbolos: Sequence[str], casas: Sequence[Tuple[int, int]]) -> bool:
     import collections
     c = collections.Counter(simbolos)
     if c["K"] != 1 or c["k"] != 1:
         return False
-    if c["P"] > 8 or c["p"] > 8:
-        return False
-    if sum(c[s] for s in "PNBRQK") > 16 or sum(c[s] for s in "pnbrqk") > 16:
+    if not _cabe_na_conta(simbolos, casas):
         return False
     return not any(s in "Pp" and casa[0] in (0, 7)
                    for s, casa in zip(simbolos, casas))

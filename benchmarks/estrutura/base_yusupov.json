@@ -1,0 +1,122 @@
+{
+ "livro": {
+  "arquivo": "Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable - mapeamento corrigido.pdf",
+  "sha256": "086ac3161cad759bf7ae32f29ad19ad8a6bd507858e5fb7114b04c2245d8e73b"
+ },
+ "caminho": "ocr",
+ "idioma": "en",
+ "paginas": "todas",
+ "paginas_lidas": 264,
+ "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945",
+ "estratos": {
+  "ancorado": 11983,
+  "solto": 264,
+  "figurina": 85
+ },
+ "achados": 12068,
+ "baldes": {
+  "sem_posicao": 83,
+  "tentado": 2877,
+  "jogado": 1860,
+  "abandonado": 9108,
+  "nao_ancorado": 0,
+  "jogado_lido": 1860,
+  "jogado_por_proposta": 0
+ },
+ "rendimento": 0.1541266158435532,
+ "cobertura": 0.23839907192575405,
+ "legalidade": 0.6465067778936392,
+ "jogados": {
+  "candidata_unica": 1727,
+  "escolhidos": 133,
+  "empates": 89
+ },
+ "falso_jogado": null,
+ "ligacao": {
+  "figuras": 540,
+  "vereditos": {
+   "sem_lance": 480,
+   "difere": 51,
+   "sem_fen": 9
+  },
+  "ligacao": 0.0,
+  "com_fen": 531,
+  "lance_numerado_antes": 35,
+  "difere_por_casas": {
+   "4": 1,
+   "29": 3,
+   "28": 5,
+   "30": 2,
+   "34": 4,
+   "23": 2,
+   "21": 3,
+   "22": 1,
+   "6": 2,
+   "25": 5,
+   "26": 4,
+   "37": 1,
+   "10": 1,
+   "9": 1,
+   "16": 1,
+   "31": 2,
+   "35": 2,
+   "8": 3,
+   "14": 2,
+   "17": 1,
+   "27": 1,
+   "13": 1,
+   "20": 1,
+   "24": 1,
+   "36": 1
+  },
+  "divisao": {
+   "sem_numero": 305,
+   "recomeca": 90,
+   "comeca_acima": 132,
+   "continua": 13
+  },
+  "vereditos_por_divisao": {
+   "comeca_acima": {
+    "sem_lance": 126,
+    "difere": 6
+   },
+   "continua": {
+    "sem_lance": 11,
+    "difere": 2
+   },
+   "recomeca": {
+    "difere": 11,
+    "sem_lance": 77,
+    "sem_fen": 2
+   },
+   "sem_numero": {
+    "sem_lance": 266,
+    "difere": 32,
+    "sem_fen": 7
+   }
+  }
+ },
+ "controle_a": {
+  "semente": 11,
+  "fracao": 0.05,
+  "perturbados": 90,
+  "deteccao_imediata": 83,
+  "deteccao_ate_2": 86,
+  "continua_legal": 7,
+  "taxa_continua_legal": 0.07777777777777778
+ },
+ "controle_b": {
+  "semente": 11,
+  "lances": 4,
+  "testados": 190,
+  "raiz_errada_aceita": 1,
+  "taxa": 0.005263157894736842
+ },
+ "analisar_de_hoje": {
+  "lances": 458,
+  "corrigido": 16,
+  "perdido": 137,
+  "ambiguo": 142,
+  "legal": 163
+ }
+}

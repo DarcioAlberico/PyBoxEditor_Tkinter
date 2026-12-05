@@ -277,6 +277,23 @@ AVISO_LADO_DA_LEGENDA = ("{lado} a jogar vem da legenda (“{trecho}”); "
                          "roque e en passant não estão no diagrama e saem "
                          "vazios.")
 
+#: O diagrama **ilustrativo** (ME-00e do motor de estrutura, M-70): o tabuleiro que não é
+#: uma posição de jogo — o problema das 8 damas, a rota do cavalo, a ala de peões sem rei.
+#: As 64 casas ficam como a rede as leu, sem rei inventado; o porteiro não o deixa virar
+#: FEN. Antes, o árbitro promovia a rei a casa mais barata, sem piso, e a "posição" saía
+#: com um rei onde o livro tinha uma casa vazia.
+AVISO_SEM_REI = ("Diagrama ilustrativo: o tabuleiro não tem os dois reis, e nenhum foi "
+                 "inventado; as casas ficam como foram lidas.")
+AVISO_FORA_DA_CONTA = ("Diagrama ilustrativo: as peças passam da conta de promoção "
+                       "(peões e peças além das iniciais, por lado, mais de 8); as casas "
+                       "ficam como foram lidas.")
+
+#: O piso da probabilidade de rei para promover a casa a rei quando falta **um** rei só
+#: (M-70). A spec o quer medido no diagrama por construção (M-60, a ME-02b); até lá ele é
+#: 0, que é a regra de antes — promover a casa mais barata — e só a falta dos dois reis
+#: vira ilustrativo.
+_PISO_DO_REI_PROMOVIDO = 0.0
+
 
 # ----------------------------------------------------------------------
 # Estruturas
@@ -1443,13 +1460,20 @@ def _arbitrar(pontos: np.ndarray, casas: Sequence[Tuple[int, int]]
             travadas.add(manter)
             continue
 
-        # nenhum: promove a casa mais barata que não esteja travada nem seja o
-        # rei da outra cor — tirá-lo criaria o problema que se está resolvendo
+        # Nenhum. Sem os dois reis o diagrama é ilustrativo, e não se inventa rei
+        # (M-70); faltando um só, promove a casa mais barata que não esteja
+        # travada nem seja o rei da outra cor — tirá-lo criaria o problema que se
+        # está resolvendo —, se a rede der ao rei ali ao menos o piso.
+        if outro not in lidos:
+            continue
         livres = [i for i in range(len(lidos))
                   if i not in travadas and lidos[i] != outro]
         if not livres:
             continue
         i = min(livres, key=lambda i: custo(i, rei))
+        total = float(pontos[i].sum()) or 1.0
+        if float(pontos[i, SIMBOLOS.index(rei)]) / total < _PISO_DO_REI_PROMOVIDO:
+            continue
         lidos[i] = rei
         mexidas[i] = True
         travadas.add(i)
@@ -1546,11 +1570,29 @@ def ler(imagem, caixa: Optional[Tuple[int, int, int, int]] = None, *,
         leitura.avisos.append(
             f"{leitura.arbitradas} casa(s) foram trocadas para a posição deixar "
             f"de ser impossível.")
-    if not leitura.plausivel:
+    ilustrativo = _ilustrativo(leitura)
+    if ilustrativo:
+        leitura.avisos.append(ilustrativo)
+    elif not leitura.plausivel:
         leitura.avisos.append(
             "A posição continua impossível (reis, peões ou contagem). A leitura "
             "está errada em algum lugar.")
     return leitura
+
+
+def _ilustrativo(leitura: Leitura) -> str:
+    """O aviso do diagrama ilustrativo (M-70), ou `""` se ele é posição de jogo.
+
+    Sem os dois reis, ou fora da conta de promoção, o diagrama é ilustrativo: a violação
+    nunca vira nova arbitragem (o problema das 8 damas não se "conserta")."""
+    from core.diagrama_modelo import _cabe_na_conta
+
+    simbolos = [c.simbolo for c in leitura.ocupadas]
+    if "K" not in simbolos or "k" not in simbolos:
+        return AVISO_SEM_REI
+    if not _cabe_na_conta(simbolos, [(c.linha, c.coluna) for c in leitura.ocupadas]):
+        return AVISO_FORA_DA_CONTA
+    return ""
 
 
 #: O piso do porteiro da F58: abaixo disto o diagrama não vira desenho, vira
@@ -1616,6 +1658,10 @@ def confiavel(leitura: Leitura, *, piso: float = PISO_DO_PORTEIRO
     if not pecas:
         return False, "nenhuma peça encontrada no diagrama"
 
+    if AVISO_SEM_REI in leitura.avisos:
+        return False, "diagrama ilustrativo: sem os dois reis"
+    if AVISO_FORA_DA_CONTA in leitura.avisos:
+        return False, "diagrama ilustrativo: fora da conta de promoção"
     if not leitura.plausivel:
         return False, "a posição lida é impossível"
 

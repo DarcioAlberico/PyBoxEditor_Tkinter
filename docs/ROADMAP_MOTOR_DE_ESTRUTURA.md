@@ -712,6 +712,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00a | fechada | `facfaf8`: 47 erros de caractere (16/0/9/22), CER 0,91% | L-02 (`facfaf8`) | `facfaf8`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
+| ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 
 ### Registro da ME-00a
 
@@ -905,3 +906,75 @@ padrão).
 **Comandos.** `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] [--diagramas render]`;
 `scripts/medidas/medir_estrutura.py <pdf> --caminho camada --lados benchmarks/estrutura/lados_dvoretsky.json`;
 `scripts/medidas/medir_estrutura.py <yusupov> --caminho ocr --paginas 30-45 --lados …`.
+
+### Registro da ME-00e
+
+**Fechada em 2026-12-04, saída "entra (conserto)", pendente da ME-02b** (o τ da M-70, que a M-60
+mede). Entregues:
+
+- **M-54.** `pdf_nativo.FIGURINAS_SKAKNEW`, antes da `figurine` genérica: as peças (`p` é o peão;
+  o `P` é `‖`), o `X` da captura e os símbolos, pela tabela da p. 2 de `fonts/SkakNew.pdf`. A
+  tabela tem nove teclas que a M-54 não transcrevia (`G ⇗`, `H ⇔`, `I ⊞`, `L ⊥`, `M «`, `l —`, `m #`,
+  `v ∟`, além do `w`, que é da partida de exemplo e não da tabela); os glifos sem código NAG viram o
+  símbolo desenhado, e não a letra; a letra de coluna seguida de dígito fica casa (`f3`, nunca
+  `⩲3`), pelo glifo seguinte em `_caractere`. A tabela é composta só na regular; a bold é a mesma
+  codificação. A M-54 na spec foi atualizada.
+- **M-70.** O árbitro (`diagrama._arbitrar`) não inventa rei quando faltam os dois; faltando um só,
+  promove a casa mais barata se p(rei) ≥ `_PISO_DO_REI_PROMOVIDO` — **0 até a M-60 medir o τ**, que
+  é a regra de antes. `diagrama_modelo._cabe_na_conta`, a conta de promoção por lado, substitui as
+  regras "peões ≤ 8, peças ≤ 16" do `_plausivel`. O diagrama sem os dois reis ou fora da conta é
+  **ilustrativo**: as 64 casas ficam como a rede as leu, `AVISO_SEM_REI`/`AVISO_FORA_DA_CONTA` em
+  `avisos`, e o porteiro (`confiavel`) diz o motivo.
+- **A régua** ganhou a divisão das figuras (recomeça / começa acima / continua / sem número, com os
+  vereditos de cada parte), que é o conjunto da L-05.
+
+**Identidade e L-01** (no `HEAD` `a8a1688` mais a mudança, árvore sem commit): no corpus, sem e com
+léxico, `--linha conserto` contra as bases da ME-00c (`2026-12-04-212956` contra `-205818`,
+`-213028` contra `-205906`), e com `--diagramas render` (`-213101` contra `-205943`): as predições
+saem iguais byte a byte (`730dbcf656b1…`), 47 erros. O Dvoretsky inteiro pela camada
+(`livros/…-2026-12-04-213136`): iguais (`16268c652afc…`). Nenhum diagrama do corpus nem do
+Dvoretsky muda: os do corpus são dois, e os do Dvoretsky saem da fonte, sem árbitro.
+
+**A conta de promoção nos 1.273 FEN do Dvoretsky**: **zero violações**; um FEN sem os dois reis
+(o ilustrativo que a F110 já tinha visto). **AbbyChessCraft**: as mesmas 6 falhas da base (2.915
+passam, 3 pulam).
+
+**A base de estrutura da série** (`benchmarks/estrutura/base_dvoretsky.json`, `base_yusupov.json`,
+`base_nunn.json`; régua `971e157260da…`, a ME-00c; o Yusupov CE1 do `… - mapeamento corrigido.pdf`
+e a Nunn pelo OCR de produção com `--diagramas render`, 16 min 48 s e 24 min 20 s, lidos em
+paralelo):
+
+| | Dvoretsky (camada) | Yusupov CE1 (OCR) | Nunn (OCR) |
+|---|---:|---:|---:|
+| páginas | 815 | 264 | 354 |
+| lances achados (A): ancorado / figurina; soltos à parte | 46.125: 45.927 / 198; 1.982 | 12.068: 11.983 / 85; 264 | 31.184: 29.664 / 1.520; 1.917 |
+| sem posição / tentado / jogado / abandonado | 18 / 31.782 / 27.147 / 14.325 | 83 / 2.877 / 1.860 / 9.108 | 663 / 11.325 / 7.205 / 19.196 |
+| **rendimento** · cobertura · legalidade | **58,9%** · 68,9% · 85,4% | **15,4%** · 23,8% · 64,7% | **23,1%** · 36,3% · 63,6% |
+| abandonado ÷ A (o teto da L-04) | 31,1% | 75,5% | 61,6% |
+| jogados de candidata única / escolhidos; empates | 23.498 / 3.649; 2.172 | 1.727 / 133; 89 | 5.772 / 1.433; 859 |
+| controle (A): trocados · detectados no lance · em até 2 · continuam legais | 1.230 · 1.117 · 1.156 · 113 (9,2%) | 90 · 83 · 86 · 7 (7,8%) | 330 · 276 · 286 · 54 (16,4%) |
+| controle (B): testados · raiz errada aceita | 1.240 · 4 (0,3%) | 190 · 1 (0,5%) | 378 · 5 (1,3%) |
+| figuras: confere / difere / sem lance / sem FEN | 90 / 195 / 987 / 1 | 0 / 51 / 480 / 9 | 0 / 183 / 388 / 11 |
+| divisão: continua / recomeça / começa acima / sem número | 387 / 536 / 331 / 19 | 13 / 90 / 132 / 305 | 96 / 164 / 180 / 142 |
+| `notacao.analisar` de hoje: lances lidos | 1.395 | 458 | 7 |
+
+O que a base diz. A legalidade do replay estrito fica em 64% nos dois livros pelo OCR (85% na
+camada), e o rendimento em 15% e 23%: três quartos dos lances do Yusupov ficam **abandonados**
+depois da primeira falha, que é o espaço da ME-04a. A ligação é 7% na camada e **zero** pelo OCR —
+nenhuma figura do Yusupov nem da Nunn confere com a posição do replay. O controle (A) da Nunn
+deixa passar 16% das trocas (o dobro dos outros), e a legalidade sozinha não basta, como a §5
+dizia. O `notacao.analisar` de hoje lê 7 lances na Nunn inteira.
+
+**L-04 e L-05 preenchidos** na spec: o teto do `abandonado` é a base de cada livro, e o de
+`nao_ancorado` ÷ A, 5%; o conjunto da L-05 são as **387** figuras do Dvoretsky que continuam o número
+de antes (a rodada 6 contava 232), e a base dá `confere` em 84 delas (21,7%) — o piso é 95%, isto é
+368.
+
+**O conjunto de lados (M-24), recontado** com a régua de agora: o Dvoretsky sai igual ao da ME-00c
+(1.235 / 1.112 / 1.085 / 27). O Yusupov inteiro pelo OCR dá 436 legendas do triângulo, 163 com
+lance numerado depois, 128 concordam e 35 discordam; o conjunto versionado continua o das p. 30–45
+(`lados_yusupov.json`), e o do livro inteiro fica só no registro.
+
+**Comandos.** `scripts/rodada_do_corpus.py --gravar-predicoes [--com-lexico] [--diagramas render]
+--linha conserto --comparar-com <base>`; `--livro "PDF/Dvoretsky…" --camada auto --gravar-predicoes`;
+`scripts/medidas/medir_estrutura.py <pdf> --caminho {camada,ocr} --json …`.

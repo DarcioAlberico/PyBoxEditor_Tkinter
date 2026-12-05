@@ -1,0 +1,106 @@
+{
+ "livro": {
+  "arquivo": "Nunn - Secrets of Rook Endings (1999).pdf",
+  "sha256": "2d5934d1bb54e8f65ce31ecbf95ed1d52567a52cafd268ef62afe71e67ad5a93"
+ },
+ "caminho": "ocr",
+ "idioma": "en",
+ "paginas": "todas",
+ "paginas_lidas": 354,
+ "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945",
+ "estratos": {
+  "figurina": 1520,
+  "solto": 1917,
+  "ancorado": 29664
+ },
+ "achados": 31184,
+ "baldes": {
+  "sem_posicao": 663,
+  "tentado": 11325,
+  "jogado": 7205,
+  "abandonado": 19196,
+  "nao_ancorado": 0,
+  "jogado_lido": 7205,
+  "jogado_por_proposta": 0
+ },
+ "rendimento": 0.2310479733196511,
+ "cobertura": 0.36316700872242175,
+ "legalidade": 0.6362030905077263,
+ "jogados": {
+  "candidata_unica": 5772,
+  "escolhidos": 1433,
+  "empates": 859
+ },
+ "falso_jogado": null,
+ "ligacao": {
+  "figuras": 582,
+  "vereditos": {
+   "sem_lance": 388,
+   "difere": 183,
+   "sem_fen": 11
+  },
+  "ligacao": 0.0,
+  "com_fen": 571,
+  "lance_numerado_antes": 476,
+  "difere_por_casas": {
+   "6": 30,
+   "8": 37,
+   "4": 20,
+   "2": 8,
+   "10": 56,
+   "5": 7,
+   "9": 17,
+   "7": 7,
+   "11": 1
+  },
+  "divisao": {
+   "recomeca": 164,
+   "sem_numero": 142,
+   "comeca_acima": 180,
+   "continua": 96
+  },
+  "vereditos_por_divisao": {
+   "comeca_acima": {
+    "difere": 44,
+    "sem_lance": 134,
+    "sem_fen": 2
+   },
+   "continua": {
+    "sem_lance": 56,
+    "difere": 40
+   },
+   "recomeca": {
+    "sem_lance": 114,
+    "difere": 48,
+    "sem_fen": 2
+   },
+   "sem_numero": {
+    "difere": 51,
+    "sem_lance": 84,
+    "sem_fen": 7
+   }
+  }
+ },
+ "controle_a": {
+  "semente": 11,
+  "fracao": 0.05,
+  "perturbados": 330,
+  "deteccao_imediata": 276,
+  "deteccao_ate_2": 286,
+  "continua_legal": 54,
+  "taxa_continua_legal": 0.16363636363636364
+ },
+ "controle_b": {
+  "semente": 11,
+  "lances": 4,
+  "testados": 378,
+  "raiz_errada_aceita": 5,
+  "taxa": 0.013227513227513227
+ },
+ "analisar_de_hoje": {
+  "lances": 7,
+  "ambiguo": 4,
+  "legal": 1,
+  "perdido": 2
+ }
+}

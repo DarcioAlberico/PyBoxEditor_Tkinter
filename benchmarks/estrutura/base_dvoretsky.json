@@ -1,0 +1,129 @@
+{
+ "livro": {
+  "arquivo": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf",
+  "sha256": "87dc42e279f7cd918755769340057dba189ab66ee714c9f0ecaeff67d8f9179a"
+ },
+ "caminho": "camada",
+ "idioma": "en",
+ "paginas": "todas",
+ "paginas_lidas": 815,
+ "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945",
+ "estratos": {
+  "solto": 1982,
+  "ancorado": 45927,
+  "figurina": 198
+ },
+ "achados": 46125,
+ "baldes": {
+  "sem_posicao": 18,
+  "tentado": 31782,
+  "jogado": 27147,
+  "abandonado": 14325,
+  "nao_ancorado": 0,
+  "jogado_lido": 27147,
+  "jogado_por_proposta": 0
+ },
+ "rendimento": 0.5885528455284553,
+ "cobertura": 0.6890406504065041,
+ "legalidade": 0.8541627336228054,
+ "jogados": {
+  "candidata_unica": 23498,
+  "escolhidos": 3649,
+  "empates": 2172
+ },
+ "falso_jogado": null,
+ "ligacao": {
+  "figuras": 1273,
+  "vereditos": {
+   "sem_lance": 987,
+   "difere": 195,
+   "confere": 90,
+   "sem_fen": 1
+  },
+  "ligacao": 0.07069913589945012,
+  "com_fen": 1272,
+  "lance_numerado_antes": 671,
+  "difere_por_casas": {
+   "6": 14,
+   "10": 14,
+   "13": 7,
+   "8": 20,
+   "4": 21,
+   "7": 15,
+   "15": 11,
+   "19": 2,
+   "3": 5,
+   "1": 3,
+   "16": 4,
+   "12": 13,
+   "9": 11,
+   "2": 23,
+   "20": 1,
+   "18": 3,
+   "14": 5,
+   "11": 11,
+   "17": 2,
+   "5": 4,
+   "24": 2,
+   "21": 1,
+   "22": 2,
+   "23": 1
+  },
+  "divisao": {
+   "sem_numero": 19,
+   "recomeca": 536,
+   "comeca_acima": 331,
+   "continua": 387
+  },
+  "vereditos_por_divisao": {
+   "comeca_acima": {
+    "sem_lance": 297,
+    "difere": 29,
+    "confere": 5
+   },
+   "continua": {
+    "confere": 84,
+    "sem_lance": 234,
+    "difere": 69
+   },
+   "recomeca": {
+    "difere": 91,
+    "sem_lance": 444,
+    "confere": 1
+   },
+   "sem_numero": {
+    "sem_lance": 12,
+    "sem_fen": 1,
+    "difere": 6
+   }
+  }
+ },
+ "controle_a": {
+  "semente": 11,
+  "fracao": 0.05,
+  "perturbados": 1230,
+  "deteccao_imediata": 1117,
+  "deteccao_ate_2": 1156,
+  "continua_legal": 113,
+  "taxa_continua_legal": 0.091869918699187
+ },
+ "controle_b": {
+  "semente": 11,
+  "lances": 4,
+  "testados": 1240,
+  "raiz_errada_aceita": 4,
+  "taxa": 0.0032258064516129032
+ },
+ "analisar_de_hoje": {
+  "lances": 1395,
+  "perdido": 568,
+  "ambiguo": 562,
+  "corrigido": 111,
+  "legal": 154
+ },
+ "glifos_sem_traducao": {
+  "total": 0,
+  "por_fonte": {},
+  "por_pagina": {}
+ }
+}

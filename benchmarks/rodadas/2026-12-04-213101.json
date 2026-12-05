@@ -1,0 +1,642 @@
+{
+ "data": "2026-12-05T00:31:33+00:00",
+ "rotulo": "ME-00e: diagramas lidos",
+ "manifesto": "benchmarks/corpus_v2.json",
+ "corpus": {
+  "schema": "pyboxeditor.ocr-corpus/v1",
+  "version": "2",
+  "corpus_sha256": "0ab06cc8d3446745414b28961105f95452e4f56ec9ce24868ed6281418e8badc",
+  "page_index_base": 1,
+  "documents": [
+   "aagaard-calculation",
+   "nunn-rook-endings",
+   "yusupov-evolution-1"
+  ]
+ },
+ "engine": "livro.extrair",
+ "config": {
+  "dpi": 300,
+  "fusao": "palavra",
+  "diagramas": "recorte",
+  "geometria": true,
+  "ensemble": false,
+  "lexico": null,
+  "camada": "nunca",
+  "diagramas_lidos": "render",
+  "interpretador": "C:\\Python-Chess2\\PyBoxEditor_Tkinter\\.venv\\Scripts\\python.exe",
+  "variantes": {
+   "tesseract": {
+    "dpi": null,
+    "tessdata": "fast",
+    "sauvola_na_trama": false,
+    "user_words": null
+   },
+   "trama": "hoje",
+   "negativo_na_pagina": false,
+   "fusao": "palavra",
+   "crivo": false,
+   "confianca": "classe",
+   "gramatica": "hoje",
+   "arbitro": "hoje",
+   "homografia": false,
+   "peso": null
+  }
+ },
+ "versoes": {
+  "tesseract": {
+   "versao": "5.5.0.20241111",
+   "tessdata": "C:\\Program Files\\Tesseract-OCR\\tessdata",
+   "pacote": "eng",
+   "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+   "tipo": "fast"
+  },
+  "python": {
+   "executavel": "C:\\Python-Chess2\\PyBoxEditor_Tkinter\\.venv\\Scripts\\python.exe",
+   "versao": "3.13.2"
+  },
+  "torch": "2.10.0+cpu",
+  "torch_threads": 6,
+  "pymupdf": "1.27.1",
+  "pesos": {
+   "glifos": "6b613d072843194d4c8f17a4beea2a25fcd27d00f0779210418baf5d53f30eb8",
+   "diagrama": "efc8b3c552782a0ef9b13e3048159410189ff0dc7e144f30d155d89a5ce22203",
+   "ocupacao": "1b4631f1a936b206d6d19dfea9132aadb070ce115f29e4ee232b53a989828a85"
+  },
+  "commit": "a8a16888572962c0999b99b5150f54172ceede50",
+  "mudancas_sem_commit": true
+ },
+ "comparison": {
+  "baseline": "C:\\Python-Chess2\\PyBoxEditor_Tkinter\\benchmarks\\rodadas\\2026-12-04-205943.json",
+  "baseline_corpus_sha256": "0ab06cc8d3446745414b28961105f95452e4f56ec9ce24868ed6281418e8badc",
+  "matched_pages": 4,
+  "linha": null,
+  "bases": [
+   {
+    "baseline": "C:\\Python-Chess2\\PyBoxEditor_Tkinter\\benchmarks\\rodadas\\2026-12-04-205943.json",
+    "matched_pages": 4,
+    "pioras": []
+   }
+  ]
+ },
+ "tempo_s": 29.9,
+ "disjuntor_disparou": false,
+ "paginas": [
+  {
+   "id": "aagaard-calculation-p030",
+   "documento": "aagaard-calculation",
+   "page_index": 30,
+   "dificuldade": "mixed_layout",
+   "familias": [
+    "notacao",
+    "prosa"
+   ],
+   "principal": "notacao",
+   "metricas": {
+    "prose": {
+     "tokens": 207,
+     "erros": 5,
+     "caracteres": 981,
+     "erros_de_caractere": 5,
+     "wer": 0.024154589371980676,
+     "cer": 0.0050968399592252805
+    },
+    "notation": {
+     "tokens": 88,
+     "erros": 6,
+     "caracteres": 478,
+     "erros_de_caractere": 11,
+     "wer": 0.06818181818181818,
+     "cer": 0.02301255230125523
+    },
+    "total": {
+     "tokens": 295,
+     "erros": 11,
+     "caracteres": 1459,
+     "erros_de_caractere": 16,
+     "wer": 0.03728813559322034,
+     "cer": 0.010966415352981495
+    }
+   },
+   "semantica": {},
+   "leitura": "imagem",
+   "falha": "",
+   "disjuntor": false,
+   "cadeia": {
+    "prosa_da_referencia": 986,
+    "da_cadeia": 1,
+    "por_motivo": {
+     "dominio_notation": 1
+    },
+    "prosa_em_linha_de_notacao": 0,
+    "fracao": 0.0010141987829614604
+   },
+   "nag_f1": {
+    "por_codigo": {
+     "1": {
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "2": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "5": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "14": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "f1": 0.0
+     },
+     "16": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "f1": 0.6666666666666666
+     }
+    },
+    "total": {
+     "tp": 14,
+     "fp": 1,
+     "fn": 1,
+     "f1": 0.9333333333333333
+    },
+    "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945"
+   }
+  },
+  {
+   "id": "nunn-rook-endings-p237",
+   "documento": "nunn-rook-endings",
+   "page_index": 237,
+   "dificuldade": "table",
+   "familias": [
+    "diagramas",
+    "duas_colunas",
+    "notacao",
+    "prosa",
+    "tabela"
+   ],
+   "principal": "tabela",
+   "metricas": {
+    "prose": {
+     "tokens": 165,
+     "erros": 0,
+     "caracteres": 552,
+     "erros_de_caractere": 0,
+     "wer": 0.0,
+     "cer": 0.0
+    },
+    "notation": {
+     "tokens": 73,
+     "erros": 0,
+     "caracteres": 413,
+     "erros_de_caractere": 0,
+     "wer": 0.0,
+     "cer": 0.0
+    },
+    "total": {
+     "tokens": 238,
+     "erros": 0,
+     "caracteres": 965,
+     "erros_de_caractere": 0,
+     "wer": 0.0,
+     "cer": 0.0
+    }
+   },
+   "semantica": {},
+   "leitura": "imagem",
+   "falha": "",
+   "disjuntor": false,
+   "cadeia": {
+    "prosa_da_referencia": 553,
+    "da_cadeia": 13,
+    "por_motivo": {
+     "dominio_notation": 6,
+     "sem_registro_compativel": 7
+    },
+    "prosa_em_linha_de_notacao": 6,
+    "fracao": 0.034358047016274866
+   },
+   "nag_f1": {
+    "por_codigo": {
+     "1": {
+      "tp": 22,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "2": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     }
+    },
+    "total": {
+     "tp": 25,
+     "fp": 0,
+     "fn": 0,
+     "f1": 1.0
+    },
+    "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945"
+   }
+  },
+  {
+   "id": "yusupov-evolution-1-p034",
+   "documento": "yusupov-evolution-1",
+   "page_index": 34,
+   "dificuldade": "two_columns",
+   "familias": [
+    "duas_colunas",
+    "negativo",
+    "notacao",
+    "prosa"
+   ],
+   "principal": "negativo",
+   "metricas": {
+    "prose": {
+     "tokens": 128,
+     "erros": 3,
+     "caracteres": 610,
+     "erros_de_caractere": 4,
+     "wer": 0.0234375,
+     "cer": 0.006557377049180328
+    },
+    "notation": {
+     "tokens": 118,
+     "erros": 4,
+     "caracteres": 658,
+     "erros_de_caractere": 5,
+     "wer": 0.03389830508474576,
+     "cer": 0.007598784194528876
+    },
+    "total": {
+     "tokens": 246,
+     "erros": 7,
+     "caracteres": 1268,
+     "erros_de_caractere": 9,
+     "wer": 0.028455284552845527,
+     "cer": 0.007097791798107256
+    }
+   },
+   "semantica": {},
+   "leitura": "imagem",
+   "falha": "",
+   "disjuntor": false,
+   "cadeia": {
+    "prosa_da_referencia": 616,
+    "da_cadeia": 10,
+    "por_motivo": {
+     "sem_registro_compativel": 3,
+     "dominio_notation": 7
+    },
+    "prosa_em_linha_de_notacao": 7,
+    "fracao": 0.027597402597402596
+   },
+   "nag_f1": {
+    "por_codigo": {
+     "1": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "2": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "3": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "4": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "18": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 7,
+      "f1": 0.5333333333333333
+     },
+     "132": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "f1": 0.0
+     }
+    },
+    "total": {
+     "tp": 20,
+     "fp": 1,
+     "fn": 7,
+     "f1": 0.8333333333333334
+    },
+    "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945"
+   }
+  },
+  {
+   "id": "yusupov-evolution-1-p047",
+   "documento": "yusupov-evolution-1",
+   "page_index": 47,
+   "dificuldade": "halftone_panel",
+   "familias": [
+    "diagramas",
+    "duas_colunas",
+    "prosa",
+    "trama"
+   ],
+   "principal": "trama",
+   "metricas": {
+    "prose": {
+     "tokens": 265,
+     "erros": 12,
+     "caracteres": 1269,
+     "erros_de_caractere": 22,
+     "wer": 0.045283018867924525,
+     "cer": 0.017336485421591805
+    },
+    "notation": {
+     "tokens": 43,
+     "erros": 0,
+     "caracteres": 209,
+     "erros_de_caractere": 0,
+     "wer": 0.0,
+     "cer": 0.0
+    },
+    "total": {
+     "tokens": 308,
+     "erros": 12,
+     "caracteres": 1478,
+     "erros_de_caractere": 22,
+     "wer": 0.03896103896103896,
+     "cer": 0.014884979702300407
+    }
+   },
+   "semantica": {},
+   "leitura": "imagem",
+   "falha": "",
+   "disjuntor": false,
+   "cadeia": {
+    "prosa_da_referencia": 1270,
+    "da_cadeia": 21,
+    "por_motivo": {
+     "sem_registro_compativel": 21
+    },
+    "prosa_em_linha_de_notacao": 0,
+    "fracao": 0.01653543307086614
+   },
+   "nag_f1": {
+    "por_codigo": {
+     "1": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "2": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "6": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     },
+     "18": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "f1": 1.0
+     }
+    },
+    "total": {
+     "tp": 5,
+     "fp": 0,
+     "fn": 0,
+     "f1": 1.0
+    },
+    "regua": "971e157260da089f688d1f0d76604ce48e82d43b95e69119c09c7b5e35b2a945"
+   }
+  }
+ ],
+ "totais": {
+  "prose": {
+   "caracteres": 3412.0,
+   "erros_de_caractere": 31.0,
+   "tokens": 765.0,
+   "erros": 20.0,
+   "cer": 0.009085580304806565,
+   "wer": 0.026143790849673203
+  },
+  "notation": {
+   "caracteres": 1758.0,
+   "erros_de_caractere": 16.0,
+   "tokens": 322.0,
+   "erros": 10.0,
+   "cer": 0.009101251422070534,
+   "wer": 0.031055900621118012
+  },
+  "total": {
+   "caracteres": 5170.0,
+   "erros_de_caractere": 47.0,
+   "tokens": 1087.0,
+   "erros": 30.0,
+   "cer": 0.00909090909090909,
+   "wer": 0.027598896044158234
+  }
+ },
+ "nag_f1": {
+  "por_codigo": {
+   "1": {
+    "tp": 39,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0
+   },
+   "132": {
+    "tp": 0,
+    "fp": 1,
+    "fn": 0,
+    "f1": 0.0
+   },
+   "14": {
+    "tp": 0,
+    "fp": 1,
+    "fn": 0,
+    "f1": 0.0
+   },
+   "16": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 1,
+    "f1": 0.6666666666666666
+   },
+   "18": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 7,
+    "f1": 0.5882352941176471
+   },
+   "2": {
+    "tp": 9,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0
+   },
+   "3": {
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0
+   },
+   "4": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0
+   },
+   "5": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0
+   },
+   "6": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0
+   }
+  },
+  "total": {
+   "tp": 64,
+   "fp": 2,
+   "fn": 8,
+   "f1": 0.927536231884058
+  }
+ },
+ "semanticas": {},
+ "cobertura": {
+  "paginas": 4,
+  "cobertura": {
+   "imagem": 0,
+   "tabela": 1,
+   "trama": 1,
+   "negativo": 1,
+   "duas_colunas": 3,
+   "diagramas": 2,
+   "notacao": 3,
+   "prosa": 4
+  },
+  "faltando": [
+   "imagem",
+   "tabela",
+   "trama",
+   "negativo",
+   "diagramas"
+  ],
+  "por_livro": {
+   "aagaard-calculation": {
+    "imagem": 0,
+    "tabela": 0,
+    "trama": 0,
+    "negativo": 0,
+    "duas_colunas": 0,
+    "diagramas": 0,
+    "notacao": 1,
+    "prosa": 1
+   },
+   "nunn-rook-endings": {
+    "imagem": 0,
+    "tabela": 1,
+    "trama": 0,
+    "negativo": 0,
+    "duas_colunas": 1,
+    "diagramas": 1,
+    "notacao": 1,
+    "prosa": 1
+   },
+   "yusupov-evolution-1": {
+    "imagem": 0,
+    "tabela": 0,
+    "trama": 1,
+    "negativo": 1,
+    "duas_colunas": 2,
+    "diagramas": 1,
+    "notacao": 1,
+    "prosa": 2
+   }
+  },
+  "faltando_por_livro": {
+   "aagaard-calculation": [
+    "imagem",
+    "tabela",
+    "trama",
+    "negativo",
+    "duas_colunas",
+    "diagramas",
+    "notacao",
+    "prosa"
+   ],
+   "nunn-rook-endings": [
+    "imagem",
+    "tabela",
+    "trama",
+    "negativo",
+    "duas_colunas",
+    "diagramas",
+    "notacao",
+    "prosa"
+   ],
+   "yusupov-evolution-1": [
+    "imagem",
+    "tabela",
+    "trama",
+    "negativo",
+    "duas_colunas",
+    "diagramas",
+    "notacao",
+    "prosa"
+   ]
+  },
+  "minimo_por_familia": 3
+ },
+ "quality_gate": {
+  "enabled": true,
+  "passed": true,
+  "limits": {
+   "max_cer_total": null,
+   "max_cer_prosa": null,
+   "max_cer_notacao": null,
+   "min_fen_exato": null,
+   "min_fen_legal": null,
+   "min_notacao_exata": null,
+   "min_notacao_legal": null,
+   "exigir_ordem_layout": false
+  },
+  "require_coverage": false,
+  "failures": []
+ },
+ "predicoes": {
+  "arquivo": "2026-12-04-213101.predicoes.jsonl",
+  "sha256": "730dbcf656b1d0c7228fbce2d8e9e4b43abb701f8a0120cca0e4edd0f3913262"
+ }
+}

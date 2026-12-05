@@ -199,6 +199,9 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
     depois_de_delimitador = True
     indice = 0
     trecho = None
+    # A divisão de cada figura (a L-05): o número de lance antes dela e o primeiro depois.
+    ultimo_numero = None
+    figura_aberta = None
     recentes: collections.deque = collections.deque(maxlen=PARAGRAFOS_ANTES_DA_FIGURA)
 
     def fechar_trecho():
@@ -209,6 +212,7 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
         if bloco.tipo == "titulo":
             fechar_trecho()
             trecho = None
+            ultimo_numero = figura_aberta = None
             boards, historico, abandonado = [], {}, False
             depois_de_delimitador = True
             recentes.clear()
@@ -229,7 +233,9 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
                                  for t in regua.tokens(texto))
             resultado.ligacao.append({"pagina": bloco.pagina, "veredito": veredito,
                                       "casas": casas, "com_fen": bool(novas),
-                                      "lance_numerado_antes": numerado_perto})
+                                      "lance_numerado_antes": numerado_perto,
+                                      "divisao": "sem_numero"})
+            figura_aberta = (resultado.ligacao[-1], ultimo_numero)
             boards, numerada, historico, abandonado = novas, False, {}, False
             depois_de_delimitador = False
             lado = None
@@ -240,6 +246,16 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
         recentes.append(bloco.texto)
         for token in regua.tokens(bloco.texto):
             if token.tipo == "numero":
+                if figura_aberta is not None:
+                    entrada, antes = figura_aberta
+                    if token.numero == 1 and not token.negras:
+                        entrada["divisao"] = "recomeca"
+                    elif antes is not None and token.numero in (antes, antes + 1):
+                        entrada["divisao"] = "continua"
+                    else:
+                        entrada["divisao"] = "comeca_acima"
+                    figura_aberta = None
+                ultimo_numero = token.numero
                 brancas = not token.negras
                 casam = [b for b in boards if b.turn == brancas
                          and (not numerada or b.fullmove_number == token.numero)]
@@ -600,6 +616,13 @@ def medir_blocos(blocos: list[Bloco], idioma: str = "en", *, fracao: float = 0.0
                                         if item["lance_numerado_antes"]),
             "difere_por_casas": dict(collections.Counter(
                 item["casas"] for item in limpo.ligacao if item["veredito"] == "difere")),
+            # A divisão das figuras (L-05): o número depois do diagrama recomeça em 1,
+            # continua o de antes dele ou começa acima; e os vereditos de cada parte.
+            "divisao": dict(collections.Counter(item["divisao"] for item in limpo.ligacao)),
+            "vereditos_por_divisao": {
+                d: dict(collections.Counter(item["veredito"] for item in limpo.ligacao
+                                            if item["divisao"] == d))
+                for d in sorted({item["divisao"] for item in limpo.ligacao})},
         },
         "controle_a": controle_a(blocos, limpo, idioma, fracao=fracao, semente=semente),
         "controle_b": controle_b(blocos, limpo, idioma, semente=semente),

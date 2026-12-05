@@ -158,6 +158,10 @@ def test_livro_sintetico_de_tres_paginas():
     assert medida["ligacao"]["vereditos"] == {"confere": 1, "difere": 1}
     assert medida["ligacao"]["ligacao"] == 0.5
     assert sum(medida["ligacao"]["difere_por_casas"].values()) == 1
+    # Depois da primeira figura o texto segue no `3.` (continua o `2...` de antes); depois
+    # da segunda, recomeça no `1.`.
+    assert medida["ligacao"]["divisao"] == {"continua": 1, "recomeca": 1}
+    assert medida["ligacao"]["vereditos_por_divisao"]["continua"] == {"confere": 1}
     # O controle (B): cada trecho jogado da raiz do outro diagrama não entra.
     assert medida["controle_b"]["testados"] == 2
     assert medida["controle_b"]["raiz_errada_aceita"] == 0
