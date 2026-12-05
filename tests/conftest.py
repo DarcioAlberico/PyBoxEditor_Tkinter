@@ -105,6 +105,7 @@ def _reapontar_a_pasta_de_dados():
     # As rodadas do corpus também (ME-00a): o padrão é `benchmarks/rodadas/` do projeto,
     # que é versionado, e um teste da rodada não grava lá.
     os.environ["PYBOXEDITOR_RODADAS_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "rodadas")
+    os.environ["PYBOXEDITOR_TRANCADO_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "trancado")
     atexit.register(shutil.rmtree, PASTA_DE_DADOS_DA_SUITE, ignore_errors=True)
 
 

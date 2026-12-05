@@ -132,6 +132,17 @@ def repositorio_do_abbychesscraft() -> Path:
     return projeto_dir().parent / "AbbyChessCraft"
 
 
+def gabarito_trancado_dir() -> Path:
+    """Onde ficam as anotações trancadas do gabarito do agente (ME-01, M-75 do motor de estrutura).
+
+    Fora do repositório, ofuscadas: quem implementa o motor não pode vê-las nem saber de que páginas
+    são (no git fica só `benchmarks/estrutura/trancadas.json`, com os SHA). O padrão é a pasta de
+    dados do usuário; `PYBOXEDITOR_TRANCADO_DIR` reaponta — é o que a suíte faz.
+    """
+    base = os.environ.get("PYBOXEDITOR_TRANCADO_DIR")
+    return Path(base) if base else data_dir() / "gabarito_trancado"
+
+
 def corpus_de_epubs() -> Path:
     """A pasta dos EPUBs de terceiros com que se mede a ida e volta do editor (RG-10, R-26).
 
