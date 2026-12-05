@@ -714,7 +714,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
-| ME-03b | em andamento | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | — | — | — | — |
+| ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 
 ### Registro da ME-00a
 
@@ -1022,7 +1022,7 @@ seguinte: intermitente, de fora da ME-03.
 
 ### Registro da ME-03b
 
-**Em andamento.** O primeiro commit grava a régua dos tokens (M-80,
+**Fechada**, com a parte positiva da L-12 pendente de D-1. O primeiro commit grava a régua dos tokens (M-80,
 `scripts/medidas/medir_tokens.py`) e a **base dela, medida antes de qualquer mudança no
 tokenizador** (`HEAD` `2451959`, a leitura da rodada `2026-12-04-230532`;
 `benchmarks/estrutura/tokens_base.json`):
@@ -1040,3 +1040,65 @@ nenhuma página fica com a tokenização abaixo da base. As quatro páginas come
 sem `1.` nem diagrama de raiz, e quase nada joga nelas: ali quem decide é a tokenização. A Nunn p237
 dá 86/86 (eram 83/86 na rodada 15 da revisão da spec; a leitura melhorou desde então).
 `tests/dados/estrutura/formas.json` traz as formas reais das duas páginas e as grafias da M-10.
+
+**O que o usuário vê**, commit a commit (os 25 desvios da lista fechada, cada um com o seu teste):
+
+1. **`e747c01`, a M-10.** Os sinais colados ao lance se leem certos: `Rxe4+-` é a vitória das
+   brancas (`$18`) e não xeque, `Qe1+-+` é xeque e `$19`, `+/=`, `oo`, `N`, `Δ` e `1–0` viram o NAG
+   e o resultado certos no PGN; o NAG de lado sai pelo replay, e o `?` de pergunta fica no texto.
+2. **`bea0e4a`, a M-11.** O "Validar notação" e o PGN da janela principal leem o lance que a rede
+   leu como ligadura (um box `♗x`). **`09da776`** conserta o modo: a M-11 partia o box em um
+   símbolo por caractere dentro de `notacao.palavras_da_pagina`, que é pública, e o AbbyChessCraft
+   (que conta um símbolo por box) montava `fifi` da ligadura `fi` — a suíte dele foi de 6 para 21
+   falhas no `bea0e4a` (bissecção: `e747c01` passa) e volta às 6 com o box sendo um símbolo só,
+   a figurina de dentro traduzida. Sobre os nove arquivos reais de `Box/` o `analisar` dá a mesma
+   contagem antes da fase (`2451959`) e depois (5 lances legais na Aagaard GvA p12, 9 no Kasparov
+   p108 com 1 corrigido, 4 no Petrosian); a contagem nas quatro páginas do corpus não se fez — os
+   boxes da janela principal delas não ficam gravados.
+3. **`0c73ee3`, a M-12 parte 1.** Num livro em português o editor joga `Cf3` como cavalo e `Dxd4`
+   como dama, e em nenhum idioma a letra de peça desconhecida vira lance de peão: a `peca_bruta`,
+   um mapa por idioma (en, pt, es, it, fr, de, nl), o idioma pelo **inventário de letras** (o
+   resíduo `{R, B}` sai indeciso com o `MAPA_EN`; o livro de figurinas não é indeciso), a colocação
+   de peças por prefixo de cor e o `idioma_local` da citação.
+4. **`93446e9`, a parte 2.** A algébrica longa (`e2-e4`, `1. e2 – e4`, `Ng1-f3`, `e5xd6`) é um
+   lance só, jogado pela casa de origem; `:` e `×` são captura; o número das negras em todas as
+   formas; placar, decimal e ano deixam de abrir número; o lance tem fronteira (`g16` não vira
+   `g1`); `♘ g8` é `lance_quebrado`, nunca jogado; `(D)` é o token `diagrama`; o número sem ponto
+   (`1 ♖e1!`) vale no livro em que domina.
+5. **`95cec2a`, a parte 3.** A promoção em quatro formas (`=X`, `X`, `(X)`, `/X`, com as letras do
+   idioma), só na primeira e na última fila (`e4N` é `e4` com a novidade); o `e.p.`.
+6. **`8b0c8d9`, a M-50.** Só o lance **ancorado** anda na linha do editor (o "Validar", a posição
+   do cursor, os segmentos) e no PGN: a casa em prosa, o `/X`, o plano solto numa frase, o placar
+   `0-0` e a ameaça (`threat of ...♗c3+`) ficam no comentário como texto; o cabeçalho
+   `n. Nome – Nome` deixa de casar `3. Bd3 – Bc2`. De passagem, o PGN deixava sumir o texto da
+   colocação (`W♔d1`) e do lance quebrado: agora ficam no comentário. A tabela de teoria não chega
+   ao parágrafo de notação, e a regra das colunas numeradas fica sem caso.
+7. **`33465c3`, a parte 4.** A descritiva (`P-K4`, `N-KB3`, `QPxB`, `P4R`, `C3BR`, `PDxB`) é
+   reconhecida e fica fora da partida e do inventário; no PGN, no comentário.
+
+**A paridade** só difere nas linhas marcadas: `tokens-11`, `-12`, `-19`, `lance_em_san-11`, `-16`,
+`linha-11`, `-12` (M-12) e as da M-10, cada uma com o teste. **A do Kasparov** sai igual em todo
+commit, mas prova pouco: dos 322 capítulos do EPUB nenhum tem parágrafo com estilo de notação, e o
+"Validar" do editor sai vazio antes e depois. O efeito da M-50 sobre o Kasparov se mede pelo
+replay estrito da régua sobre todo parágrafo, com e sem o filtro do lance ancorado: **5.883 →
+6.028** jogados (o lance falso deixava de quebrar a linha); no Dvoretsky pela camada, **27.086 →
+27.210**; dos que saíram, 77 e 92, todos os olhados são casa ou plano em prosa (`the d5-square`,
+`by playing a2-a3`, `the threat is b5-b6`) ou o número espaçado pelo OCR do Kasparov
+(`23 . . .`, que o tokenizador não lê); nas quatro páginas de referência nenhum jogado muda.
+
+**A régua dos tokens (M-80)** no fim, contra a base: as quatro regras passam (`--comparar-com`
+sai 0). Jogados pelo replay da régua: Kasparov 5.699 → **5.883**, Dvoretsky 22.211 → **27.086**;
+falso jogado e lado trocado 0 em toda página; o controle negativo 0. Tokenização: Aagaard 73/77,
+Nunn **75/75** (eram 86/86: a colocação `W♔d1` deixou de ser lance dos dois lados, e a fração não
+cai), Yusupov p34 113/113, p47 42/42.
+
+**L-12 por token**, a parte dos algébricos: nenhum token descritivo em 31.618 lances do Kasparov,
+48.109 do Dvoretsky e nas quatro páginas (o teto é 1%). A parte positiva (≥ 95% dos tokens de uma
+página descritiva anotada) espera a D-1: a página do Xadrez Básico que está em `Box/` é o sumário.
+
+**L-02**: a rodada `benchmarks/rodadas/2026-12-05-013235` (`--linha conserto` contra a `-230532`)
+sai com as predições iguais byte a byte (`730dbcf656b1…`), CER 0,91% como antes. **AbbyChessCraft**:
+as mesmas 6 falhas da base (com o `09da776`). **A M-47**: todo teste que a spec nomeia para a
+ME-03b existe (os 25 desvios, `::test_inventario_sem_replay`,
+`::test_voto_da_predicao_igual_ao_da_referencia` e os quatro da M-50 em
+`tests/test_estrutura_replay.py`).
