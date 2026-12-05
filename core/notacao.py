@@ -208,11 +208,28 @@ def _linhas_de_boxes(boxes: Sequence[BoxEntry],
 
     # As duas tabelas compõem sem se cruzar: a figurina vira letra de SAN, e o
     # que não é figurina passa pela normalização de saída (o `✝` do xeque).
-    return [[Simbolo(FIGURINAS.get(b.char, normalizar_saida(b.char)),
-                     posicao[id(b)],
-                     getattr(b, "confidence", 0.0), getattr(b, "source", ""))
-             for b in linha]
+    return [[simbolo for b in linha for simbolo in _simbolos_do_box(b, posicao[id(b)])]
             for linha in linhas]
+
+
+def _simbolos_do_box(b: BoxEntry, indice: int) -> List[Simbolo]:
+    """Os símbolos de um box: um, ou um por caractere quando o box é uma **ligadura do
+    modelo** (ME-03b do motor de estrutura, M-11).
+
+    A rede de glifos tem classes de dois caracteres — `♗x` (282 amostras no treino), `.♗`,
+    `♕f`, as casas, `xf3`, `+-`, `!!` — e o box lido assim era um símbolo só, com a figurina
+    dentro sem tradução: o `analisar` perdia o `Bxc6`. Expandida, cada caractere passa pela
+    tabela de figurinas; todos ficam presos ao mesmo box, e o `aplicar` só escreve uma
+    correção quando o caractere do box é o lido — a ligadura nunca é reescrita pela metade.
+    """
+    confianca = getattr(b, "confidence", 0.0)
+    fonte = getattr(b, "source", "")
+    if b.char in FIGURINAS:
+        return [Simbolo(FIGURINAS[b.char], indice, confianca, fonte)]
+    texto = normalizar_saida(b.char)
+    if len(texto) <= 1:
+        return [Simbolo(texto, indice, confianca, fonte)]
+    return [Simbolo(FIGURINAS.get(c, c), indice, confianca, fonte) for c in texto]
 
 
 def _largura_mediana(boxes: Sequence[BoxEntry]) -> float:

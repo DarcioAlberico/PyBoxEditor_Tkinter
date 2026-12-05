@@ -6,7 +6,8 @@ de hoje, fixados pela tabela de paridade. A ME-03b os corrige, um a um, pela lis
 desvios: cada desvio tem aqui o teste que o prova, e a linha da paridade que ele muda leva
 `desvio: M-nn` com este teste. Desvio fora da lista é regressão.
 
-Este arquivo cobre a M-10 (as grafias de avaliação); a M-11 e a M-12 vêm nos commits seguintes.
+Este arquivo cobre a M-10 (as grafias de avaliação) e a M-11 (as ligaduras do modelo); a M-12
+vem nos commits seguintes.
 """
 
 from __future__ import annotations
@@ -126,3 +127,38 @@ def test_toda_saida_da_skaknew_tem_destino():
                    or tokens.codigo_nag(simbolo) is not None or simbolo in tokens.NAG_DE_LADO
                    or simbolo in tokens.NAGS_AMBIGUOS or simbolo in sem_codigo)
         assert destino, (tecla, simbolo)
+
+
+# ----------------------------------------------------------------------
+# M-11: as ligaduras do modelo
+# ----------------------------------------------------------------------
+
+def _boxes(*palavras, conf=0.99):
+    """Uma linha de boxes: cada item da palavra é um box (`"♗x"` é um box só, uma ligadura)."""
+    from core.box_model import BoxEntry
+
+    saida, x = [], 0
+    for palavra in palavras:
+        for glifo in palavra:
+            saida.append(BoxEntry(glifo, x, 0, x + 10, 20, confidence=conf, source="neural"))
+            x += 11
+        x += 30
+    return saida
+
+
+def test_ligaduras_do_modelo():
+    """Um box `♗x` (ligadura da rede) vira um símbolo por caractere, a figurina traduzida, todos
+    presos ao mesmo box: o `analisar` lê o `Bxc6`, que antes perdia."""
+    from core import notacao
+
+    boxes = _boxes(["1", ".", "e", "4"], ["e", "5"], ["2", ".", "♘", "f", "3"], ["♘", "c", "6"],
+                   ["3", ".", "♗", "b", "5"], ["a", "6"], ["4", ".", "♗x", "c", "6"])
+    linha = notacao._linhas_de_boxes(boxes)[0]
+    ligadura = [s for s in linha if s.indice == len(boxes) - 3]
+    assert [s.char for s in ligadura] == ["B", "x"]
+    analise = notacao.analisar(boxes)
+    assert [lance.texto for lance in analise.lances][-1] == "Bxc6"
+    assert all(lance.situacao == "legal" for lance in analise.lances)
+    # A correção nunca reescreve a ligadura pela metade.
+    correcao = notacao.Correcao(len(boxes) - 3, "B", "N", "Bxc6", "Nxc6")
+    assert notacao.aplicar(boxes, [correcao]) == 0 and boxes[-3].char == "♗x"
