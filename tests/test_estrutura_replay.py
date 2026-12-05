@@ -639,3 +639,13 @@ def test_volta_a_partida_anterior():
     assert _linha(primeira.principal) == ["Kd3", "Kd5", "Kc3", "Kc5"]
     assert ["Kd2", "Kd6"] in [_linha(v) for v in primeira.principal.filhas[0]]
     assert _linha(segunda.principal) == ["Kd3", "Kd1"]
+
+
+def test_frase_partida_entre_paragrafos():
+    """O parágrafo que continua a frase do anterior (a camada partiu "… and Black is" / "comfortable:
+    3...Bc5 4.c3") é o mesmo parágrafo para as regras do item: a alternativa que o primeiro abriu fica
+    com os lances do segundo, no empate."""
+    partida, = _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5", "Also 2...Nf6 3.Bc4 and Black is",
+                       "comfortable: 3...Bc5 4.c3").partidas
+    nf6, = partida.principal.filhas[3]
+    assert _linha(nf6) == ["Nf6", "Bc4", "Bc5", "c3"]

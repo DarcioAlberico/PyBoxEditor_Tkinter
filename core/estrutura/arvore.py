@@ -76,6 +76,10 @@ def _tem_a_sequencia(palavras: list, sequencia: tuple) -> bool:
     return any(tuple(palavras[i:i + n]) == sequencia for i in range(len(palavras) - n + 1))
 
 
+#: O fim de um parágrafo que fecha a frase: pontuação final, ou um lance/NAG/resultado no fim (o
+#: parágrafo de notação pura não deixa frase aberta).
+_RE_FIM_DO_PARAGRAFO = re.compile(r"(?:[.!?;)]|[a-h][1-8]|[=+#⨀□∓±–]|[0O]-[0O])\W*$")
+
 #: O item que começa em prosa: uma palavra antes do primeiro número ou lance.
 _RE_PALAVRA = re.compile(r"[^\W\d_]{2,}")
 #: O rótulo de ramo (M-13): `a)`, `A1)`, `W3a)`, com ao menos uma letra ou dígito, e não uma casa
@@ -270,6 +274,8 @@ class _Arvore:
         self._nos_do_D: list = []
         self._partida_da_raiz: dict = {}
         self._movimentos_do_lance: dict = {}
+        self._frase_aberta = False
+        self._item_logico = -1
         self._inicios_da_linha: list = []
         self._ultimo_lance: Optional[_No] = None
         self._diagrama_indice = -1
@@ -327,6 +333,7 @@ class _Arvore:
     def delimitar(self) -> None:
         """Título, cabeçalho, resultado, número de exercício: a pilha zera e o próximo `1.` abre
         partida (M-20 (d), (g)). O título não fecha a partida: só o `1.` que vier depois."""
+        self._frase_aberta = False
         if self.partida is not None and self.pilha:
             self.pilha = self.pilha[:1]
         self.delimitado = True
@@ -396,7 +403,12 @@ class _Arvore:
         primeiro = next((t.inicio for t, s in zip(toks, sim)
                          if t.tipo == "numero" or (t.tipo == "lance" and s)), len(texto))
         self._em_prosa = bool(_RE_PALAVRA.search(_RE_ROTULO.sub("", texto[:primeiro], count=1)))
-        self._nos_do_item = []
+        # O parágrafo que continua a frase do anterior (a camada partiu a frase: "… the position is
+        # now" / "drawn: 4...♔d5 5.♔d3") é, para as regras do item, o mesmo parágrafo.
+        if not self._frase_aberta:
+            self._item_logico = indice
+            self._nos_do_item = []
+        self._frase_aberta = bool(texto.strip()) and not _RE_FIM_DO_PARAGRAFO.search(texto)
         self._negacao = False
         if not self._em_prosa and notacao:
             # O item que começa no lance retoma a linha: a hipótese que falhou no primeiro lance
@@ -718,7 +730,7 @@ class _Arvore:
             novo.push(movimento)
             lance = Lance(token.texto, san, n, lado or ("w" if base.board.turn else "b"), ancora)
             no = _No(novo, lance, base, rotulo=rotulo, rotulado=bool(rotulo), secundario=secundario,
-                     item=self.item_atual)
+                     item=self._item_logico)
             if base.filhos and all(_desvio(f) for f in base.filhos) and not secundario:
                 base.filhos.insert(0, no)           # a retomada é a principal (M-13, §4.6c (b))
             else:
@@ -820,7 +832,7 @@ class _Arvore:
             return principal
         if alcance_base > alcance_principal:
             return base
-        if desvio.item == self.item_atual:
+        if desvio.item == self._item_logico:
             return base                             # uma alternativa deste item
         if any(desvio is a for no in self._nos_do_item for a in _ancestrais(no)):
             return base                             # o item já jogou nessa alternativa ("3.♕d6+! … 2.♕h8+")
