@@ -95,3 +95,5 @@ def test_identidade_dos_reexportados():
     for nome in ("FIGURINA_DA_LETRA", "NAGS_AMBIGUOS", "Token", "tokens", "lance_em_san",
                  "_codigo_do_simbolo", "_RE_TOKEN", "_PECAS"):
         assert getattr(xadrez, nome) is getattr(tokens, nome), nome
+    from core.estrutura import cabecalho
+    assert xadrez._RE_CABECALHO is cabecalho.RE_CABECALHO

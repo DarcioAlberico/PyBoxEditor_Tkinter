@@ -54,6 +54,7 @@ from core.estilo_do_livro import PISO_DO_SIMBOLO
 from core.estrutura.tokens import (  # noqa: F401
     _NUMERO, _PECAS, _RE_TOKEN, _SUFIXO, FIGURINA_DA_LETRA, FIGURINAS, NAGS_AMBIGUOS, Token,
     _codigo_do_simbolo, _lance, lance_em_san, tokens)
+from core.estrutura.cabecalho import RE_CABECALHO as _RE_CABECALHO  # noqa: F401
 #: As letras das peças por idioma (a inicial de `KQRBN` em cada língua).
 LETRAS = {"en": "KQRBN", "pt": "RDTBC", "es": "RDTAC", "fr": "RDTFC", "de": "KDTLS", "it": "RDTAC"}
 #: Estilos de parágrafo em que a notação mora.
@@ -61,7 +62,6 @@ ESTILOS_DE_NOTACAO = ("notacao", "comentario")
 _RE_LANCE_INTEIRO = re.compile(r"^" + _lance("lance") + r"$")
 _RE_LETRA_DE_PECA = re.compile(r"^([" + _PECAS + r"])")
 _RE_PROMOCAO = re.compile(r"=([" + _PECAS + r"])")
-_RE_CABECALHO = re.compile(r"^\s*(?P<a>[^–—-]{2,60}?)\s+[–—-]\s+(?P<b>[^–—-]{2,60}?)\s*(?:\(|\[|,|$)")
 #: Sobrenome → nome completo, para "Kasparov – Karpov" virar a chave de índice "Kasparov, Garry".
 JOGADORES_CONHECIDOS = {
     "Steinitz": "Wilhelm", "Lasker": "Emanuel", "Capablanca": "José Raúl", "Alekhine": "Alexander",
