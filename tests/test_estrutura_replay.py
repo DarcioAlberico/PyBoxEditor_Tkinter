@@ -490,3 +490,13 @@ def test_proposta_pelos_lances_seguintes():
     assert _arvore("t:P", "1.e4 e5 2.Nf3 Nc6 3.Bb6").propostas == {}
     assert _arvore("t:P", "1.e4 e5 2.Cf3 Cc6 3.Bb5 a6 4.Dxd4").propostas == {}
 
+
+
+def test_partida_descritiva_fora_do_replay():
+    """A partida em notação descritiva fica `descritiva`, fora do replay, e nenhum `lance_ilegal`
+    sai dela (M-12, a parte da partida da L-12)."""
+    saida = _arvore("t:Partida antiga", "1.P-K4 P-K4 2.N-KB3 N-QB3 3.B-N5 P-QR3",
+                    "4.B-R4 N-B3 5.O-O B-K2")
+    partida, = saida.partidas
+    assert partida.estado == "descritiva" and partida.principal.lances == ()
+    assert not [s for s in saida.suspeitas if s.codigo == "lance_ilegal"]

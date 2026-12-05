@@ -635,6 +635,223 @@ def medir_blocos(blocos: list[Bloco], idioma: str = "en", *, fracao: float = 0.0
     }
 
 
+# ----------------------------------------------------------------------
+# O motor, pela mesma régua (ME-04a, L-04)
+# ----------------------------------------------------------------------
+
+def _itens_dos_blocos(blocos: list[Bloco]) -> tuple[list, dict]:
+    """Os itens neutros do motor, dos blocos da régua, e o item de cada bloco de texto."""
+    from core.estrutura.itens import ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais
+
+    sinais = Sinais(None, None, None, None, "", "camada", "")
+    itens, do_bloco = [], {}
+    for b, bloco in enumerate(blocos):
+        if bloco.tipo == "figura":
+            if bloco.fen:
+                itens.append(ItemDeDiagrama(bloco.fen, None, "", "", "", "", (), None))
+        elif bloco.tipo == "titulo":
+            itens.append(ItemDeTitulo(bloco.texto, 1, None))
+        else:
+            do_bloco[b] = len(itens)
+            itens.append(ItemDeTexto(bloco.texto, (bloco.pagina - 1, b), sinais))
+    return itens, do_bloco
+
+
+def _eventos_do_motor(blocos: list[Bloco], idioma: str):
+    """Roda a árvore do motor e dá, por lance achado da régua (A, na ordem), o balde em que o motor
+    o pôs — casado pelo trecho do texto; o lance que a régua acha e o motor nem tokeniza fica
+    `sem_posicao` —, os estratos da régua e o item de cada bloco de texto."""
+    from core.estrutura import arvore
+
+    itens, do_bloco = _itens_dos_blocos(blocos)
+    saida = arvore.arvore_do_livro(itens, idioma=idioma)
+    por_item: dict[int, list] = collections.defaultdict(list)
+    for item, inicio, fim, balde in saida.baldes:
+        por_item[item].append((inicio, fim, balde))
+    estratos: collections.Counter = collections.Counter()
+    eventos = []
+    for b, bloco in enumerate(blocos):
+        if b not in do_bloco:
+            continue
+        candidatos = por_item.get(do_bloco[b], [])
+        for t in regua.tokens(bloco.texto):
+            if t.tipo != "lance":
+                continue
+            estratos[t.estrato] += 1
+            if t.estrato not in ("ancorado", "figurina"):
+                continue
+            balde = next((bd for inicio, fim, bd in candidatos if inicio < t.fim and fim > t.inicio),
+                         "sem_posicao")
+            eventos.append((balde, t.texto, b, t.inicio, t.fim))
+    return saida, estratos, eventos, do_bloco
+
+
+def medir_motor(blocos: list[Bloco], idioma: str = "en", *, fracao: float = 0.05,
+                semente: int = 11) -> dict:
+    """A medida do motor (L-04), com as mesmas definições da base: os baldes por lance achado,
+    o rendimento (jogados ÷ (A − `nao_ancorado`)), a cobertura, a legalidade, a fração
+    `nao_ancorado` ÷ A, os empates e os controles (A) e (B) rodados no motor."""
+    saida, estratos, eventos, do_bloco = _eventos_do_motor(blocos, idioma)
+    baldes = collections.Counter(balde for balde, *_r in eventos)
+    achados = len(eventos)
+    base = achados - baldes["nao_ancorado"]
+    tentados = baldes["tentado"] + baldes["jogado"]
+    # A parte da partida da L-12: os lances achados que caem numa partida `descritiva`.
+    descritivos = {a.item for p in saida.partidas if p.estado == "descritiva" for a in p.ancoras}
+    em_descritiva = sum(1 for _bd, _t, b, *_r in eventos if do_bloco.get(b) in descritivos)
+    return {
+        "regua": regua.sha256_da_regua(),
+        "estratos": dict(estratos),
+        "achados": achados,
+        "baldes": {b: baldes[b] for b in ("nao_ancorado", "sem_posicao", "tentado", "jogado", "abandonado")}
+        | {"jogado_lido": baldes["jogado"], "jogado_por_proposta": 0},
+        "rendimento": baldes["jogado"] / base if base else None,
+        "cobertura": tentados / base if base else None,
+        "legalidade": baldes["jogado"] / tentados if tentados else None,
+        "fracao_nao_ancorado": baldes["nao_ancorado"] / achados if achados else None,
+        "abandonado_de_A": baldes["abandonado"] / achados if achados else None,
+        "empates": saida.contagens.get("empates", 0),
+        "fracao_em_descritiva": em_descritiva / achados if achados else None,
+        "partidas": len(saida.partidas),
+        "falso_jogado": None,
+        "controle_a": controle_a_do_motor(blocos, eventos, idioma, fracao=fracao, semente=semente),
+        "controle_b": controle_b_do_motor(blocos, saida, idioma, semente=semente),
+        # Os controles **pareados**, que decidem a L-04: as mesmas trocas e as mesmas raízes erradas
+        # que a base sorteou, rodadas no motor (a amostra própria sai dos jogados de cada um, e o
+        # motor joga outros lances: as duas não se comparam).
+        **_controles_pareados(blocos, eventos, idioma, fracao=fracao, semente=semente),
+    }
+
+
+def _controles_pareados(blocos: list[Bloco], eventos: list, idioma: str, *, fracao: float,
+                        semente: int) -> dict:
+    limpo = replay_estrito(blocos, idioma)
+    # (A): a mesma escolha do `controle_a` da base, lance a lance (a régua dá o mesmo A, na mesma
+    # ordem, às duas); só contam os lances que a base **e** o motor jogavam.
+    sorteio = random.Random(semente)
+    jogados = [i for i, (balde, _t) in enumerate(limpo.eventos) if balde == "jogado"]
+    escolhidos = sorted(sorteio.sample(jogados, max(1, int(len(jogados) * fracao))) if jogados else [])
+    perturbados = {}
+    for i in escolhidos:
+        trocado = _trocar(limpo.eventos[i][1], sorteio)
+        if trocado is not None:
+            perturbados[i] = trocado
+    # A base guarda o lance sem o sufixo (`b4`), e a régua o token com ele (`b4!`): a troca leva o
+    # sufixo junto, para cair no mesmo trecho do texto; só valem as que entram dos dois lados.
+    comuns = {}
+    for i, trocado in perturbados.items():
+        if i < len(eventos) and eventos[i][0] == "jogado" and eventos[i][1].startswith(limpo.eventos[i][1]):
+            comuns[i] = trocado + eventos[i][1][len(limpo.eventos[i][1]):]
+    motor_a = controle_a_do_motor(blocos, eventos, idioma, perturbados=comuns)
+    aplicados = {i: perturbados[i] for i in motor_a["aplicados"]}
+    base_sujo = replay_estrito(blocos, idioma, aplicados)
+    jogados_da_base = [j for j in jogados]
+    base_imediata = sum(1 for i in aplicados if base_sujo.eventos[i][0] != "jogado")
+    base_ate_2 = sum(1 for i in aplicados
+                     if any(base_sujo.eventos[j][0] != "jogado" for j in [j for j in jogados_da_base if j >= i][:3]))
+    pareado_a = {"perturbados": len(aplicados), "deteccao_imediata_base": base_imediata,
+                 "deteccao_ate_2_base": base_ate_2, "deteccao_imediata_motor": motor_a["deteccao_imediata"],
+                 "deteccao_ate_2_motor": motor_a["deteccao_ate_2"]}
+    # (B): os mesmos pares de raiz errada do `controle_b` da base.
+    sorteio = random.Random(semente)
+    indices_das_figuras = [b for b, bloco in enumerate(blocos) if bloco.tipo == "figura"]
+    fen_da_figura = {k: blocos[b].fen for k, b in enumerate(indices_das_figuras)}
+    trechos = [t for t in limpo.trechos if len(t[2]) >= 1]
+    pares = {}
+    for indice, lado, _lances in trechos:
+        outros = [i for i, _l, _x in trechos if i != indice
+                  and (lado is None or _lado_do(fen_da_figura.get(i)) == lado)]
+        if not outros:
+            continue
+        outro = sorteio.choice(outros)
+        if fen_da_figura.get(outro) and fen_da_figura.get(indice) \
+                and fen_da_figura[outro].split()[0] != fen_da_figura[indice].split()[0]:
+            pares[indices_das_figuras[indice]] = fen_da_figura[outro]
+    base_b = controle_b(blocos, limpo, idioma, semente=semente)
+    sujos = [Bloco(bloco.pagina, bloco.tipo, texto=bloco.texto, fen=pares.get(b, bloco.fen))
+             for b, bloco in enumerate(blocos)]
+    from core.estrutura import arvore
+
+    itens, _do_bloco = _itens_dos_blocos(sujos)
+    errada = arvore.arvore_do_livro(itens, idioma=idioma)
+    erradas = {fen.split()[0] for fen in pares.values()}
+    aceitos = min(len(pares), sum(1 for p in errada.partidas if p.fen_inicial.split()[0] in erradas
+                                  and len(p.principal.lances) >= LANCES_DO_CONTROLE_B))
+    return {"controle_a_pareado": pareado_a,
+            "controle_b_pareado": {"testados": len(pares), "raiz_errada_aceita_base": base_b["raiz_errada_aceita"],
+                                   "testados_base": base_b["testados"], "raiz_errada_aceita_motor": aceitos}}
+
+
+def controle_a_do_motor(blocos: list[Bloco], eventos: list, idioma: str, *, fracao: float = 0.05,
+                        semente: int = 11, perturbados: Optional[dict] = None) -> dict:
+    """(A) no motor: k% dos lances jogados com uma troca da tabela de confusões, no texto; a detecção
+    imediata é o lance trocado deixar de ser jogado, e em até 2 lances, ele ou um dos dois seguintes."""
+    sorteio = random.Random(semente)
+    jogados = [i for i, (balde, *_r) in enumerate(eventos) if balde == "jogado"]
+    if perturbados is None:
+        escolhidos = sorted(sorteio.sample(jogados, max(1, int(len(jogados) * fracao))) if jogados else [])
+        perturbados = {i: _trocar(eventos[i][1], sorteio) for i in escolhidos}
+    textos = {b: bloco.texto for b, bloco in enumerate(blocos)}
+    aplicados = {}
+    for i, trocado in sorted(perturbados.items()):
+        _balde, texto, b, inicio, fim = eventos[i]
+        if trocado is not None and len(trocado) == len(texto):
+            atual = textos[b]
+            textos[b] = atual[:inicio] + trocado + atual[fim:]
+            aplicados[i] = trocado
+    perturbados = aplicados
+    sujos = [Bloco(bloco.pagina, bloco.tipo, texto=textos[b], fen=bloco.fen) for b, bloco in enumerate(blocos)]
+    _saida, _e, depois, _d = _eventos_do_motor(sujos, idioma)
+    por_trecho = {(b, inicio): balde for balde, _t, b, inicio, _f in depois}
+    imediata = ate_dois = continua_legal = 0
+    for i in perturbados:
+        _balde, _t, b, inicio, _f = eventos[i]
+        if por_trecho.get((b, inicio)) == "jogado":
+            continua_legal += 1
+        else:
+            imediata += 1
+        seguintes = [j for j in jogados if j >= i][:3]
+        if any(por_trecho.get((eventos[j][2], eventos[j][3])) != "jogado" for j in seguintes):
+            ate_dois += 1
+    n = len(perturbados)
+    return {"semente": semente, "fracao": fracao, "perturbados": n, "deteccao_imediata": imediata,
+            "deteccao_ate_2": ate_dois, "continua_legal": continua_legal,
+            "taxa_continua_legal": continua_legal / n if n else None, "aplicados": sorted(perturbados)}
+
+
+def controle_b_do_motor(blocos: list[Bloco], limpo, idioma: str, *, semente: int = 11) -> dict:
+    """(B) no motor: cada diagrama que abriu partida troca de FEN com outro diagrama do mesmo lado;
+    aceita é a partida que o motor abre na raiz errada com ao menos `LANCES_DO_CONTROLE_B` lances."""
+    sorteio = random.Random(semente)
+    figuras = [b for b, bloco in enumerate(blocos) if bloco.tipo == "figura" and bloco.fen]
+    raizes = {p.fen_inicial.split()[0] for p in limpo.partidas}
+    abriram = [b for b in figuras if blocos[b].fen.split()[0] in raizes]
+    por_lado: dict[str, list] = collections.defaultdict(list)
+    for b in abriram:
+        por_lado[_lado_do(blocos[b].fen) or "w"].append(b)
+    trocados = {}
+    for _lado, grupo in por_lado.items():
+        if len(grupo) < 2:
+            continue
+        embaralhado = grupo[1:] + grupo[:1]
+        sorteio.shuffle(embaralhado)
+        for b, outro in zip(grupo, embaralhado):
+            if blocos[b].fen.split()[0] != blocos[outro].fen.split()[0]:
+                trocados[b] = blocos[outro].fen
+    sujos = [Bloco(bloco.pagina, bloco.tipo, texto=bloco.texto, fen=trocados.get(b, bloco.fen))
+             for b, bloco in enumerate(blocos)]
+    from core.estrutura import arvore
+
+    itens, _do_bloco = _itens_dos_blocos(sujos)
+    errada = arvore.arvore_do_livro(itens, idioma=idioma)
+    erradas = {fen.split()[0] for fen in trocados.values()}
+    aceitos = sum(1 for p in errada.partidas if p.fen_inicial.split()[0] in erradas
+                  and len(p.principal.lances) >= LANCES_DO_CONTROLE_B)
+    testados = len(trocados)
+    return {"semente": semente, "lances": LANCES_DO_CONTROLE_B, "testados": testados,
+            "raiz_errada_aceita": aceitos, "taxa": aceitos / testados if testados else None}
+
+
 def ler_livro(pdf: Path, caminho: str, paginas: Optional[list[int]], idioma: str) -> list:
     """As páginas pelo leitor de hoje: a camada do PDF ou o OCR de produção (com o FEN)."""
     if caminho == "camada":
@@ -667,6 +884,8 @@ def construir_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sem-analisar", action="store_true",
                         help="pula o notacao.analisar de hoje (é o passo lento)")
     parser.add_argument("--json", type=Path, default=None)
+    parser.add_argument("--motor", action="store_true",
+                        help="mede também o motor de estrutura (ME-04a, L-04), na mesma entrada")
     parser.add_argument("--lados", type=Path, default=None,
                         help="grava o conjunto de conferência do lado (M-24) neste JSON")
     return parser
@@ -701,6 +920,10 @@ def main(argv: Optional[list[str]] = None) -> int:
               "paginas": args.paginas or "todas", "paginas_lidas": len(lidas), **medida}
     if args.caminho == "camada":
         medida["glifos_sem_traducao"] = glifos_sem_traducao(args.pdf, paginas)
+    if args.motor:
+        medida["motor"] = medir_motor(blocos, args.idioma, fracao=args.perturbacao, semente=args.semente)
+        print("motor:", json.dumps({k: v for k, v in medida["motor"].items() if k != "estratos"},
+                                   ensure_ascii=False))
     print(json.dumps({k: v for k, v in medida.items() if k not in ("ligacao",)},
                      ensure_ascii=False, indent=1)[:4000])
     print("ligação:", json.dumps(medida["ligacao"], ensure_ascii=False))

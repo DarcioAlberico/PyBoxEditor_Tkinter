@@ -54,17 +54,12 @@
   {
    "partida": "a7515b0469d4",
    "pagina": 223,
-   "sha": "097b4a42be781d67"
+   "sha": "684c476854170370"
   },
   {
    "partida": "702cac3fc34f",
    "pagina": 226,
-   "sha": "4e499c26656df8c6"
-  },
-  {
-   "partida": "b5c6b5896082",
-   "pagina": 243,
-   "sha": "b8987f0c1de89fa0"
+   "sha": "f5ab538035ae1f20"
   },
   {
    "partida": "b5c6b5896082",
@@ -72,184 +67,189 @@
    "sha": "ee60e78fea9788ad"
   },
   {
+   "partida": "54ebc3eb9079",
+   "pagina": 243,
+   "sha": "3f860824fc5a4dd0"
+  },
+  {
    "partida": "405bffd33aeb",
    "pagina": 256,
-   "sha": "fe3aae2e3be75b46"
+   "sha": "49d32221bf097c3f"
   },
   {
    "partida": "207b5ce05fe0",
    "pagina": 271,
-   "sha": "c4f110a684814f1e"
+   "sha": "ec7faa4cbb1b6cd2"
   },
   {
-   "partida": "7c06ad4068af",
-   "pagina": 275,
-   "sha": "f0dcc918547f623b"
+   "partida": "6c89cd689f2e",
+   "pagina": 276,
+   "sha": "45de25bb5b934980"
   },
   {
    "partida": "9a02935475f5",
    "pagina": 291,
-   "sha": "1a66511d4b65674f"
+   "sha": "5be26b60e1501fef"
   },
   {
    "partida": "95f2c6b076b4",
    "pagina": 303,
-   "sha": "912fbd997bd7bf1c"
+   "sha": "0970b304947b5d3a"
   },
   {
    "partida": "f16e11aefd4b",
    "pagina": 308,
-   "sha": "d6727dcb154246cc"
+   "sha": "6757e2ec4eb3c6c0"
   },
   {
-   "partida": "fb2956acd33e",
-   "pagina": 312,
-   "sha": "a7d9d99421a0336f"
+   "partida": "06c4f28357e3",
+   "pagina": 313,
+   "sha": "cdfe870cff1ce96f"
   },
   {
-   "partida": "bd9b92ca3174",
-   "pagina": 320,
-   "sha": "068d2e38811eb2b2"
+   "partida": "f861ee026433",
+   "pagina": 321,
+   "sha": "b2860b2b698e7021"
   },
   {
-   "partida": "979cb363dc58",
-   "pagina": 332,
-   "sha": "7680eb14fde1ed56"
+   "partida": "ca3b0367194b",
+   "pagina": 335,
+   "sha": "a0abcd5d788f77d5"
   },
   {
-   "partida": "db9d3c3419fc",
-   "pagina": 336,
-   "sha": "62d031aae9e68ac9"
+   "partida": "e0d13b465fb1",
+   "pagina": 337,
+   "sha": "0ba1a59d1ea1c4ca"
   },
   {
-   "partida": "640c7c589169",
-   "pagina": 391,
-   "sha": "f8756613243ef552"
+   "partida": "589dd872f258",
+   "pagina": 394,
+   "sha": "6316d547d96adc77"
   },
   {
-   "partida": "420a9c7dce67",
-   "pagina": 393,
-   "sha": "f31ddae747a6e463"
+   "partida": "c4b4306c9c1b",
+   "pagina": 396,
+   "sha": "acac8ab113e51e77"
   },
   {
-   "partida": "7a658137b7f3",
-   "pagina": 442,
-   "sha": "fd1b19fff856ff66"
+   "partida": "bff9e85e86b9",
+   "pagina": 447,
+   "sha": "cfa5a37a2922efed"
   },
   {
-   "partida": "08722eabf39a",
-   "pagina": 448,
-   "sha": "621c677b8ba35390"
+   "partida": "71ed55fa0bfa",
+   "pagina": 451,
+   "sha": "6746a2f476c3165b"
   },
   {
-   "partida": "37668af2273b",
-   "pagina": 450,
-   "sha": "5f1e2434a1fa3c4d"
+   "partida": "b59c468b0117",
+   "pagina": 453,
+   "sha": "09ff900234a54ac4"
   },
   {
-   "partida": "2dcc218b7066",
-   "pagina": 455,
-   "sha": "d1cc1a3f98519677"
+   "partida": "7fa841946739",
+   "pagina": 458,
+   "sha": "2fc7407b0d1ae525"
   },
   {
-   "partida": "ce84a4e985ad",
-   "pagina": 463,
-   "sha": "9c714200198bba6b"
+   "partida": "04349b0922bb",
+   "pagina": 469,
+   "sha": "7bb04d92febcaffd"
   },
   {
-   "partida": "c9095a5eb357",
-   "pagina": 480,
-   "sha": "b1216b8d7f234fe2"
+   "partida": "a752d538c535",
+   "pagina": 483,
+   "sha": "42b1a612c9755f25"
   },
   {
-   "partida": "b0a27b555d09",
-   "pagina": 489,
-   "sha": "fb1a88348228e86f"
+   "partida": "88ab455a0ef5",
+   "pagina": 494,
+   "sha": "4f9cf2b640a93ace"
   },
   {
-   "partida": "324d821b8d12",
-   "pagina": 491,
-   "sha": "9a762cdd844f2499"
+   "partida": "b65638ae7ef5",
+   "pagina": 497,
+   "sha": "56b77af148b9e34f"
   },
   {
-   "partida": "7d10bd50a458",
-   "pagina": 504,
-   "sha": "d8098a306ec48064"
+   "partida": "bb4b13415c6c",
+   "pagina": 507,
+   "sha": "8d7e0a97bd44cb61"
   },
   {
-   "partida": "0c8dab0e1bd1",
-   "pagina": 508,
-   "sha": "dd89bf6846a0a0a1"
-  },
-  {
-   "partida": "d8cce2446a65",
-   "pagina": 516,
-   "sha": "8432f212fb853975"
-  },
-  {
-   "partida": "bbc7a8677a8e",
-   "pagina": 517,
-   "sha": "cfc62ec41e29ede8"
+   "partida": "82b9ecd0b3d4",
+   "pagina": 512,
+   "sha": "33e3f86b5ddb3779"
   },
   {
    "partida": "499b5b01ceee",
    "pagina": 518,
-   "sha": "1942e40690ca4f00"
+   "sha": "a9a197a65aa40571"
   },
   {
-   "partida": "bce55194a89a",
-   "pagina": 520,
-   "sha": "18d4349a928cd522"
+   "partida": "a95af5ee732c",
+   "pagina": 522,
+   "sha": "5d4a8e684640f521"
   },
   {
-   "partida": "443b423694ae",
-   "pagina": 535,
-   "sha": "538cf997f054c80e"
+   "partida": "0d286256c27e",
+   "pagina": 525,
+   "sha": "2f23830ad4653952"
   },
   {
-   "partida": "d7aa571d5bbe",
-   "pagina": 567,
-   "sha": "171f8c90dd29d7b3"
+   "partida": "6afe971a56cc",
+   "pagina": 529,
+   "sha": "55f03136c748c777"
+  },
+  {
+   "partida": "7d7fb9202525",
+   "pagina": 540,
+   "sha": "da41c189c2dd5bc1"
   },
   {
    "partida": "4343c23191d5",
    "pagina": 570,
-   "sha": "c414e12b9185b20a"
+   "sha": "f87a111094eb6e9f"
   },
   {
    "partida": "b1c8e05404cb",
-   "pagina": 574,
-   "sha": "2be3f5ca59a1feea"
+   "pagina": 573,
+   "sha": "8f476f954722a26a"
   },
   {
-   "partida": "bdd404314651",
-   "pagina": 578,
-   "sha": "74dd8db50c230c55"
+   "partida": "437cccc2da67",
+   "pagina": 579,
+   "sha": "5dcaf99ea01295cf"
   },
   {
-   "partida": "335bf5a07fee",
-   "pagina": 595,
-   "sha": "d08cd57b3359f4f5"
+   "partida": "46a598b8deac",
+   "pagina": 584,
+   "sha": "8a5a4d890fc58858"
   },
   {
-   "partida": "72fc5c0b8563",
-   "pagina": 603,
-   "sha": "04b9d4c14184c07c"
+   "partida": "f1fa1cf32c1b",
+   "pagina": 601,
+   "sha": "abcd3dd91c13b426"
   },
   {
-   "partida": "b4d3b691d877",
-   "pagina": 726,
-   "sha": "d2227a34e5c0c31e"
+   "partida": "331967975f16",
+   "pagina": 606,
+   "sha": "cdd2529f26bc6af9"
   },
   {
    "partida": "b70581584043",
    "pagina": 730,
-   "sha": "31a6123fe737ed8a"
+   "sha": "12417886abbb9e7b"
   },
   {
    "partida": "6abaf9fb1345",
    "pagina": 736,
    "sha": "0ca4ca94c5bb3529"
+  },
+  {
+   "partida": "b36f8d185abb",
+   "pagina": 740,
+   "sha": "d82788e661ca9707"
   }
  ],
  "partidas": [
@@ -269,89 +269,89 @@
    "lances": 4
   },
   {
-   "partida": "87b1ab3a4456",
-   "pagina": 107,
-   "lances": 25
-  },
-  {
-   "partida": "712767feaf46",
-   "pagina": 114,
-   "lances": 3
-  },
-  {
-   "partida": "93900955de62",
-   "pagina": 136,
-   "lances": 13
-  },
-  {
-   "partida": "f2787cd51f65",
-   "pagina": 151,
-   "lances": 3
-  },
-  {
-   "partida": "eb2fe8890bbb",
-   "pagina": 341,
-   "lances": 17
-  },
-  {
-   "partida": "704c5318019c",
-   "pagina": 347,
-   "lances": 13
-  },
-  {
-   "partida": "0efd4f1ee713",
-   "pagina": 364,
-   "lances": 5
-  },
-  {
-   "partida": "823e410c0dec",
-   "pagina": 382,
-   "lances": 2
-  },
-  {
-   "partida": "f5546c6dd431",
-   "pagina": 432,
+   "partida": "5394eb3fbd12",
+   "pagina": 108,
    "lances": 21
   },
   {
-   "partida": "a752d538c535",
-   "pagina": 483,
-   "lances": 6
+   "partida": "ca3419bf6a9f",
+   "pagina": 115,
+   "lances": 11
   },
   {
-   "partida": "5f8e9c0a631b",
-   "pagina": 525,
-   "lances": 40
+   "partida": "60d006f04c5e",
+   "pagina": 137,
+   "lances": 9
   },
   {
-   "partida": "06c3fc42e668",
-   "pagina": 550,
-   "lances": 4
+   "partida": "1cf1451526e0",
+   "pagina": 152,
+   "lances": 21
   },
   {
-   "partida": "be68b206b4f1",
-   "pagina": 626,
-   "lances": 2
-  },
-  {
-   "partida": "30244018d8a0",
-   "pagina": 627,
-   "lances": 61
-  },
-  {
-   "partida": "ed771b59e997",
-   "pagina": 644,
-   "lances": 14
-  },
-  {
-   "partida": "c66ff4a3ab61",
-   "pagina": 732,
+   "partida": "772c16e75bc9",
+   "pagina": 343,
    "lances": 13
   },
   {
-   "partida": "94f16890eb17",
-   "pagina": 741,
+   "partida": "f8b1d8c181ab",
+   "pagina": 348,
    "lances": 2
+  },
+  {
+   "partida": "9657ceb8a965",
+   "pagina": 367,
+   "lances": 4
+  },
+  {
+   "partida": "1f8e6792918d",
+   "pagina": 384,
+   "lances": 8
+  },
+  {
+   "partida": "483de5d78f6c",
+   "pagina": 435,
+   "lances": 5
+  },
+  {
+   "partida": "324d821b8d12",
+   "pagina": 490,
+   "lances": 31
+  },
+  {
+   "partida": "a5e6d3f84857",
+   "pagina": 532,
+   "lances": 4
+  },
+  {
+   "partida": "125780867247",
+   "pagina": 562,
+   "lances": 33
+  },
+  {
+   "partida": "91fa2c7a89c5",
+   "pagina": 636,
+   "lances": 1
+  },
+  {
+   "partida": "655b60184e7c",
+   "pagina": 637,
+   "lances": 16
+  },
+  {
+   "partida": "41bbc482374d",
+   "pagina": 656,
+   "lances": 24
+  },
+  {
+   "partida": "1e5e6bd1ebcb",
+   "pagina": 743,
+   "lances": 20
+  },
+  {
+   "partida": "7821f21526a2",
+   "pagina": 753,
+   "lances": 4
   }
  ],
  "livro": "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025).pdf",

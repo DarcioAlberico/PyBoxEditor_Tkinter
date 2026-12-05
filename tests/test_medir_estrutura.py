@@ -316,3 +316,17 @@ def test_amostra_por_semente():
     assert len(a["ramos"]) == 1 and len(a["partidas"]) == 2 and len(a["ramos"][0]["sha"]) == 16
     sorteios = {json.dumps(rel.amostra(saida, itens, semente=s, ramos=1, partidas=1)) for s in range(12)}
     assert len(sorteios) > 1
+
+
+def test_medir_motor_sintetico():
+    """O motor pela mesma régua (L-04): os baldes por lance achado, o rendimento, a fração
+    `nao_ancorado`, a da partida descritiva e os dois controles, na mesma entrada da base."""
+    blocos = [me.Bloco(1, "titulo", texto="Partida"),
+              me.Bloco(1, "texto", texto="1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7"),
+              me.Bloco(2, "texto", texto="The knight on f3 is strong.")]
+    medida = me.medir_motor(blocos)
+    assert medida["achados"] == 10 and medida["baldes"]["jogado"] == 10
+    assert medida["rendimento"] == 1.0 and medida["fracao_nao_ancorado"] == 0
+    assert medida["fracao_em_descritiva"] == 0
+    assert medida["controle_a"]["perturbados"] >= 1
+    assert set(medida["controle_b"]) >= {"testados", "raiz_errada_aceita", "taxa"}

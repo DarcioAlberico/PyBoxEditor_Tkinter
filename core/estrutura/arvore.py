@@ -122,6 +122,10 @@ class ReplayDoLivro:
     #: com `tipo` em `ramo` (cada `(` aberto), `hipotese`, `lema`, `empate`, `raiz`, `proposta` e
     #: `roque_inferido` — as **arriscadas** são todas menos `ramo`.
     decisoes: tuple = ()
+    #: O balde de cada lance (§5): `(item, início, fim, balde)`, com `balde` em `nao_ancorado`,
+    #: `sem_posicao`, `abandonado`, `tentado` (tentado e não jogado) e `jogado` — o que a régua de
+    #: estrutura casa com os lances achados dela (L-04).
+    baldes: tuple = ()
 
 
 def rotulo_de_ramo(texto: str) -> str:
@@ -170,6 +174,7 @@ class _Arvore:
         self.propostas: dict[str, str] = {}
         self.percurso: Optional[list] = None
         self.decisoes: list = []
+        self.baldes: list = []
         self._depois: list[str] = []
         self.item_atual = -1
         self.suspeitas: list[SuspeitaDeEstrutura] = []
@@ -246,6 +251,10 @@ class _Arvore:
             toks = tokens(texto, mapa=self.mapa, numero_sem_ponto=self.numero_sem_ponto)
             sim = ancorados(texto, toks)
         notacao = any(s for s in sim)
+        descritivas = sum(1 for t in toks if t.tipo == "descritiva")
+        if descritivas >= 2 and descritivas > sum(1 for s in sim if s):
+            self._descritiva(ancora, toks, sim)
+            return
         if not notacao and self.partida is not None:
             for quadro in self.pilha:
                 if quadro.tipo == "parentese":
@@ -273,6 +282,7 @@ class _Arvore:
                 # O que não anda na partida fica no texto, e o texto vai ao comentário (M-50).
                 if token.tipo == "lance":
                     self.contar("nao_ancorado")
+                    self.baldes.append((self.item_atual, token.inicio, token.fim, "nao_ancorado"))
                 continue
             prosa = texto[cursor:token.inicio]
             cursor = token.fim
@@ -322,6 +332,8 @@ class _Arvore:
             lance_ancora = Ancora(ancora.pagina, ancora.item, token.inicio, token.fim, ancora.contexto)
             resultado = self._lance(token, numero, lance_ancora, rotulo, hipotese_pendente,
                                     temporal_pendente, no_tronco)
+            self.baldes.append((self.item_atual, token.inicio, token.fim,
+                                {"falhou": "tentado"}.get(resultado, resultado)))
             rotulo = ""
             hipotese_pendente = temporal_pendente = False
             if resultado == "jogado":
@@ -350,6 +362,22 @@ class _Arvore:
                 alvo = (t.numero, t.lado)
                 return any(no.chave() == alvo for no in _ancestrais(self.pilha[-1].no))
         return False
+
+    def _descritiva(self, ancora: Ancora, toks, sim) -> None:
+        """O item em notação descritiva (`1.P-K4 P-K4 2.N-KB3`): a partida fica `descritiva`, fora do
+        replay e sem nenhum `lance_ilegal` (M-12, L-12); o lance algébrico solto nele não joga."""
+        import chess
+
+        if self.partida is None or self.delimitado:
+            self.abrir_partida(chess.Board(), ancora)
+        elif ancora not in self.partida.ancoras:
+            self.partida.ancoras.append(ancora)
+        if not self.partida.raiz.filhos:
+            self.partida.estado, self.partida.motivo = "descritiva", None
+        for t, s in zip(toks, sim):
+            if t.tipo == "lance":
+                self.contar("nao_ancorado" if not s else "sem_posicao")
+                self.baldes.append((self.item_atual, t.inicio, t.fim, "nao_ancorado" if not s else "sem_posicao"))
 
     # ---------------------------------------------------------------- a prosa entre os tokens
     def _prosa(self, prosa: str, hipotese: bool, temporal: bool) -> tuple[bool, bool]:
@@ -720,6 +748,14 @@ class _Arvore:
         no_diagrama = not isinstance(self._movimento(board, token), str)
         if not no_diagrama:
             return False
+        # A raiz nova pede a primeira linha inteira, como a do `1.` (M-20 (d)): um lance só joga
+        # em muita posição parecida (o controle (B) do Dvoretsky aceitava 9 raízes erradas, contra 4
+        # da base).
+        linha = self._linha_seguinte
+        desde = next((k for k, (texto, numero, _lado) in enumerate(linha)
+                      if texto == token.texto and numero == n), None)
+        if desde is not None and not self._joga_a_linha(board, linha[desde:]):
+            return False
         if self.partida is not None and self.pilha and self.pilha[-1].no is not None:
             atual = self.pilha[-1].no
             if atual.chave() == (n, lado or "w") and not isinstance(self._movimento(atual.board, token), str):
@@ -737,7 +773,8 @@ class _Arvore:
         return ReplayDoLivro(partidas, tuple(sorted(
             self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
             dict(self.contagens), dict(self.propostas), tuple(self.percurso or ()),
-            tuple((tipo, _id_da_partida(p) if p is not None else "", a, t) for tipo, p, a, t in self.decisoes))
+            tuple((tipo, _id_da_partida(p) if p is not None else "", a, t) for tipo, p, a, t in self.decisoes),
+            tuple(self.baldes))
 
     def _congelar(self, p: _Partida) -> PartidaDoLivro:
         ident = _id_da_partida(p)
@@ -857,6 +894,26 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
     arvore = _Arvore(idioma, mapa, numero_sem_ponto, modo)
     if percurso:
         arvore.percurso = []
+    # Os tokens e a linha de cada item, antes: a primeira linha que escolhe a raiz atravessa os
+    # itens seguintes até um título ou um diagrama (M-20 (d)) — o item com um lance só não basta.
+    preparados: dict[int, tuple] = {}
+    for k, item in enumerate(itens):
+        if isinstance(item, ItemDeTexto):
+            texto = item.texto or ""
+            toks = tokens(texto, mapa=mapa, numero_sem_ponto=numero_sem_ponto)
+            sim = ancorados(texto, toks)
+            preparados[k] = (toks, sim, _linha_dos_tokens(toks, sim))
+
+    def linha_desde(k: int) -> list:
+        saida: list = []
+        for j in range(k, len(itens)):
+            if j != k and not isinstance(itens[j], ItemDeTexto):
+                break
+            saida.extend(preparados[j][2] if j in preparados else [])
+            if len(saida) >= MEIOS_LANCES_DA_RAIZ * 3:
+                break
+        return saida
+
     for k, item in enumerate(itens):
         arvore.item_atual = k
         chave = getattr(item, "chave", None)
@@ -869,9 +926,8 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
             arvore._linha_seguinte = _linha_do_item(item.texto or "", inv)
             arvore.item_de_titulo(item, ancora, k)
         elif isinstance(item, ItemDeTexto):
-            toks = tokens(texto, mapa=mapa, numero_sem_ponto=numero_sem_ponto)
-            sim = ancorados(texto, toks)
-            arvore._linha_seguinte = _linha_dos_tokens(toks, sim)
+            toks, sim, _linha = preparados[k]
+            arvore._linha_seguinte = linha_desde(k)
             arvore.item_de_texto(texto, ancora, k, estilo=item.sinais.estilo if item.sinais else "",
                                  toks=toks, sim=sim)
     return arvore

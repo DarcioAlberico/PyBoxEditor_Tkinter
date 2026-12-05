@@ -141,3 +141,8 @@ de implementação pertencem às specs e aos ADRs.
 20. Abrir e salvar um livro sem editá-lo não perde, calado, o que o editor leu: o atributo
     que o dialeto conhece volta como veio, o que ele não conhece leva o elemento a ilha, e
     a perda que sobra é avisada no relatório (revisão geral 2, RG-10).
+21. Um lance é `jogado_lido` só se o texto lido, sem troca, é legal na posição do nó pai. Um
+    `proposto` vem de uma candidata observada ou de uma troca de um caractere da tabela da M-21,
+    entra na árvore só em `aplicar`, com a leitura anterior guardada como alternativa. Nada se
+    insere sem um box lido; a legalidade nunca cria lance, peça nem casa — amplia a 7 (motor de
+    estrutura, ME-04a).

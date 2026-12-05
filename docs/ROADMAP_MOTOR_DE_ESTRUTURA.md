@@ -715,7 +715,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
-| ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`) | — | — | — | — |
+| ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
 
 ### Registro da ME-00a
 
@@ -1103,3 +1103,85 @@ as mesmas 6 falhas da base (com o `09da776`). **A M-47**: todo teste que a spec 
 ME-03b existe (os 25 desvios, `::test_inventario_sem_replay`,
 `::test_voto_da_predicao_igual_ao_da_referencia` e os quatro da M-50 em
 `tests/test_estrutura_replay.py`).
+
+### Registro da ME-04a
+
+**Em andamento**: a árvore, o editor sobre ela e o relatório estão no master; faltam três coisas que
+não são de código (abaixo). Os commits:
+
+1. **`d403c8a`, a paridade de antes.** O `gravar_paridade.py --acrescentar` grava no `HEAD` `aee953e`
+   20 casos novos, sem tocar nos da ME-03: 12 cenários da árvore (o diagrama na forma em que o
+   editor o guarda, `w - - 0 1`; o lado errado depois de uma falha; os rótulos de ramo; o `(D)`; a
+   hipótese; o `1.` sem delimitador; a fonte dentro da variante; a lacuna; o lema; o resultado no
+   fim), 6 do `notacao.analisar` e 2 do `indice._partidas`.
+2. **`42f247d`, M-49 e M-66.** `posicao_de_partida` (lado e número do primeiro número depois do
+   diagrama, pulando a hipótese e o parêntese; roque inferido e anulado pelo texto; en passant pedido
+   pelo lance seguinte; o tabuleiro do replay quando confere; `None` para o que não é posição) e o
+   histórico do número que retrocede em dicionário, com a cópia sem a pilha (20 mil lances em até 3×
+   um laço de `push_san`). No editor o diagrama ganha lado, roque e número, e o PGN o FEN completo.
+3. **`b22ef51`, a árvore** (M-13, M-20, M-21), em `core/estrutura/arvore.py` — fora do `replay.py`,
+   onde a §4.2 a punha, porque `import core.notacao` só pode carregar os tokens e o replay (M-29).
+4. **`9bce749`, o `validar` do editor sobre a árvore** (M-82, primeira parte) e a proposta da M-21
+   (só passa com os lances seguintes confirmando; o replay não segue sobre ela).
+5. **`96e682e`, a posição do cursor sobre a árvore** (M-82, segunda parte), com a memória por
+   capítulo da árvore e dos segmentos. Os segmentos continuam delimitando as partidas do editor
+   (título, `1.`, diagrama que não bate) com as primitivas do núcleo: são a partição do PGN e do
+   índice, e a árvore os segue.
+6. **`d8008e3`, o relatório da M-73** (`scripts/medidas/relatorio_de_estrutura.py`), com as decisões
+   arriscadas da árvore e a amostra por semente.
+7. **o deste registro**: a régua de estrutura mede o motor (`medir_estrutura.py --motor`, os
+   controles pareados), a partida `descritiva` (L-12), a posição nova pela primeira linha inteira e a
+   invariante 21 no `CONTEXT.md`.
+
+**Paridade**: só diferem as linhas marcadas — M-49 (os três cenários de diagrama), M-20
+(`numero_negras_e_57`, `lado_errado_depois_da_falha`, `lema_repetido`, `hipotese_e_but`,
+`lacuna_de_lances`), M-21 (`letras_em_portugues`, sem o "talvez d4" para `Dxd4`) e M-13
+(`rotulos_de_ramo`), cada uma com o teste; a do Kasparov, igual (ela não tem parágrafo de notação).
+
+**L-04**, pela régua (o mesmo A da base; base e motor nas mesmas páginas — o Yusupov CE1 e a Nunn
+pelo OCR de agora, 902 s e 1.276 s, que dá o mesmo A e o mesmo rendimento da base gravada):
+
+| | Dvoretsky (camada) | Yusupov CE1 (OCR) | Nunn (OCR) |
+|---|---|---|---|
+| lances achados (A) | 46.125 | 12.068 | 31.184 |
+| rendimento, base → motor | 0,589 → **0,759** | 0,154 → **0,183** | 0,231 → **0,314** |
+| legalidade, base → motor | 0,854 → 0,966 | 0,647 → 0,809 | 0,636 → 0,833 |
+| abandonado, % de A (teto = a base) | 31,1 → **17,0** | 75,5 → **30,3** | 61,6 → **34,8** |
+| `nao_ancorado` ÷ A (teto 5%) | 0,40% | 0,65% | 1,85% |
+| controle (A) pareado, detecção imediata (base / motor) | 943 / 949 de 1.040 | 60 / **59** de 64 | 193 / 199 de 228 |
+| controle (A) pareado, em até 2 lances | 976 / 981 | 62 / 62 | 200 / 205 |
+| controle (B) pareado, raiz errada aceita (base / motor) | 4 / **6** de 1.240 | 1 / 1 de 190 | 5 / 4 de 378 |
+| empates; partidas | 754; 980 | 10; 168 | 88; 311 |
+
+Os controles **pareados** usam as mesmas trocas e as mesmas raízes erradas que a base sorteou (a
+amostra própria de cada um sai dos jogados dele, e o motor joga outros lances: as duas não se
+comparam). Duas células ficam abaixo da base na comparação exata: no Yusupov, um lance a menos
+detectado — o `3...c5` trocado por `3...c6`, os dois legais na posição do motor, que é a certa; a
+base "detecta" porque estava em outra posição ali —, e no Dvoretsky, 6 raízes erradas aceitas
+contra 4 (0,48% contra 0,32%; eram 9 antes da posição nova pedir a primeira linha inteira através
+dos itens, e os que sobram são finais de rei e torre em que os 4 primeiros meios-lances jogam nas
+duas posições). **O falso jogado** pede a árvore de referência (o gabarito da ME-01) e sai `null`, como
+na base. A amostra de 30 abandonos (M-75) espera o julgamento.
+
+**L-16**: no Dvoretsky, 4,1 s (7,6% dos 54,6 s do `extrair`; o teto é 10%) e 60 MB de pico; no
+Yusupov e na Nunn, o motor com os dois controles leva 6 e 18 s contra 902 e 1.276 s de OCR (o teto é
+1%: o motor sozinho é um terço disso). Para caber, o inventário tokeniza cada texto uma vez, a
+árvore cada item uma vez, e o `lance_em_san` tem cache (de 27 s para 4 s no Dvoretsky).
+
+**M-82**: no maior capítulo do Dvoretsky (2.980 blocos, todos de notação), 50 pontos: p95 de 9 ms
+no `posicao_apos`, 9 ms no `diagrama_dos_lances`, 12 ms na `legenda_sugerida` (teto 200 ms); a
+primeira chamada, que monta a árvore e os segmentos do capítulo, 2,3 s.
+
+**L-12**, a parte da partida: nenhum lance achado em partida `descritiva` nos três algébricos (o teto
+é 1%); a parte do Xadrez Básico (nenhuma `lance_ilegal`) espera a página anotada da D-1.
+
+**M-73**: o relatório do Dvoretsky (camada), do Yusupov CE1 e da Nunn (OCR) fica em
+`benchmarks/estrutura/relatorios/` (fora do git: leva o texto do livro); todas as partidas do PGN
+voltam iguais pelo python-chess. As amostras congeladas (50 ramos e 20 partidas por semente, só com
+SHA, página e partida) estão em `benchmarks/estrutura/amostra_m73_*.json`. **O julgamento é do
+usuário** (ou da M-75 sem ele), com o intervalo de Wilson no registro.
+
+**Falta, e não é de código**: (1) a ME-01, que o roadmap pôs antes da ME-03 e ficou para trás — sem o
+gabarito do agente não há a "árvore conferida" nos 10 exemplos não trancados da M-74 nem o falso
+jogado; (2) o julgamento da amostra da M-73 e dos 30 abandonos; (3) a decisão sobre as duas
+células dos controles. **AbbyChessCraft**: as mesmas 6 falhas da base. **L-02**: no registro do fecho.

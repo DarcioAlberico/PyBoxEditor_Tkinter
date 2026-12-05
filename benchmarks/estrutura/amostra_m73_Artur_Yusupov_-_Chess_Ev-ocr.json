@@ -1,0 +1,359 @@
+{
+ "semente": 73,
+ "ramos": [
+  {
+   "partida": "63fd9d7710a2",
+   "pagina": 29,
+   "sha": "6c916d4b4d741967"
+  },
+  {
+   "partida": "63fd9d7710a2",
+   "pagina": 29,
+   "sha": "41a42c648d90415c"
+  },
+  {
+   "partida": "63fd9d7710a2",
+   "pagina": 29,
+   "sha": "eab89a461b5f321f"
+  },
+  {
+   "partida": "7dad48b04ab5",
+   "pagina": 40,
+   "sha": "576c7c81ed6d2bc2"
+  },
+  {
+   "partida": "d0efad572e94",
+   "pagina": 43,
+   "sha": "ae353f06bd0539cb"
+  },
+  {
+   "partida": "d0efad572e94",
+   "pagina": 44,
+   "sha": "2174467993e524fa"
+  },
+  {
+   "partida": "1605df76fde5",
+   "pagina": 48,
+   "sha": "526eb3cd9aede4d3"
+  },
+  {
+   "partida": "07b60d54c81c",
+   "pagina": 49,
+   "sha": "453ca438faaf0579"
+  },
+  {
+   "partida": "809962c9bf13",
+   "pagina": 68,
+   "sha": "74e08d7d1d7f66fd"
+  },
+  {
+   "partida": "7f5677b76ef1",
+   "pagina": 72,
+   "sha": "827213bdb2772751"
+  },
+  {
+   "partida": "7c670a874c3a",
+   "pagina": 72,
+   "sha": "dcf957f3db747947"
+  },
+  {
+   "partida": "a80f9c7b7969",
+   "pagina": 74,
+   "sha": "79d26ed6f0abe080"
+  },
+  {
+   "partida": "a80f9c7b7969",
+   "pagina": 74,
+   "sha": "27a80ca3fdddda4d"
+  },
+  {
+   "partida": "a80f9c7b7969",
+   "pagina": 74,
+   "sha": "248802475ee0c4dd"
+  },
+  {
+   "partida": "3291279fc5d3",
+   "pagina": 88,
+   "sha": "e8b74bd8286bb1c1"
+  },
+  {
+   "partida": "f91cfddf6844",
+   "pagina": 99,
+   "sha": "f70eca14337c982f"
+  },
+  {
+   "partida": "bbd501b6802b",
+   "pagina": 111,
+   "sha": "6c3153d53a873973"
+  },
+  {
+   "partida": "7d4a47bf561b",
+   "pagina": 115,
+   "sha": "4fe68929db85fc2c"
+  },
+  {
+   "partida": "203429765c7a",
+   "pagina": 116,
+   "sha": "019e1b25e6b9df4f"
+  },
+  {
+   "partida": "8a40ecccf280",
+   "pagina": 124,
+   "sha": "b7a7f812e623a8df"
+  },
+  {
+   "partida": "8a40ecccf280",
+   "pagina": 124,
+   "sha": "53d91f4d8510cc15"
+  },
+  {
+   "partida": "8a40ecccf280",
+   "pagina": 124,
+   "sha": "908895b318320203"
+  },
+  {
+   "partida": "8a40ecccf280",
+   "pagina": 125,
+   "sha": "8cd02e90f527e70c"
+  },
+  {
+   "partida": "8a40ecccf280",
+   "pagina": 125,
+   "sha": "3256e8816a1fcbf5"
+  },
+  {
+   "partida": "8a40ecccf280",
+   "pagina": 125,
+   "sha": "eb5b3e83bc69080a"
+  },
+  {
+   "partida": "492204c6a809",
+   "pagina": 139,
+   "sha": "1cd16d333f87eb65"
+  },
+  {
+   "partida": "0b8e675bb4cd",
+   "pagina": 140,
+   "sha": "cd78857bc72fe346"
+  },
+  {
+   "partida": "f2b26e6ff0af",
+   "pagina": 180,
+   "sha": "3092ab649e4636dd"
+  },
+  {
+   "partida": "ed4bc5c77676",
+   "pagina": 181,
+   "sha": "ba90e7e42f21aeb2"
+  },
+  {
+   "partida": "ed4bc5c77676",
+   "pagina": 181,
+   "sha": "7fa19b9020db71c4"
+  },
+  {
+   "partida": "7c81aa615d47",
+   "pagina": 185,
+   "sha": "3c985f826ea5952b"
+  },
+  {
+   "partida": "7a3f6197c364",
+   "pagina": 185,
+   "sha": "b733daae058de97e"
+  },
+  {
+   "partida": "7a3f6197c364",
+   "pagina": 185,
+   "sha": "89420a6477d2f2ba"
+  },
+  {
+   "partida": "68907f4fef66",
+   "pagina": 186,
+   "sha": "0e2f849b9fce8ad3"
+  },
+  {
+   "partida": "9ef7b6b5ad3a",
+   "pagina": 186,
+   "sha": "785f54d932e7eb84"
+  },
+  {
+   "partida": "9ef7b6b5ad3a",
+   "pagina": 186,
+   "sha": "2016456408b01105"
+  },
+  {
+   "partida": "6d3fe5285b02",
+   "pagina": 187,
+   "sha": "9dd2ce570e9fc7f7"
+  },
+  {
+   "partida": "6d3fe5285b02",
+   "pagina": 188,
+   "sha": "ca50b836a9ed7427"
+  },
+  {
+   "partida": "ca933d708249",
+   "pagina": 193,
+   "sha": "2421df29a922099b"
+  },
+  {
+   "partida": "4512880ff02b",
+   "pagina": 205,
+   "sha": "d77b365e76217e1c"
+  },
+  {
+   "partida": "7507caeeceac",
+   "pagina": 207,
+   "sha": "c9145bd059d34525"
+  },
+  {
+   "partida": "48b030a6501b",
+   "pagina": 208,
+   "sha": "6ea68e0e0ee75367"
+  },
+  {
+   "partida": "b85504797bba",
+   "pagina": 214,
+   "sha": "80092db3f16f75d2"
+  },
+  {
+   "partida": "33cf9aaf35f5",
+   "pagina": 223,
+   "sha": "b038d1ab0694460f"
+  },
+  {
+   "partida": "6e586d07bd70",
+   "pagina": 229,
+   "sha": "698dabfb10fa50fd"
+  },
+  {
+   "partida": "b1b06063e9d9",
+   "pagina": 229,
+   "sha": "f2e4b8c980a0a96f"
+  },
+  {
+   "partida": "bec4774f35b8",
+   "pagina": 239,
+   "sha": "bfdb38ce050193a0"
+  },
+  {
+   "partida": "039d4500b201",
+   "pagina": 243,
+   "sha": "d644273d0ce1dc2c"
+  },
+  {
+   "partida": "039d4500b201",
+   "pagina": 244,
+   "sha": "cc3f722f5b6bade2"
+  },
+  {
+   "partida": "7904050d6883",
+   "pagina": 252,
+   "sha": "bc73ebbbdf5003e6"
+  }
+ ],
+ "partidas": [
+  {
+   "partida": "d4eb8f221fd8",
+   "pagina": 37,
+   "lances": 7
+  },
+  {
+   "partida": "42957ff04e3f",
+   "pagina": 38,
+   "lances": 1
+  },
+  {
+   "partida": "7dad48b04ab5",
+   "pagina": 40,
+   "lances": 5
+  },
+  {
+   "partida": "d0efad572e94",
+   "pagina": 43,
+   "lances": 5
+  },
+  {
+   "partida": "6f9629567629",
+   "pagina": 57,
+   "lances": 8
+  },
+  {
+   "partida": "165480460969",
+   "pagina": 67,
+   "lances": 6
+  },
+  {
+   "partida": "7f5677b76ef1",
+   "pagina": 72,
+   "lances": 6
+  },
+  {
+   "partida": "c7a97fbba15a",
+   "pagina": 89,
+   "lances": 1
+  },
+  {
+   "partida": "bc5ec4cfbdb8",
+   "pagina": 99,
+   "lances": 1
+  },
+  {
+   "partida": "ca0a5c928e43",
+   "pagina": 112,
+   "lances": 4
+  },
+  {
+   "partida": "492204c6a809",
+   "pagina": 139,
+   "lances": 4
+  },
+  {
+   "partida": "a0309d47b33a",
+   "pagina": 161,
+   "lances": 2
+  },
+  {
+   "partida": "e0fdcb11a0c1",
+   "pagina": 172,
+   "lances": 2
+  },
+  {
+   "partida": "ed4bc5c77676",
+   "pagina": 180,
+   "lances": 2
+  },
+  {
+   "partida": "361e5f20c5b5",
+   "pagina": 185,
+   "lances": 19
+  },
+  {
+   "partida": "727a6ee9c2c6",
+   "pagina": 187,
+   "lances": 19
+  },
+  {
+   "partida": "184e24f0fd0e",
+   "pagina": 191,
+   "lances": 4
+  },
+  {
+   "partida": "629fff51475e",
+   "pagina": 193,
+   "lances": 2
+  },
+  {
+   "partida": "f07bc196c3da",
+   "pagina": 219,
+   "lances": 22
+  },
+  {
+   "partida": "77c758bfac2b",
+   "pagina": 219,
+   "lances": 1
+  }
+ ],
+ "livro": "Artur Yusupov - Chess Evolution 1 - The Fundamentals (Quality Chess 2011) - editable.pdf",
+ "caminho": "ocr"
+}
