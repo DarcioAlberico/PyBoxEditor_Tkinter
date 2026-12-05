@@ -54,7 +54,7 @@ from core.estilo_do_livro import PISO_DO_SIMBOLO
 # os nomes de hoje ficam aqui, os mesmos objetos (`xadrez.tokens is tokens.tokens`).
 from core.estrutura.tokens import (  # noqa: F401
     _NUMERO, _PECAS, _RE_TOKEN, _SUFIXO, FIGURINA_DA_LETRA, FIGURINAS, NAGS_AMBIGUOS, Token,
-    _codigo_do_simbolo, _lance, lance_em_san, tokens)
+    _codigo_do_simbolo, _lance, codigo_nag, lance_em_san, tokens)
 from core.estrutura.cabecalho import RE_CABECALHO as _RE_CABECALHO  # noqa: F401
 from core.estrutura.replay import (  # noqa: F401
     CUSTO_INSERIR, CUSTO_REMOVER, _jogar, _novo_board, _posicao_do_fen, custo_da_troca)
@@ -422,7 +422,6 @@ def marcar_nags(blocos: Sequence[Bloco]) -> tuple[int, list[str]]:
     `papel="nag"` + `nag` no que veio digitado (ou do OCR) quando o símbolo é unívoco;
     devolve `(quantos, os ambíguos encontrados)` — `=` e `∞` ficam para o usuário.
     """
-    codigos = _codigo_do_simbolo()
     n = 0
     ambiguos: list[str] = []
     for bloco in blocos:
@@ -432,11 +431,12 @@ def marcar_nags(blocos: Sequence[Bloco]) -> tuple[int, list[str]]:
         for token in reversed(tokens(texto)):
             if token.tipo != "nag":
                 continue
-            if token.texto in NAGS_AMBIGUOS or token.texto not in codigos:
+            codigo = None if token.ambiguo else codigo_nag(token.texto)
+            if token.texto in NAGS_AMBIGUOS or codigo is None:
                 if token.texto not in ambiguos:
                     ambiguos.append(token.texto)
                 continue
-            modelo.aplicar_formato(bloco, token.inicio, token.fim, papel="nag", nag=codigos[token.texto])
+            modelo.aplicar_formato(bloco, token.inicio, token.fim, papel="nag", nag=codigo)
             n += 1
     return n, ambiguos
 
@@ -778,7 +778,6 @@ def nags_usados(livro: Livro) -> list[SimboloUsado]:
     ambíguos digitados (`=`, `∞`) entram sem código, com o enunciado da barra rápida. A
     própria chave (`semantica="glossary"`) não conta.
     """
-    codigos = _codigo_do_simbolo()
     por_codigo: dict[int, int] = {}
     simbolo_do_codigo: dict[int, str] = {}
     ambiguos: dict[str, int] = {}
@@ -800,7 +799,7 @@ def nags_usados(livro: Livro) -> list[SimboloUsado]:
             for token in tokens(texto):
                 if token.tipo != "nag":
                     continue
-                codigo = codigos.get(token.texto)
+                codigo = None if token.ambiguo else codigo_nag(token.texto)
                 if codigo is None:
                     ambiguos[token.texto] = ambiguos.get(token.texto, 0) + 1
                 else:

@@ -13,6 +13,18 @@ peão (`Cf3` → `f3`), o `g16` vira o lance `g1` (o padrão não tem fronteira 
 
 `tokens(texto, *, mapa=MAPA_EN)`: o `mapa` diz quais letras são peça (o padrão, as cinco
 inglesas, é o de hoje); o voto do idioma da notação (M-12, na ME-03b) passa o mapa do livro.
+
+**As grafias de avaliação** (M-10, ME-03b): toda grafia conhecida leva a um código de
+`nags.POR_CODIGO` (`GRAFIAS_DE_NAG`), inclusive as ASCII que o Tesseract e o EasyOCR escrevem
+(`+/=`, `=/+`, `+/-`, `-/+`, `oo`, `−`, `⇆`, `∆`, `⊙`, `ʘ`); o texto exibido não muda. Colada ao
+lance, vence a forma mais longa a partir da direita: `Qe1+-+` é xeque mais `$19`, e `Rxe4+-`, sem
+outro `+` depois, é `$18` e não xeque. `N` depois de um lance completo é a novidade (`$146`), `Δ`
+e `∆` são "com a ideia" (`$140`), o resultado aceita o travessão (`1–0`, `½–½`). O **NAG de lado**
+(`⨀`, `⟳`, `→`, `↑`, `⯹`, `⇄`, `⨁`, `○`) não tem código no token: o código é o das brancas ou o das
+negras conforme o replay (`codigo_nag_de_lado`), e sem replay o símbolo fica no comentário. O `†` e
+o `‡` ficam no lance, e o replay diz se são xeque, mate ou nota (`sentido_da_cruz`, no `replay`). O
+`?` colado ao último lance de uma frase interrogativa ("What about 23.Rxf7?") é `ambiguo`: o texto
+fica, e nenhum NAG sai dele.
 """
 
 from __future__ import annotations
@@ -38,22 +50,53 @@ NAGS_AMBIGUOS = frozenset({"=", "∞", "+", "#"})
 #: As letras de peça da SAN inglesa, que é o padrão de `tokens`.
 MAPA_EN: Mapping[str, str] = {"K": "K", "Q": "Q", "R": "R", "B": "B", "N": "N"}
 
+#: A lista fechada das grafias de avaliação e o código de cada uma (M-10). As do mesmo código
+#: são o mesmo sinal escrito de outro jeito; `±` e `⩲` são sinais diferentes.
+GRAFIAS_DE_NAG: Mapping[str, int] = {
+    "!": 1, "?": 2, "!!": 3, "??": 4, "!?": 5, "?!": 6, "□": 7, "=": 10, "∞": 13, "oo": 13,
+    "⩲": 14, "+/=": 14, "⩱": 15, "=/+": 15, "±": 16, "+/-": 16, "∓": 17, "-/+": 17,
+    "+-": 18, "+–": 18, "+−": 18, "+—": 18, "-+": 19, "–+": 19, "−+": 19, "—+": 19,
+    "Δ": 140, "∆": 140, "⌓": 142, "N": 146,
+}
+#: Os NAG de lado: o código das brancas; o das negras é o seguinte. `⨀` (zugzwang) é de quem
+#: tem a vez depois do lance; os outros, de quem jogou.
+NAG_DE_LADO: Mapping[str, int] = {
+    "⨀": 22, "⊙": 22, "ʘ": 22, "○": 26, "⟳": 32, "↑": 36, "→": 40, "⯹": 44,
+    "⇄": 132, "⇆": 132, "⨁": 138,
+}
+#: As palavras que fazem de uma frase uma pergunta, nos idiomas da prosa destes livros: o `?`
+#: colado ao último lance dela é pontuação, e não "lance ruim".
+PERGUNTAS = frozenset({
+    "what", "why", "how", "can", "could", "is", "does", "did", "should", "would", "which", "where",
+    "que", "qual", "porque", "por", "será", "como", "pode",
+    "wie", "warum", "was", "kann", "ist", "sollte",
+    "qué", "cómo", "puede", "pourquoi", "comment", "peut",
+})
+
 _PECAS = "KQRBN" + "".join(FIGURINAS)
 _NUMERO = r"(?P<numero>\d{1,3})(?P<pontos>\.\.\.|…|\.)"
-_SUFIXO = r"(?P<sufixo>[!?]{1,2}|[±∓⩱⩲=∞□⨀⇄⌓△▼]|\+-|-\+)?"
+#: As grafias que se colam ao lance ou ficam soltas logo depois dele, a mais longa primeiro.
+_GRAFIA = (r"\+/=|=/\+|\+/-|-/\+|[+][-–−—](?![-–−—+])|[-–−—][+]|[!?]{1,2}"
+           r"|[±∓⩱⩲=∞□⨀⊙ʘ⇄⇆⌓△▼⯹⟳↑→⨁○Δ∆]")
+#: Colado ao lance, também o `oo` e o `N` da novidade (que não é peça: nada de casa depois).
+_SUFIXO = r"(?P<sufixo>" + _GRAFIA + r"|oo(?![A-Za-z])|N(?![A-Za-z0-9]))?"
+#: O xeque colado: o `+` seguido de `-+` é xeque (`Qe1+-+` = xeque e `$19`); seguido de um traço
+#: só (`Rxe4+-`) ou de `/` (`+/=`) é avaliação, e não xeque. O `†` e o `‡` vão ao replay.
+_XEQUE = r"(?:\+(?=[-–−—]\+)|[+#†‡](?![-–−—/]))?"
 
 
 def _lance(nome: str, pecas: str = _PECAS) -> str:
     """O padrão de um lance SAN (letra ou figurina, roque, promoção, xeque), num grupo chamado `nome`."""
     return (r"(?P<" + nome + r">(?:[" + pecas + r"][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x?[a-h]?[1-8](?:=?[" + pecas
-            + r"])?|[Oo0]-[Oo0](?:-[Oo0])?)[+#]?)")
+            + r"])?|[Oo0]-[Oo0](?:-[Oo0])?)" + _XEQUE + r")")
 
 
 def _padrao_do_token(pecas: str) -> re.Pattern:
     return re.compile(
-        r"(?P<abre>[(\[])|(?P<fecha>[)\]])|" + _NUMERO + r"(?:\s*" + _lance("lance_do_numero", pecas) + r")?|"
+        r"(?P<abre>[(\[])|(?P<fecha>[)\]])|" + _NUMERO + r"(?:\s*" + _lance("lance_do_numero", pecas)
+        + _SUFIXO.replace("sufixo", "sufixo_do_numero") + r")?|"
         + _lance("lance", pecas) + _SUFIXO
-        + r"|(?P<resultado>1-0|0-1|½-½|1/2-1/2|\*)|(?P<nag>[!?]{1,2}|[±∓⩱⩲=∞□⨀⇄⌓△▼⯹]|\+-|-\+)(?![\w])")
+        + r"|(?P<resultado>1[-–—]0|0[-–—]1|½[-–—]½|1/2[-–—]1/2|\*)|(?P<nag>" + _GRAFIA + r")(?![\w])")
 
 
 _RE_TOKEN = _padrao_do_token(_PECAS)
@@ -72,6 +115,8 @@ class Token:
     fim: int
     numero: int | None = None
     lado: str = ""       # do número: "w" (`23.`) ou "b" (`23…`); do lance, o que o número disse
+    #: O `?` de pergunta (M-10): o texto fica, e nenhum NAG sai dele.
+    ambiguo: bool = False
 
 
 def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
@@ -91,6 +136,9 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
             if m.group("lance_do_numero"):
                 saida.append(Token("lance", m.group("lance_do_numero"), m.start("lance_do_numero"),
                                    m.end("lance_do_numero"), int(m.group("numero")), lado))
+                if m.group("sufixo_do_numero"):
+                    saida.append(Token("nag", m.group("sufixo_do_numero"), m.start("sufixo_do_numero"),
+                                       m.end("sufixo_do_numero")))
         elif m.group("lance"):
             lance = Token("lance", m.group("lance"), m.start("lance"), m.end("lance"))
             saida.append(lance)
@@ -100,12 +148,32 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN) -> list[Token]:
             saida.append(Token("resultado", m.group("resultado"), m.start(), m.end()))
         elif m.group("nag"):
             saida.append(Token("nag", m.group("nag"), m.start(), m.end()))
+    _marcar_perguntas(texto, saida)
     return saida
 
 
+def _marcar_perguntas(texto: str, saida: list[Token]) -> None:
+    """O `?` colado ao último lance de uma frase interrogativa é pontuação (M-10)."""
+    for i, token in enumerate(saida):
+        if token.tipo != "nag" or token.texto != "?" or i == 0 or saida[i - 1].tipo != "lance":
+            continue
+        if saida[i - 1].fim != token.inicio:
+            continue
+        depois = texto[token.fim:token.fim + 2]
+        if depois.strip() and not depois[:1].isspace():
+            continue
+        # O começo da frase: a pontuação seguida de espaço (o ponto de `23.` não fecha frase).
+        fins = list(re.finditer(r"[.!?\n]\s", texto[:saida[i - 1].inicio]))
+        inicio_da_frase = fins[-1].end() if fins else 0
+        palavras = re.findall(r"[A-Za-zÀ-ÿ]+", texto[inicio_da_frase:saida[i - 1].inicio].lower())
+        if palavras and palavras[0] in PERGUNTAS:
+            token.ambiguo = True
+
+
 def lance_em_san(texto: str) -> str:
-    """`♘f3` → `Nf3`, `0-0` → `O-O`, `e8=♕+` → `e8=Q+` — o que o `python-chess` lê."""
-    saida = "".join(FIGURINAS.get(c, c) for c in texto)
+    """`♘f3` → `Nf3`, `0-0` → `O-O`, `e8=♕+` → `e8=Q+` — o que o `python-chess` lê. A cruz
+    (`†`/`‡`) sai do lance: o replay é quem diz se ela é xeque, mate ou nota."""
+    saida = "".join(FIGURINAS.get(c, c) for c in texto).rstrip("†‡")
     saida = re.sub(r"^[0o]-[0o](-[0o])?", lambda m: m.group(0).upper().replace("0", "O"), saida)
     return saida
 
@@ -130,6 +198,21 @@ def _codigo_do_simbolo() -> dict[str, int]:
 
 
 def codigo_nag(simbolo: str) -> int | None:
-    """O código do NAG de um símbolo unívoco (`⩲` → 14); `None` para os ambíguos (`=`, `∞`) e
-    os que não são NAG. Não se chama `codigo_do_simbolo`, que é nome público da paleta."""
+    """O código do NAG de uma grafia (`⩲` e `+/=` → 14); `None` para os ambíguos (`=`, `∞`,
+    `oo`), para os NAG de lado (o código deles sai do replay, `codigo_nag_de_lado`) e para o que
+    não é NAG. Não se chama `codigo_do_simbolo`, que é nome público da paleta."""
+    if simbolo in NAG_DE_LADO or simbolo in NAGS_AMBIGUOS or simbolo == "oo":
+        return None
+    if simbolo in GRAFIAS_DE_NAG:
+        return GRAFIAS_DE_NAG[simbolo]
     return _codigos().get(simbolo)
+
+
+def codigo_nag_de_lado(simbolo: str, *, brancas_jogaram: bool) -> int | None:
+    """O código de um NAG de lado depois de um lance: o das brancas ou o das negras (o seguinte).
+    `⨀` (zugzwang) é de quem tem a vez depois do lance; os outros, de quem jogou."""
+    base = NAG_DE_LADO.get(simbolo)
+    if base is None:
+        return None
+    brancas = (not brancas_jogaram) if base == 22 else brancas_jogaram
+    return base if brancas else base + 1

@@ -376,15 +376,41 @@ def gravar(destino: Path, linhas: list[dict]) -> None:
             arquivo.write(json.dumps(linha, ensure_ascii=False, sort_keys=True) + "\n")
 
 
+def marcar(ids: list[str], desvio: str, teste: str) -> list[str]:
+    """Marca as linhas `ids` da tabela com o desvio (`M-nn`), a saída de agora e o teste que o
+    prova. A `saida` gravada fica: é ela que diz que a marca não está morta."""
+    linhas = [json.loads(linha) for linha in TABELA.read_text(encoding="utf-8").splitlines()
+              if linha.strip()]
+    marcadas = []
+    for linha in linhas[1:]:
+        if linha["id"] in ids:
+            linha.update(desvio=desvio, teste=teste, saida_desvio=calcular(linha))
+            marcadas.append(linha["id"])
+    with open(TABELA, "w", encoding="utf-8", newline="\n") as arquivo:
+        for linha in linhas:
+            arquivo.write(json.dumps(linha, ensure_ascii=False, sort_keys=True) + "\n")
+    return marcadas
+
+
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--kasparov", action="store_true",
                         help="grava também a tabela do Kasparov (fora do git)")
+    parser.add_argument("--marcar", nargs="+", metavar="ID", default=None,
+                        help="marca estas linhas com --desvio e --teste, em vez de gravar")
+    parser.add_argument("--desvio", default=None)
+    parser.add_argument("--teste", default=None)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
+    if args.marcar:
+        if not (args.desvio and args.teste):
+            raise SystemExit("--marcar pede --desvio e --teste")
+        marcadas = marcar(args.marcar, args.desvio, args.teste)
+        print(f"marcadas ({args.desvio}): {', '.join(marcadas)}")
+        return 0 if len(marcadas) == len(args.marcar) else 1
     linhas = [{**caso, "saida": calcular(caso)} for caso in casos()]
     gravar(TABELA, linhas)
     print(f"{TABELA}: {len(linhas)} casos")

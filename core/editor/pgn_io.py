@@ -30,7 +30,7 @@ from typing import Any, Sequence
 from core.editor import modelo, xadrez
 from core.editor.conversao import Cronometro, RelatorioDeConversao
 from core.editor.modelo import Bloco, Capitulo, Diagrama, Livro, Paragrafo, Titulo, Trecho
-from core.estrutura.tokens import codigo_nag
+from core.estrutura.tokens import NAG_DE_LADO, codigo_nag, codigo_nag_de_lado
 
 RESULTADOS = {"1-0": "1-0", "0-1": "0-1", "½-½": "1/2-1/2", "1/2-1/2": "1/2-1/2", "*": "*"}
 
@@ -190,6 +190,14 @@ class _Escritor:
                     continue
                 if token.tipo == "nag":
                     codigo = _nag_de(bloco.trechos, token.inicio, token.fim)
+                    if codigo is None and token.ambiguo:
+                        # O `?` de uma pergunta (M-10): fica no texto, e não vira NAG.
+                        comentario.append(token.texto)
+                        continue
+                    if codigo is None and token.texto in NAG_DE_LADO and node is not game:
+                        # O NAG de lado sai do replay: o das brancas ou o das negras (M-10).
+                        codigo = codigo_nag_de_lado(token.texto,
+                                                    brancas_jogaram=not node.board().turn)
                     if codigo is None:
                         codigo = codigo_nag(token.texto)
                     if codigo is None:

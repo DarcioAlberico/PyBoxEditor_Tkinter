@@ -57,6 +57,18 @@ def _jogar(board: Any, lance: str) -> tuple[Any, bool]:
     return novo, True
 
 
+def sentido_da_cruz(board: Any, lance: str) -> str | None:
+    """`"xeque"`, `"mate"` ou `"nota"`: o que a cruz (`†`/`‡`) colada a um lance quer dizer, pelo
+    replay (M-10). Os livros usam a cruz para o xeque e para a nota de rodapé; o lance que não
+    dá xeque com cruz é nota. `None` se o lance não é legal na posição."""
+    novo, deu = _jogar(board, lance)
+    if not deu:
+        return None
+    if novo.is_checkmate():
+        return "mate"
+    return "xeque" if novo.is_check() else "nota"
+
+
 class LinhaDeJogo:
     """
     A posição ao longo de uma linha de jogo com variantes — o percurso de tokens que
