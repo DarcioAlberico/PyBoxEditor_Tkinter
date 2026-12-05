@@ -718,6 +718,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
 | ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
+| ME-04c | em andamento | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -1343,4 +1344,26 @@ desses (mexe na junção entre páginas e na âncora).
 5. Os testes passam; a árvore é a mesma em dois processos com `PYTHONHASHSEED` 0 e 1. Numa das
    rodadas da suíte, o `test_replay_linear` (de tempo: o replay contra 3× um laço de `push_san` no
    mesmo processo) falhou sob carga e passou sozinho cinco vezes; a rodada seguinte, inteira, passou.
+
+### Registro da ME-04c
+
+**Em andamento** (começou em 2026-12-05, com a ME-04b fechada e a ME-04a ainda `em andamento`, pela
+mesma decisão do usuário).
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase; a suíte da base é a do `7d487be`,
+4.646 passed):
+
+1. **L-02 do `desligado`**: o IR do Dvoretsky inteiro pela camada, com a fachada de produção no modo
+   padrão, igual byte a byte (depois de normalizar `metadata.source_path`) ao do `7d487be` — o padrão
+   continua `desligado`, e ligar o motor é decisão do usuário.
+2. **M-18 no `marcar`**: o mesmo IR no `marcar` contra o `desligado`, pelo diff estrutural (carregar os
+   dois, apagar `style.chess_role` e `metadata.estrutura`, normalizar `metadata.source_path`,
+   `json.dumps(sort_keys=True)`, comparar os bytes): **iguais**; o texto de toda página e de todo
+   bloco, idêntico; nenhuma medida de execução no IR; o `PIPELINE_VERSION` não muda.
+3. **L-16**: o `estruturar` no Dvoretsky ≤ 10% do tempo do `extrair` (a ME-04a mediu a árvore em 4,1 s
+   contra 54,6 s, 7,6%); a `estrutura_do_documento` do IR reaberto medida no mesmo livro.
+4. **p95 da M-82** ≤ 200 ms (base 10 / 9 / 13 ms, da ME-04b).
+5. **AbbyChessCraft**: o mesmo conjunto de 6 falhas.
+6. Um IR gravado com as chaves novas abre no código de antes (teste, para o desfazer); os testes da
+   M-18, M-39, M-65 e M-81 (`tests/test_estrutura_modo.py`) passam.
 
