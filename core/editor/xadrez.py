@@ -32,11 +32,12 @@ que a posição diz; devolve o lado à parte e não toca em `Diagrama.lado` — 
 
 ## A sugestão de lance ilegal não passa por `core.notacao`
 
-`validar()` sugere o lance legal mais parecido com a mesma conta de
-`notacao._melhor_lance_legal` (`custo_da_troca`, uma distância de edição em que inserir
-custa 0,45 e trocar custa a confiança do caractere) — copiada aqui, e não importada,
-porque `core.notacao` traz `box_service` e o `cv2` (DEC-07), e a validação é um comando
-do editor que tem de rodar num processo sem OCR. Um teste de paridade confere as duas.
+`validar()` sugere o lance legal mais parecido (`custo_da_troca`, uma distância de edição em
+que inserir custa 0,45 e trocar custa a confiança do caractere). A conta morava aqui em cópia,
+porque `core.notacao` traz `box_service` e o `cv2` (DEC-07); desde a ME-03 do motor de estrutura
+ela mora no núcleo puro (`core/estrutura/replay.py`), que o editor e o `notacao` chamam — com o
+desempate pelo prefixo aqui e sem ele lá, porque as duas cópias já eram funções diferentes. Os
+tokens e a `Linha` vieram junto (`core/estrutura/tokens.py`); os nomes de hoje ficam reexportados.
 """
 
 from __future__ import annotations
@@ -55,6 +56,10 @@ from core.estrutura.tokens import (  # noqa: F401
     _NUMERO, _PECAS, _RE_TOKEN, _SUFIXO, FIGURINA_DA_LETRA, FIGURINAS, NAGS_AMBIGUOS, Token,
     _codigo_do_simbolo, _lance, lance_em_san, tokens)
 from core.estrutura.cabecalho import RE_CABECALHO as _RE_CABECALHO  # noqa: F401
+from core.estrutura.replay import (  # noqa: F401
+    CUSTO_INSERIR, CUSTO_REMOVER, _jogar, _novo_board, _posicao_do_fen, custo_da_troca)
+from core.estrutura.replay import LinhaDeJogo as Linha
+from core.estrutura.replay import melhor_lance_legal as _melhor_lance_legal
 #: As letras das peças por idioma (a inicial de `KQRBN` em cada língua).
 LETRAS = {"en": "KQRBN", "pt": "RDTBC", "es": "RDTAC", "fr": "RDTFC", "de": "KDTLS", "it": "RDTAC"}
 #: Estilos de parágrafo em que a notação mora.
@@ -167,70 +172,6 @@ def segmentos(blocos: Sequence[Bloco]) -> list[Segmento]:
     return saida
 
 
-class Linha:
-    """
-    A posição ao longo de uma linha de jogo com variantes — o percurso de tokens que
-    `segmentos`, `posicao_apos` e `validar` faziam cada um do seu jeito (RG-11, R-30).
-
-    `abre` volta à posição de antes do último lance (a variante é alternativa a ele);
-    `fecha` devolve a posição de antes da variante **e** a de antes do lance, para a
-    variante seguinte — `1.e4 (1.d4) (1.c4)` — sair do mesmo lugar. A variante aberta
-    antes de qualquer lance pende do primeiro lance: sai da posição inicial.
-    """
-
-    def __init__(self, fen: str = ""):
-        self.reiniciar(fen)
-
-    def reiniciar(self, fen: str = "") -> None:
-        self.board = _novo_board(fen)
-        self.anterior = self.board
-        self.pilha: list[tuple[Any, Any]] = []
-
-    @property
-    def profundidade(self) -> int:
-        return len(self.pilha)
-
-    def abre(self) -> None:
-        self.pilha.append((self.board, self.anterior))
-        self.board = self.anterior
-
-    def fecha(self) -> None:
-        if self.pilha:
-            self.board, self.anterior = self.pilha.pop()
-
-    def jogar(self, lance: str) -> bool:
-        novo, deu = _jogar(self.board, lance)
-        if deu:
-            self.anterior, self.board = self.board, novo
-        return deu
-
-
-def _novo_board(fen: str):
-    import chess
-
-    if not fen:
-        return chess.Board()
-    try:
-        return chess.Board(fen if len(fen.split()) >= 2 else fen + " w - - 0 1")
-    except ValueError:
-        return chess.Board()
-
-
-def _posicao_do_fen(fen: str) -> str:
-    return fen.split()[0] if fen else ""
-
-
-def _jogar(board: Any, lance: str) -> tuple[Any, bool]:
-    """Tenta o lance na cópia; `(board novo, deu)` — o board original não muda."""
-    try:
-        movimento = board.parse_san(lance_em_san(lance).rstrip("!?"))
-    except ValueError:
-        return board, False
-    novo = board.copy()
-    novo.push(movimento)
-    return novo, True
-
-
 @dataclass
 class Posicao:
     """O que `posicao_apos` devolve; desempacota em `(board, lado, erro)`."""
@@ -302,54 +243,10 @@ class Problema:
     mensagem: str
 
 
-CUSTO_INSERIR = 0.45
-CUSTO_REMOVER = 0.8
-
-
-def custo_da_troca(lido: str, candidato: str, confiancas: Sequence[float]) -> float:
-    """Cópia de `notacao.custo_da_troca` (ver o cabeçalho): a distância de edição ponderada."""
-    n, m = len(lido), len(candidato)
-    conf = list(confiancas) + [0.5] * max(0, n - len(confiancas))
-    anterior = [j * CUSTO_INSERIR for j in range(m + 1)]
-    for i in range(1, n + 1):
-        peso = conf[i - 1] if conf[i - 1] > 0 else 0.5
-        atual = [anterior[0] + CUSTO_REMOVER]
-        for j in range(1, m + 1):
-            troca = anterior[j - 1] + (0.0 if lido[i - 1] == candidato[j - 1] else peso)
-            atual.append(min(troca, anterior[j] + CUSTO_REMOVER, atual[j - 1] + CUSTO_INSERIR))
-        anterior = atual
-    return anterior[m]
-
-
 def melhor_lance_legal(board: Any, lido: str, confiancas: Sequence[float] | None = None) -> tuple:
-    """Cópia de `notacao._melhor_lance_legal`: `(melhor, empatados, custo)` entre os lances legais."""
-    confiancas = list(confiancas) if confiancas is not None else [1.0] * len(lido)
-    pontuados = []
-    for movimento in board.legal_moves:
-        san = board.san(movimento)
-        limpo = san.rstrip("+#")
-        pontuados.append((min(custo_da_troca(lido, san, confiancas), custo_da_troca(lido, limpo, confiancas)), san))
-    if not pontuados:
-        return None, [], float("inf")
-    pontuados.sort()
-    melhor_custo, melhor = pontuados[0]
-    empatados = [s for c, s in pontuados if c <= melhor_custo + 1e-9]
-    if len(empatados) > 1:
-        # O desempate que a leitura do OCR não precisa e o texto digitado precisa: entre
-        # `Bb5` e `Ba6` para um `Bb6`, fica o que compartilha o prefixo mais longo com o lido.
-        def prefixo(candidato: str) -> int:
-            n = 0
-            for a, b in zip(lido, candidato):
-                if a != b:
-                    break
-                n += 1
-            return n
-
-        maior = max(prefixo(c) for c in empatados)
-        com_prefixo = [c for c in empatados if prefixo(c) == maior]
-        if len(com_prefixo) == 1:
-            return com_prefixo[0], com_prefixo, melhor_custo
-    return melhor, empatados, melhor_custo
+    """O melhor lance legal do núcleo (`replay.melhor_lance_legal`), **com** o desempate pelo
+    prefixo: o texto digitado precisa dele (`Bb6` → `Bb5`, e não `Ba6`), e a leitura do OCR não."""
+    return _melhor_lance_legal(board, lido, confiancas, desempate_por_prefixo=True)
 
 
 def validar(blocos: Sequence[Bloco]) -> list[Problema]:

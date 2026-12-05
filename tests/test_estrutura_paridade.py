@@ -97,3 +97,36 @@ def test_identidade_dos_reexportados():
         assert getattr(xadrez, nome) is getattr(tokens, nome), nome
     from core.estrutura import cabecalho
     assert xadrez._RE_CABECALHO is cabecalho.RE_CABECALHO
+    from core.estrutura import replay
+    assert xadrez.Linha is replay.LinhaDeJogo
+    for nome in ("custo_da_troca", "CUSTO_INSERIR", "CUSTO_REMOVER", "_jogar", "_novo_board",
+                 "_posicao_do_fen"):
+        assert getattr(xadrez, nome) is getattr(replay, nome), nome
+    assert notacao.custo_da_troca is replay.custo_da_troca
+
+
+def test_desempate_por_prefixo_obrigatorio(monkeypatch):
+    """`melhor_lance_legal` do núcleo não tem padrão para o desempate: o editor pede `True`
+    e o OCR `False`, e as duas cópias de antes já eram funções diferentes (M-46)."""
+    import chess
+
+    from core import notacao
+    from core.editor import xadrez
+    from core.estrutura import replay
+
+    board = chess.Board("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3")
+    with pytest.raises(TypeError):
+        replay.melhor_lance_legal(board, "Bb6", None)
+    pedidos = []
+    original = replay.melhor_lance_legal
+
+    def espiao(*args, **kwargs):
+        pedidos.append(kwargs["desempate_por_prefixo"])
+        return original(*args, **kwargs)
+    monkeypatch.setattr(replay, "melhor_lance_legal", espiao)
+    # O editor chama o núcleo pelo nome que importou; o `notacao`, pelo módulo.
+    monkeypatch.setattr(xadrez, "_melhor_lance_legal", espiao)
+    assert xadrez.melhor_lance_legal(board, "Bb6")[0] == "Bb5"
+    melhor, empatados, _custo = notacao._melhor_lance_legal(board, "Bb6", [1.0] * 3)
+    assert pedidos == [True, False]
+    assert len(empatados) > 1

@@ -46,6 +46,7 @@ from core.box_model import BoxEntry
 # conjunto só para os dois lados (F1.1): o glifo não diz a cor, quem diz é a paridade do
 # número do lance, que o tabuleiro acompanha de graça.
 from core.estrutura.tokens import FIGURINAS, GLIFOS_DE_XADREZ  # noqa: F401
+from core.estrutura import replay as _replay
 
 # Classe do modelo -> o caractere que ela significa no texto (F68).
 #
@@ -454,37 +455,9 @@ def _fatiar(palavra: Palavra) -> List[Pedaco]:
 # Custo de trocar uma leitura por outra
 # ----------------------------------------------------------------------
 
-def custo_da_troca(lido: str, candidato: str,
-                   confiancas: Sequence[float]) -> float:
-    """
-    Quanto "custa" aceitar que `lido` era, na verdade, `candidato`.
-
-    Distância de edição ponderada. Substituir um caractere custa a confiança que
-    o modelo tinha nele — é a dependência da F3.2: sem confiança gravada, todo
-    caractere pesaria igual e a correção seria chute. Inserir custa pouco (0,45):
-    na página real o erro dominante é caractere **perdido** — "Bxe5" lido "Be5",
-    "Qxf4" lido "Qx4".
-    """
-    CUSTO_INSERIR = 0.45
-    CUSTO_REMOVER = 0.8
-
-    n, m = len(lido), len(candidato)
-    conf = list(confiancas) + [0.5] * max(0, n - len(confiancas))
-
-    # linha 0: inserir todo o candidato
-    anterior = [j * CUSTO_INSERIR for j in range(m + 1)]
-    for i in range(1, n + 1):
-        # Caractere sem confiança conhecida (veio de .box, F3.2) pesa meio.
-        peso = conf[i - 1] if conf[i - 1] > 0 else 0.5
-        atual = [anterior[0] + CUSTO_REMOVER]
-        for j in range(1, m + 1):
-            troca = anterior[j - 1] + (0.0 if lido[i - 1] == candidato[j - 1]
-                                       else peso)
-            atual.append(min(troca,
-                             anterior[j] + CUSTO_REMOVER,
-                             atual[j - 1] + CUSTO_INSERIR))
-        anterior = atual
-    return anterior[m]
+# O custo da troca mora no núcleo do motor de estrutura desde a ME-03 (M-46): era igual ao do
+# editor, que o copiava. Ver o docstring de `core.estrutura.replay.custo_da_troca`.
+custo_da_troca = _replay.custo_da_troca
 
 
 # ----------------------------------------------------------------------
@@ -499,19 +472,9 @@ FOLGA_MINIMA = 0.35
 
 def _melhor_lance_legal(board: chess.Board, lido: str,
                         confiancas: Sequence[float]) -> Tuple[Optional[str], List[str], float]:
-    """(melhor, empatados, custo) entre os lances legais da posição."""
-    pontuados = []
-    for movimento in board.legal_moves:
-        san = board.san(movimento)
-        limpo = san.rstrip("+#")
-        pontuados.append((min(custo_da_troca(lido, san, confiancas),
-                              custo_da_troca(lido, limpo, confiancas)), san))
-    if not pontuados:
-        return None, [], float("inf")
-    pontuados.sort()
-    melhor_custo, melhor = pontuados[0]
-    empatados = [s for c, s in pontuados if c <= melhor_custo + 1e-9]
-    return melhor, empatados, melhor_custo
+    """(melhor, empatados, custo) entre os lances legais da posição — o do núcleo **sem** o
+    desempate pelo prefixo: aqui o empate fica empate, e o `analisar` não corrige (M-46)."""
+    return _replay.melhor_lance_legal(board, lido, confiancas, desempate_por_prefixo=False)
 
 
 def _numero_da_vez(board: chess.Board) -> Tuple[int, bool]:
