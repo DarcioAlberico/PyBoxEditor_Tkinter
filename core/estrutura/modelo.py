@@ -122,6 +122,11 @@ class PartidaDoLivro:
     resultado: Optional[CampoDoCabecalho] = None
     ultimo_lance_jogado: tuple[str, ...] = ()
     comentario_inicial: str = ""
+    #: Onde a partida `parcial` parou (ME-09, M-41): o trecho do texto; o `ultimo_lance_jogado` é a
+    #: linha principal até ali. `None` na `integra` e na que só atravessa a borda do pedido.
+    parada: Optional[Ancora] = None
+    #: O comentário do último lance da parcial até a parada (a prosa depois dela é do texto que segue).
+    comentario_da_parada: Optional[str] = None
 
 
 @dataclass(frozen=True)

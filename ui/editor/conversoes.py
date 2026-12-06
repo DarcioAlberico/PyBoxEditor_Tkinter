@@ -35,6 +35,10 @@ o `FormatoDePagina` do livro numa caixa de formulário; "Exportar PGN do capítu
 mesmo PGN sem a caixa de formato. As opções de conversão vêm das preferências
 (`modo_diagrama`, `notas`) — a caixa de formato não pergunta duas vezes.
 
+"Exportar PGN do livro…" (ME-09 do motor de estrutura, M-41) grava o livro inteiro num PGN, pelo
+mesmo escritor do capítulo (a árvore do motor), numa tarefa (`j.task`): sobre uma cópia do livro,
+fora da thread do Tk, com o progresso e o Cancelar. Pergunta se grava em Latin-1, para o ChessBase.
+
 ## O documento editorial (ED-11)
 
 "Importar ▸ JSON editorial…" e "Abrir…" com um `.json` montam o livro do
@@ -48,6 +52,7 @@ caminho do projeto: Salvar grava nele).
 from __future__ import annotations
 
 import os
+import tkinter as tk
 from typing import Any, Callable
 
 from core.editor import docx_io, epub, html_io, importar_ir, livro_ops, modelo, pdf_io, pgn_io, txt_io
@@ -93,6 +98,8 @@ class Conversoes:
             # ED-12
             "importar_docx": c.importar_docx, "imprimir": c.imprimir, "exportar_pgn": c.exportar_pgn,
             "formato_de_pagina": c.formato_de_pagina,
+            # ME-09 do motor de estrutura
+            "exportar_pgn_do_livro": c.exportar_pgn_do_livro,
         }
         #: Quem abre o arquivo no programa do sistema ("Imprimir…"); o teste troca.
         self.abrir_no_sistema: Callable[[str], Any] = _lancar_padrao
@@ -350,6 +357,67 @@ class Conversoes:
         j.log.info("Exportado PGN: %s (%d partida(s)).", caminho, partidas)
         j.status(f"Exportado PGN: {os.path.basename(caminho)} ({partidas} partida(s))")
         j.caixas.conclusao("PGN exportado", self._linhas_do_relatorio(relatorio), caminho)
+        return caminho
+
+    def exportar_pgn_do_livro(self, caminho: str | None = None, latin1: bool | None = None) -> str | None:
+        """Exportar PGN do livro… (M-41): o livro inteiro, pela árvore do motor, numa tarefa."""
+        import copy
+
+        j = self.j
+        projeto = j._exigir_projeto()
+        j._sincronizar_tudo()
+        if caminho is None:
+            base = _nome_seguro(projeto.livro.metadados.titulo)
+            caminho = j.caixas.salvar_como(base + ".pgn", TIPOS_DE_PGN, diretorio=self._diretorio("exportar"),
+                                           extensao=".pgn", titulo="Exportar PGN do livro")
+            if not caminho:
+                return None
+        caminho = os.path.abspath(os.fspath(caminho))
+        if not caminho.lower().endswith(".pgn"):
+            caminho += ".pgn"
+        if latin1 is None:
+            resposta = j.caixas.pergunta("Gravar em Latin-1, para o ChessBase? "
+                                         "Não grava em UTF-8, que os outros programas leem.",
+                                         titulo="Exportar PGN do livro")
+            if resposta is None:
+                return None
+            latin1 = bool(resposta)
+        # O motor lê o livro inteiro: numa tarefa, sobre uma cópia tirada aqui, na thread da interface.
+        livro = copy.deepcopy(projeto.livro)
+
+        def trabalho(h):
+            return pgn_io.escrever_livro(livro, caminho, latin1=latin1, cancelar=h.raise_if_cancelled,
+                                         progresso=lambda feitos, total: h.progress(feitos, total,
+                                                                                    "Conferindo a estrutura…"))
+
+        def voltar(*_a) -> None:
+            try:
+                j.configure(cursor="")
+            except tk.TclError:
+                # A janela fechou enquanto a tarefa corria: não há cursor a devolver.
+                j.log.debug("o cursor não voltou: a janela do editor já fechou")
+
+        def concluir(relatorio: Any) -> None:
+            voltar()
+            self._guardar_diretorio("exportar", caminho)
+            for aviso in relatorio.avisos[:50]:
+                j.log.warning("%s", aviso)
+            partidas = relatorio.metadados.get("partidas", 0)
+            j.log.info("Exportado PGN do livro: %s (%d partida(s)).", caminho, partidas)
+            j.status(f"Exportado PGN do livro: {os.path.basename(caminho)} ({partidas} partida(s))")
+            j.caixas.conclusao("PGN do livro exportado", self._linhas_do_relatorio(relatorio), caminho)
+
+        def falhou(erro: BaseException) -> None:
+            voltar()
+            j.log.error("O PGN do livro não foi exportado: %s", erro)
+            j.status(f"O PGN do livro não foi exportado: {erro}")
+
+        j.status("Exportando o PGN do livro…")
+        j.configure(cursor="watch")
+        if not j.task.start(trabalho, on_done=concluir, on_error=falhou, on_cancel=voltar):
+            voltar()
+            j.status("Aguarde: há outra operação em andamento.")
+            return None
         return caminho
 
     def formato_de_pagina(self, valores: dict[str, Any] | None = None) -> modelo.FormatoDePagina | None:

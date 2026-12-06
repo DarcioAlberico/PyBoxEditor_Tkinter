@@ -868,6 +868,14 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `rotulo_impresso` | função | `core/estrutura/exercicios.py` | ME-06 | sim |
 | `Exercicio` | classe | `core/estrutura/modelo.py` | ME-06 | sim |
 | `core/dados/grafias_de_jogadores.json` | dado | — | ME-06 | sim |
+| `core/estrutura/pgn_do_livro.py` | módulo | — | ME-09 | sim |
+| `pgn_do_livro` | função | `core/estrutura/pgn_do_livro.py` | ME-09 | sim |
+| `OpcoesDoPgn` | classe | `core/estrutura/pgn_do_livro.py` | ME-09 | sim |
+| `parada` | campo | `core/estrutura/modelo.py` (`PartidaDoLivro`) | ME-09 | sim |
+| `comentario_da_parada` | campo | `core/estrutura/modelo.py` (`PartidaDoLivro`) | ME-09 | sim |
+| `texto_do_livro` | função | `core/editor/pgn_io.py` | ME-09 | sim |
+| `escrever_livro` | função | `core/editor/pgn_io.py` | ME-09 | sim |
+| `tests/test_estrutura_pgn.py` | teste | — | ME-09 | sim |
 | `leitura` | campo | `core/editor/modelo.py` (`Origem`) | ME-08a | sim |
 | `problemas_do_livro` | função | `core/editor/xadrez.py` | ME-08a | sim |
 | `motor_de_estrutura` | campo | `core/editor/abrir_pdf.py` (`Pedido`) | ME-08a | sim |

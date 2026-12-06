@@ -57,7 +57,8 @@ def test_ac2_o_pgn_do_capitulo_com_variante_comentario_nag_str_e_setup(tmp_path)
     jogos = _ler(texto)
     assert len(jogos) == 2                                                   # dois segmentos → duas partidas
     g1, g2 = jogos
-    assert dict(g1.headers) == {"Event": "Partidas comentadas", "Site": "?", "Date": "????.??.??", "Round": "1",
+    # Desde a ME-09 (M-41): o `Event` de reserva é o título do livro, e o `Round` é "capítulo.partida".
+    assert dict(g1.headers) == {"Event": "Livro de partidas", "Site": "?", "Date": "????.??.??", "Round": "1.1",
                                 "White": "Kasparov", "Black": "Karpov", "Result": "1-0"}
     lances = [nd.san() for nd in g1.mainline()]
     assert lances == ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7"]
@@ -71,7 +72,8 @@ def test_ac2_o_pgn_do_capitulo_com_variante_comentario_nag_str_e_setup(tmp_path)
     assert ultimo.comment == "Um comentário entre as partidas."             # o parágrafo `comentario` do segmento
     # o exercício: SetUp/FEN, o NAG marcado e a prosa como comentário, resultado normalizado
     assert g2.headers["SetUp"] == "1" and g2.headers["FEN"] == "6k1/5ppp/8/8/4r3/8/5PPP/4R1K1 w - - 0 23"
-    assert g2.headers["White"] == "?" and g2.headers["Result"] == "1/2-1/2" and g2.headers["Round"] == "2"
+    assert g2.headers["White"] == "?" and g2.headers["Result"] == "1/2-1/2" and g2.headers["Round"] == "1.2"
+    assert g2.comment == "Exercício 1"                                       # o exercício: o rótulo no começo
     rd4 = list(g2.mainline())[-1]
     assert rd4.san() == "Rd4" and rd4.nags == {16} and rd4.comment == "e as brancas estão melhor"
     assert "[SetUp \"1\"]" in texto and "$14" in texto and "$16" in texto and "{ gambito }" in texto
@@ -101,15 +103,27 @@ def test_o_nag_ambiguo_o_lance_ilegal_e_o_capitulo_sem_partida():
     texto = pgn_io.texto_do_capitulo(cap2, None, rel2)
     [g] = _ler(texto)
     assert [nd.san() for nd in g.mainline()] == ["e4", "e5", "Nf3", "Nc6"]         # parou no Bb6
-    assert any("Bb6 não é legal" in a for a in rel2.avisos) and any("NAG sem código" in a for a in rel2.avisos)
+    assert any("Bb6 não é legal" in a for a in rel2.avisos)
     assert list(g.mainline())[2].comment == "="                                    # o ambíguo virou comentário
+    # Desde a ME-09 (M-41): a partida que para no lance ilegal avisa no próprio PGN, com o texto que segue.
+    assert g.headers["PyBoxEstado"] == "parcial: dessincronia"
+    assert "a partida para aqui" in list(g.mainline())[-1].comment and "3.Bb6 a6 4.Ba4" in list(g.mainline())[-1].comment
     assert g.headers["White"] == "Fischer" and g.headers["Black"] == "Spassky" and g.headers["Event"] == "?"
-    # duas partidas em segmentos separados por um "1." depois de já haver lances
+    # Desde a ME-09 o PGN segue a árvore do motor: o "1." sem delimitador antes volta à raiz e abre
+    # variante (M-20 (d)); com um título entre os dois, são duas partidas.
     cap3 = m.Capitulo(arquivo="Text/e.xhtml", blocos=[
         p("1.e4 e5 2.Nf3 Nc6", estilo="notacao"),
         p("1.d4 d5 2.c4 e6", estilo="notacao"),
     ])
-    jogos = _ler(pgn_io.texto_do_capitulo(cap3))
+    jogo, = _ler(pgn_io.texto_do_capitulo(cap3))
+    assert [nd.san() for nd in jogo.mainline()] == ["e4", "e5", "Nf3", "Nc6"]
+    ramo = jogo.variations[1]
+    assert [ramo.san()] + [nd.san() for nd in ramo.mainline()] == ["d4", "d5", "c4", "e6"]
+    cap4 = m.Capitulo(arquivo="Text/f.xhtml", blocos=[
+        p("1.e4 e5 2.Nf3 Nc6", estilo="notacao"), m.Titulo(trechos=[m.Trecho(texto="Outra")], nivel=2),
+        p("1.d4 d5 2.c4 e6", estilo="notacao"),
+    ])
+    jogos = _ler(pgn_io.texto_do_capitulo(cap4))
     assert [[nd.san() for nd in g.mainline()] for g in jogos] == [["e4", "e5", "Nf3", "Nc6"], ["d4", "d5", "c4", "e6"]]
     livro = m.Livro(metadados=m.Metadados(titulo="L"), capitulos=[cap, cap2, cap3])
     assert [(n, w, b) for _c, n, w, b in pgn_io.partidas_do_livro(livro)] == [(1, "Fischer", "Spassky"), (2, "?", "?"),
@@ -130,7 +144,8 @@ def test_o_que_nao_e_lance_ancorado_fica_no_comentario():
     jogo, = _ler(pgn_io.texto_do_capitulo(cap))
     assert [nd.san() for nd in jogo.mainline()] == ["e4", "e5", "Nf3", "Nc6"]
     nf3 = list(jogo.mainline())[2]
-    assert "knight on f3" in nf3.comment and "W♔d1" in nf3.comment
+    # Desde a ME-09 (M-41), a figurina do comentário vira a letra inglesa.
+    assert "knight on f3" in nf3.comment and "WKd1" in nf3.comment
 
 
 

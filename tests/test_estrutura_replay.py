@@ -227,9 +227,11 @@ def test_editor_monta_o_diagrama_pela_posicao_de_partida():
     assert segmento.sem_posicao and xadrez.validar(sem_rei) == []
     assert xadrez.posicao_apos(sem_rei, (1, 7)).avisos == ["o diagrama não é uma posição"]
     cap = modelo.Capitulo(arquivo="c.xhtml", titulo="c", blocos=sem_rei)
+    # Desde a ME-09 o PGN segue a árvore do motor, como o "Validar": o diagrama que não é posição não
+    # vira a raiz, e o "1.e4 e5" que o texto escreve joga da posição inicial — sem `[FEN]`.
     relatorio = pgn_io.RelatorioDeConversao(formato="pgn")
-    assert pgn_io.texto_do_capitulo(cap, relatorio=relatorio) == ""
-    assert any("não é uma posição" in aviso for aviso in relatorio.avisos)
+    texto = pgn_io.texto_do_capitulo(cap, relatorio=relatorio)
+    assert "[FEN" not in texto and "1. e4 e5" in texto
 
 
 # ----------------------------------------------------------------------

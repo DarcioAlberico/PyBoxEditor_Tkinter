@@ -1,36 +1,40 @@
 """
-O PGN do capítulo (ED-12; SPEC_EDITOR §11.8, §11.3).
+O PGN do capítulo e do livro (ED-12; SPEC_EDITOR §11.8, §11.3; ME-09 do motor de estrutura, M-41).
 
-## Uma partida por segmento
+## Um escritor só, lido da árvore do motor
 
-Os segmentos de `xadrez.segmentos` (§11.3: um começa num título, num `1.` de brancas
-depois de já haver lances, ou num diagrama cujo FEN não bate com a linha) viram
-partidas de `chess.pgn`: o STR completo — `Event` (o título do capítulo ou do livro),
-`Site "?"`, `Date "????.??.??"`, `Round "?"`, `White`/`Black` do cabeçalho "Nome – Nome"
-mais próximo (senão `?`), `Result` do último token de resultado (senão `*`) — e
-`[SetUp "1"]` + `[FEN]` quando o segmento começa num diagrama.
+Até a ME-09 o PGN saía de um `_Escritor` próprio, que percorria os tokens de novo: o comentário que
+abre uma variante ia ao lance de antes, o NAG antes do primeiro lance sumia, o `Round` recomeçava em
+cada capítulo, a partida que parava num lance ilegal acabava calada e os exercícios não existiam.
+Agora o capítulo (ou o livro inteiro) vira os itens do motor (`estrutura_do_livro`), o motor monta a
+árvore (`estruturar`, em `marcar`) e o escritor do núcleo (`core/estrutura/pgn_do_livro.py`) a
+escreve: uma partida por partida do livro e uma por exercício, as sete tags, `Round`
+"capítulo.partida" único no livro, `[Annotator]` com o autor, a parcial avisada no próprio PGN.
 
-## Os lances, as variantes, os comentários e os NAGs
+## De onde vem o nome
 
-Os tokens saem do mesmo `xadrez.tokens` da validação, com a mesma pilha de variantes
-(`(`/`)`: a variante parte da posição **anterior** ao lance que a abre). O texto que
-não é token — a prosa entre lances, os parágrafos `comentario` — vira comentário `{}`
-do lance anterior. O NAG marcado (`Trecho.nag`) e o digitado unívoco saem como `$n`; o
-ambíguo (`=`, `∞`…) sai como `{símbolo}` com aviso. Um lance ilegal encerra a partida
-nele, com aviso: o PGN sai até onde a linha é jogável.
+O nome do cabeçalho ("Kasparov – Karpov") vira `White`/`Black` quando o texto é do usuário: o bloco
+sem `Origem` (digitado ou colado no editor). O bloco importado do documento editorial tem `Origem`,
+e até a ME-08a ela não diz se veio da camada ou do OCR (`Origem.leitura`): o nome dele vai só como
+comentário (invariante 23).
+
+## O NAG marcado
+
+O NAG que o usuário marcou com o código (`Trecho.nag`, a paleta) vale pelo código: o símbolo
+ambíguo (`=`, `∞`) marcado como `$10` entra no motor como `$10`.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import re
 from dataclasses import dataclass, field
-from typing import Any, Sequence
+from typing import Callable, Optional, Sequence
 
 from core.editor import modelo, xadrez
 from core.editor.conversao import Cronometro, RelatorioDeConversao
-from core.editor.modelo import Bloco, Capitulo, Diagrama, Livro, Paragrafo, Titulo, Trecho
-from core.estrutura.tokens import NAG_DE_LADO, codigo_nag, codigo_nag_de_lado
+from core.editor.modelo import Bloco, Capitulo, Diagrama, Livro, Paragrafo, Titulo
 
 RESULTADOS = {"1-0": "1-0", "0-1": "0-1", "½-½": "1/2-1/2", "1/2-1/2": "1/2-1/2", "*": "*"}
 
@@ -64,198 +68,122 @@ def cabecalho_proximo(blocos: Sequence[Bloco], inicio: int) -> tuple[str, str]:
     return "?", "?"
 
 
-def _evento(livro: Livro | None, cap: Capitulo) -> str:
-    for bloco in cap.blocos:
-        if isinstance(bloco, Titulo) and bloco.nivel == 1:
-            return modelo.texto_de(bloco)
-    if livro is not None and livro.metadados.titulo:
-        return livro.metadados.titulo
-    return cap.titulo or "?"
-
-
-def _nag_de(trechos: Sequence[Trecho], inicio: int, fim: int) -> int | None:
-    """O código do NAG marcado no trecho que cobre `[inicio, fim)` do texto do parágrafo, se há."""
-    desloc = 0
-    for t in trechos:
-        desloc += 1 if t.quebra_antes else 0
-        a, b = desloc, desloc + len(t.texto)
-        if t.papel == "nag" and t.nag is not None and a <= inicio and fim <= b:
-            return int(t.nag)
-        desloc = b
-    return None
-
-
 def tem_lance(blocos: Sequence[Bloco]) -> bool:
     return any(isinstance(b, Paragrafo) and not isinstance(b, Titulo) and xadrez.e_notacao(b)
                and any(t.tipo == "lance" for t in xadrez.tokens(xadrez._texto_de_notacao(b))) for b in blocos)
 
 
-class _Escritor:
-    def __init__(self, livro: Livro | None, cap: Capitulo, relatorio: RelatorioDeConversao):
-        self.livro = livro
-        self.cap = cap
-        self.relatorio = relatorio
+# ----------------------------------------------------------------------
+# O capítulo e o livro como itens do motor
+# ----------------------------------------------------------------------
 
-    def partidas(self) -> list[Any]:
-        import chess.pgn
+def _texto_com_nags_marcados(bloco: Paragrafo) -> str:
+    """O texto do parágrafo com o NAG marcado pelo código dele (`$n`) onde o símbolo sozinho é ambíguo
+    ou não tem código: o motor lê o `$n` como o NAG que o usuário escolheu."""
+    from core.estrutura.tokens import codigo_nag
 
-        blocos = list(self.cap.blocos)
-        saida = []
-        k = 0
-        for seg in xadrez.segmentos(blocos):
-            if not tem_lance(blocos[seg.inicio:seg.fim]):
-                continue                                             # um título sem partida não é partida
-            k += 1
-            game = chess.pgn.Game()
-            white, black = cabecalho_proximo(blocos, seg.inicio)
-            # O cabeçalho do PGN é uma linha só (RG-11, R-30): o título com quebra deixava o
-            # arquivo inválido.
-            game.headers["Event"] = _uma_linha(_evento(self.livro, self.cap))
-            game.headers["Site"] = "?"
-            game.headers["Date"] = "????.??.??"
-            game.headers["Round"] = str(k)
-            game.headers["White"] = _uma_linha(white)
-            game.headers["Black"] = _uma_linha(black)
-            game.headers["Result"] = "*"
-            if seg.sem_posicao:
-                # O diagrama não é posição (M-49): a partida não sai da posição inicial, que seria
-                # outra partida; ela fica de fora, com o aviso.
-                self.relatorio.aviso(f"partida {k}: o diagrama não é uma posição ({seg.fen_inicial}); "
-                                     f"a partida ficou de fora")
-                k -= 1
-                continue
-            if seg.fen_inicial:
-                import chess
+    if not any(t.papel == "nag" and t.nag is not None for t in bloco.trechos):
+        return modelo.texto_de(bloco)
+    partes = []
+    for t in bloco.trechos:
+        texto = t.texto
+        if t.papel == "nag" and t.nag is not None and codigo_nag(texto.strip()) != int(t.nag):
+            texto = f" ${int(t.nag)} "
+        partes.append(("\n" if t.quebra_antes else "") + texto)
+    return "".join(partes)
 
-                # O FEN completo do `fen_do_diagrama` (M-49): o lado, o roque e o número do livro.
-                game.setup(chess.Board(seg.fen_inicial))
-            if seg.aviso:
-                self.relatorio.aviso(f"partida {k}: {seg.aviso}")
-            resultado = self._lances(game, blocos[seg.inicio:seg.fim], k)
-            game.headers["Result"] = resultado
-            saida.append(game)
-        return saida
 
-    def _lances(self, game: Any, blocos: Sequence[Bloco], numero: int) -> str:
-        # O idioma da notação é do capítulo inteiro, e não da partida (M-12).
-        inv = xadrez.inventario_dos_blocos(self.cap.blocos)
-        mapa = inv.mapa
-        node = game
-        pilha: list[Any] = []
-        variante_na_raiz = False
-        resultado = "*"
-        comentario: list[str] = []
+def _itens(capitulos: Sequence[tuple[int, Capitulo]]):
+    """Os itens do motor dos capítulos (`estrutura_do_livro`, um item por título, parágrafo e
+    diagrama), o bloco de cada item e o número do capítulo de cada um."""
+    from core.editor.estrutura_do_livro import itens_do_capitulo
+    from core.estrutura.itens import ItemDeTexto
 
-        def fechar_comentario() -> None:
-            texto = " ".join(" ".join(comentario).split())
-            if texto.startswith("{") and texto.endswith("}"):
-                texto = texto[1:-1].strip()                          # já veio entre chaves no impresso
-            texto = texto.replace("{", "(").replace("}", ")")
-            if texto:
-                node.comment = (node.comment + " " + texto).strip() if node.comment else texto
-            comentario.clear()
+    itens, blocos, numeros = [], [], []
+    for indice, cap in capitulos:
+        dele = [b for b in cap.blocos if isinstance(b, (Titulo, Paragrafo, Diagrama))]
+        for item, bloco in zip(itens_do_capitulo(cap, indice), dele):
+            if isinstance(item, ItemDeTexto) and isinstance(bloco, Paragrafo):
+                texto = _texto_com_nags_marcados(bloco)
+                if texto != item.texto:
+                    item = dataclasses.replace(item, texto=texto)
+            itens.append(item)
+            blocos.append(bloco)
+            numeros.append(indice + 1)
+    return itens, blocos, numeros
 
-        for bloco in blocos:
-            if isinstance(bloco, Diagrama):
-                continue
-            if not isinstance(bloco, Paragrafo):
-                continue
-            if isinstance(bloco, Titulo) or not xadrez.e_notacao(bloco):
-                if bloco.estilo == "comentario" or (not isinstance(bloco, Titulo)
-                                                    and bloco.estilo in xadrez.ESTILOS_DE_NOTACAO):
-                    comentario.append(modelo.texto_de(bloco))
-                continue
-            texto = xadrez._texto_de_notacao(bloco)
-            cursor = 0
-            toks = xadrez.tokens(texto, mapa=mapa, numero_sem_ponto=inv.numero_sem_ponto)
-            # O lance que não é ancorado (M-50) fica no comentário como texto, e também a colocação
-            # de peças (`W♔d1`), o lance quebrado (`♘ g8`) e a descritiva (`P-K4`, M-12): nenhum
-            # deles anda na partida.
-            fora = {id(t) for t, sim in zip(toks, xadrez.ancorados(texto, toks))
-                    if (not sim and t.tipo == "lance") or t.tipo in ("colocacao", "lance_quebrado", "descritiva")}
-            for token in toks:
-                if id(token) in fora:
-                    continue
-                prosa = texto[cursor:token.inicio].strip()
-                if prosa and token.tipo != "numero":
-                    comentario.append(prosa)
-                elif prosa:
-                    comentario.append(prosa)
-                cursor = token.fim
-                if token.tipo == "numero":
-                    continue
-                if token.tipo == "abre":
-                    fechar_comentario()
-                    pilha.append(node)
-                    if node.parent is None:
-                        # A variante aberta antes do primeiro lance pende do primeiro lance
-                        # (RG-11, R-30): ela sai da raiz, e o lance seguinte da linha é que
-                        # vira o principal — antes, a variante virava a linha da partida.
-                        variante_na_raiz = True
-                    node = node.parent if node.parent is not None else node
-                    continue
-                if token.tipo == "fecha":
-                    fechar_comentario()
-                    if pilha:
-                        node = pilha.pop()
-                    continue
-                if token.tipo == "resultado":
-                    fechar_comentario()
-                    resultado = RESULTADOS.get(token.texto, "*")
-                    continue
-                if token.tipo == "nag":
-                    codigo = _nag_de(bloco.trechos, token.inicio, token.fim)
-                    if codigo is None and token.ambiguo:
-                        # O `?` de uma pergunta (M-10): fica no texto, e não vira NAG.
-                        comentario.append(token.texto)
-                        continue
-                    if codigo is None and token.texto in NAG_DE_LADO and node is not game:
-                        # O NAG de lado sai do replay: o das brancas ou o das negras (M-10).
-                        codigo = codigo_nag_de_lado(token.texto,
-                                                    brancas_jogaram=not node.board().turn)
-                    if codigo is None:
-                        codigo = codigo_nag(token.texto)
-                    if codigo is None:
-                        comentario.append(token.texto)
-                        self.relatorio.aviso(f"partida {numero}: NAG sem código no padrão ({token.texto}) saiu como "
-                                             f"comentário")
-                    elif node is not game:
-                        node.nags.add(codigo)
-                    continue
-                if token.tipo == "lance":
-                    fechar_comentario()
-                    board = node.board()
-                    try:
-                        movimento = board.parse_san(xadrez.lance_em_san(token.texto, mapa).rstrip("!?"))
-                    except ValueError:
-                        self.relatorio.aviso(f"partida {numero}: {token.texto} não é legal — a partida sai até ele")
-                        prosa_final = texto[cursor:].strip()
-                        if prosa_final:
-                            comentario.append(prosa_final)
-                        fechar_comentario()
-                        return resultado
-                    node = node.add_variation(movimento)
-                    if variante_na_raiz and not pilha and node.parent is game:
-                        game.promote_to_main(movimento)
-                        variante_na_raiz = False
-            resto = texto[cursor:].strip()
-            if resto:
-                comentario.append(resto)
-        fechar_comentario()
-        return resultado
+
+def _autor(livro: Livro | None) -> str:
+    if livro is None:
+        return ""
+    return ", ".join(p.nome for p in livro.metadados.autores if getattr(p, "nome", ""))
+
+
+def _pgn(capitulos: Sequence[tuple[int, Capitulo]], livro: Livro | None, relatorio: RelatorioDeConversao, *,
+         latin1: bool = False, cancelar: Optional[Callable[[], None]] = None,
+         progresso: Optional[Callable[[int, int], None]] = None) -> str:
+    from core.estrutura.motor import estruturar
+    from core.estrutura.pgn_do_livro import OpcoesDoPgn, pgn_do_livro
+
+    itens, blocos, numeros = _itens(capitulos)
+    idioma = (livro.metadados.idioma if livro is not None else "en") or "en"
+    estrutura = estruturar(itens, idioma=idioma.split("-")[0], modo="marcar", cancelar=cancelar,
+                           progresso=progresso)
+    titulo = livro.metadados.titulo if livro is not None else ""
+    opcoes = OpcoesDoPgn(titulo=titulo, autor=_autor(livro), latin1=latin1)
+
+    def nome_vale(k: int) -> bool:
+        # O texto do usuário vale; o importado sem `Origem.leitura` (até a ME-08a) não.
+        return 0 <= k < len(blocos) and getattr(blocos[k], "origem", None) is None
+
+    def capitulo(k: int) -> int:
+        return numeros[k] if 0 <= k < len(numeros) else 1
+
+    saida = pgn_do_livro(itens, estrutura, opcoes, capitulo_do_item=capitulo, nome_vale=nome_vale)
+    for aviso in saida.avisos:
+        relatorio.aviso(aviso)
+    for suspeita in estrutura.suspeitas:
+        if suspeita.codigo in xadrez.CODIGOS_DO_VALIDAR:
+            relatorio.aviso(f"capítulo {numeros[suspeita.ancora.item] if suspeita.ancora.item < len(numeros) else '?'}:"
+                            f" {suspeita.mensagem}")
+    relatorio.metadados["partidas"] = saida.contagens["partidas"]
+    relatorio.metadados["contagens"] = dict(saida.contagens)
+    return saida.texto
+
+
+def _indice_do_capitulo(cap: Capitulo, livro: Livro | None) -> int:
+    if livro is not None:
+        for k, outro in enumerate(livro.capitulos):
+            if outro is cap:
+                return k
+    return 0
 
 
 def texto_do_capitulo(cap: Capitulo, livro: Livro | None = None,
                       relatorio: RelatorioDeConversao | None = None) -> str:
-    """O PGN do capítulo como texto (uma partida por segmento); os avisos vão ao `relatorio`, se dado."""
-    import chess.pgn
-
+    """O PGN do capítulo como texto (uma partida por partida e por exercício); os avisos vão ao
+    `relatorio`, se dado."""
     relatorio = relatorio if relatorio is not None else RelatorioDeConversao(formato="pgn")
-    partidas = _Escritor(livro, cap, relatorio).partidas()
-    textos = [game.accept(chess.pgn.StringExporter(headers=True, variations=True, comments=True))
-              for game in partidas]                                  # um exportador por partida: ele acumula
-    relatorio.metadados["partidas"] = len(partidas)
-    return "\n\n".join(textos) + ("\n" if textos else "")
+    return _pgn([(_indice_do_capitulo(cap, livro), cap)], livro, relatorio)
+
+
+def texto_do_livro(livro: Livro, relatorio: RelatorioDeConversao | None = None, *, latin1: bool = False,
+                   cancelar: Optional[Callable[[], None]] = None,
+                   progresso: Optional[Callable[[int, int], None]] = None) -> str:
+    """O PGN do livro inteiro (M-41): o `Round` é único no livro, "capítulo.partida"."""
+    relatorio = relatorio if relatorio is not None else RelatorioDeConversao(formato="pgn")
+    return _pgn(list(enumerate(livro.capitulos)), livro, relatorio, latin1=latin1, cancelar=cancelar,
+                progresso=progresso)
+
+
+def _gravar(caminho: str, texto: str, latin1: bool) -> None:
+    from core.escrita_atomica import gravar_atomico
+
+    if latin1:
+        # O texto já vem só com o que o Latin-1 tem (`para_latin1`).
+        gravar_atomico(caminho, texto.encode("latin-1"))
+    else:
+        gravar_atomico(caminho, texto)
 
 
 def escrever(cap: Capitulo, caminho: str, livro: Livro | None = None) -> RelatorioDeConversao:
@@ -264,13 +192,27 @@ def escrever(cap: Capitulo, caminho: str, livro: Livro | None = None) -> Relator
     relatorio = RelatorioDeConversao(formato="pgn", arquivos=[caminho])
     with Cronometro(relatorio):
         texto = texto_do_capitulo(cap, livro, relatorio)
-        from core.escrita_atomica import gravar_atomico
-        gravar_atomico(caminho, texto)
+        _gravar(caminho, texto, False)
         relatorio.capitulos = 1
         relatorio.blocos = len(cap.blocos)
         relatorio.diagramas_png = sum(1 for b in cap.blocos if isinstance(b, Diagrama) and b.modo == "png")
         relatorio.diagramas_fonte = sum(1 for b in cap.blocos if isinstance(b, Diagrama) and b.modo == "fonte")
         relatorio.notas = len(cap.notas)
+    return relatorio
+
+
+def escrever_livro(livro: Livro, caminho: str, *, latin1: bool = False,
+                   cancelar: Optional[Callable[[], None]] = None,
+                   progresso: Optional[Callable[[int, int], None]] = None) -> RelatorioDeConversao:
+    """Exportar PGN do livro… (M-41): o livro inteiro num arquivo; `latin1` grava para o ChessBase."""
+    caminho = os.fspath(caminho)
+    relatorio = RelatorioDeConversao(formato="pgn", arquivos=[caminho])
+    with Cronometro(relatorio):
+        texto = texto_do_livro(livro, relatorio, latin1=latin1, cancelar=cancelar, progresso=progresso)
+        _gravar(caminho, texto, latin1)
+        relatorio.capitulos = len(livro.capitulos)
+        relatorio.blocos = sum(len(c.blocos) for c in livro.capitulos)
+        relatorio.notas = sum(len(c.notas) for c in livro.capitulos)
     return relatorio
 
 
@@ -308,5 +250,5 @@ def tags(texto_pgn: str) -> list[dict[str, str]]:
     return saida
 
 
-__all__ = ["escrever", "texto_do_capitulo", "partidas_do_livro", "tags", "cabecalho_proximo", "tem_lance", "Partida",
-           "RESULTADOS"]
+__all__ = ["escrever", "escrever_livro", "texto_do_capitulo", "texto_do_livro", "partidas_do_livro", "tags",
+           "cabecalho_proximo", "tem_lance", "Partida", "RESULTADOS"]

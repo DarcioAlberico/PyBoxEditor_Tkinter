@@ -63,8 +63,11 @@ ABERTURAS_COM_NOME: Final[frozenset[str]] = frozenset({
     "Rossolimo-Moscow", "Torre-Petrosian", "Trompowsky-Larsen",
 })
 _PREFIXO_DE_NUMERO = re.compile(r"^\s*(?:\d{1,3}(?:[./–-]\d{1,3})?\.?\s+)?")
+#: O nome por extenso das brancas, "Sobrenome, Prenome" ("Kasparov, Garry – Karpov"), só colado ao traço:
+#: depois do segundo nome a vírgula é do lugar ("Kramnik-Kasparov, London 2000"), e ele fica de fora.
+_NOME_POR_EXTENSO = rf"{_SOBRENOME},\s?{_SOBRENOME}(?=\s*(?:\(\d{{4}}\)\s*)?(?:[–—]|-\s))"
 _RE_JOGADORES = re.compile(
-    rf"(?P<brancas>{_NOME})(?:\s*{_RATING.format('rating_brancas')})?"
+    rf"(?P<brancas>{_NOME}|{_NOME_POR_EXTENSO})(?:\s*{_RATING.format('rating_brancas')})?"
     rf"(?:\s*[–—]\s*|\s+-\s+|(?P<hifen>-))"
     rf"(?P<pretas>{_NOME})(?![{_MINUSCULA}])(?:\s*{_RATING.format('rating_pretas')})?")
 _RE_AUTOR = re.compile(rf"(?P<autor>{_NOME})(?:\s*,)?\s+(?P<ano>{_ANO})(?!\s*[–—-])")

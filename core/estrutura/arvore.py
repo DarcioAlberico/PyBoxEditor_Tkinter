@@ -26,7 +26,8 @@ from core.estrutura.itens import (Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTit
 from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, SuspeitaDeEstrutura, Variante
 from core.estrutura.replay import (_empurrar, ancorados, custo_da_troca,
                                    posicao_de_partida, _resolver)
-from core.estrutura.tokens import MAPAS, Token, codigo_nag, inventario, lance_em_san, tokens
+from core.estrutura.tokens import (MAPAS, NAG_DE_LADO, Token, codigo_nag, codigo_nag_de_lado, inventario,
+                                   lance_em_san, tokens)
 from core.log import logger
 
 log = logger(__name__)
@@ -115,6 +116,10 @@ class _No:
     encerra_item: bool = False
     nags: list = field(default_factory=list)
     comentario: list = field(default_factory=list)
+    #: O que o texto escreveu entre o `(` e o primeiro lance da variante que este nó abre: a prosa e
+    #: os NAG (ME-09, M-41) — o começo da variante, e não o comentário do lance de antes.
+    comentario_inicial: list = field(default_factory=list)
+    nags_iniciais: list = field(default_factory=list)
 
     #: O `board_fen` do nó, calculado uma vez (a posição de um nó nunca muda): a busca do nó do
     #: diagrama e as janelas da ligação o pedem muitas vezes (L-16).
@@ -145,6 +150,9 @@ class _Quadro:
     #: Algum lance jogou neste quadro: a hipótese cujo primeiro lance falhou fala de outra posição
     #: e não fecha pelo número (os lances dela, até o fim da frase, ficam abandonados).
     jogou: bool = False
+    #: A prosa e os NAG entre o `(` e o primeiro lance (ME-09): vão ao nó que abre a variante.
+    comentario_inicial: list = field(default_factory=list)
+    nags_iniciais: list = field(default_factory=list)
 
 
 @dataclass
@@ -155,6 +163,14 @@ class _Partida:
     motivo: Optional[str] = None
     resultado: Optional[CampoDoCabecalho] = None
     idioma: str = "en"
+    #: A prosa entre o delimitador (ou a figura que abriu a partida) e o primeiro lance (ME-09).
+    comentario_inicial: list = field(default_factory=list)
+    #: Onde a partida deixou de ser `integra` (ME-09, M-41): o trecho do texto e a linha principal
+    #: até ali. O PGN leva a partida até esse ponto e o texto do livro dali em diante em comentário.
+    parada: Optional[Ancora] = None
+    caminho_da_parada: tuple = ()
+    no_da_parada: Optional[_No] = None
+    comentarios_na_parada: int = 0
 
 
 @dataclass(frozen=True)
@@ -224,6 +240,16 @@ def _ancestrais(no: Optional[_No]):
     while no is not None:
         yield no
         no = no.pai
+
+
+def _proximo_numero(toks, k: int) -> Optional[int]:
+    """O número do primeiro lance numerado depois do token `k`."""
+    for token in toks[k + 1:]:
+        if token.tipo in ("numero", "lance") and token.numero:
+            return token.numero
+        if token.tipo == "lance":
+            return None
+    return None
 
 
 def _desvio(no: _No) -> bool:
@@ -325,6 +351,16 @@ class _Arvore:
         #: O último nó jogado na partida fora de parênteses — na principal ou numa hipótese (o
         #: `ultimo` volta ao quadro que fica quando a hipótese fecha).
         self._ultimo_jogado: Optional[_No] = None
+        #: A prosa depois de um delimitador, até o lance seguinte (ME-09): a introdução da partida
+        #: que vem, e não o comentário do último lance da partida de antes. `None` fora disso.
+        self._prosa_solta: Optional[list] = None
+        #: A âncora do item corrente (a parada da partida parcial, quando o motivo não traz trecho).
+        self._ancora_do_item: Optional[Ancora] = None
+        #: O último lance da partida que o resultado fechou: a prosa que vem antes do próximo
+        #: delimitador o comenta (ME-09).
+        self._depois_do_resultado: Optional[_No] = None
+        #: Os parênteses abertos antes do primeiro lance da partida (ME-09).
+        self._parenteses_soltos = 0
 
     # ---------------------------------------------------------------- contagens e suspeitas
     def contar(self, balde: str, n: int = 1) -> None:
@@ -360,6 +396,10 @@ class _Arvore:
     def abrir_partida(self, board: Any, ancora: Ancora) -> None:
         self.passo(-1, board)
         self.partida = _Partida(_No(board), [ancora], idioma=self.idioma)
+        if self._prosa_solta:
+            self.partida.comentario_inicial.extend(self._prosa_solta)
+        self._prosa_solta = None
+        self._depois_do_resultado = None
         self.partidas.append(self.partida)
         self.pilha = [_Quadro(self.partida.raiz)]
         self.ultimo = None
@@ -370,9 +410,19 @@ class _Arvore:
         self._antes_do_lema = None
         self.delimitado = False
 
-    def parcial(self, motivo: str) -> None:
+    def parcial(self, motivo: str, ancora: Optional[Ancora] = None) -> None:
         if self.partida is not None and self.partida.estado == "integra":
             self.partida.estado, self.partida.motivo = "parcial", motivo
+            if motivo != "fora_do_intervalo":
+                # A parada (ME-09): o trecho e a linha principal até ali — o PGN para nela.
+                self.partida.parada = ancora or self._ancora_do_item
+                caminho, no = [], self.partida.raiz
+                while no.filhos:
+                    no = no.filhos[0]
+                    caminho.append(no.lance.san)
+                self.partida.caminho_da_parada = tuple(caminho)
+                # O comentário do último lance até a parada: a prosa que vem depois é do texto que segue.
+                self.partida.no_da_parada, self.partida.comentarios_na_parada = no, len(no.comentario)
 
     def delimitar(self) -> None:
         """Título, cabeçalho, resultado, número de exercício: a pilha zera e o próximo `1.` abre
@@ -384,6 +434,9 @@ class _Arvore:
         self.delimitado = True
         self._viu_delimitador = True
         self._partidas_no_delimitador = len(self.partidas)
+        self._prosa_solta = []
+        self._depois_do_resultado = None
+        self._parenteses_soltos = 0
 
     def _trecho(self, ancora: Ancora, texto: str, inicio: int, fim: int) -> Ancora:
         """A âncora de um trecho do item (o lance, o parêntese, o resultado): a página pela junção
@@ -420,10 +473,12 @@ class _Arvore:
         if estilo == "tabela":
             return                                  # a tabela de teoria não entra no replay (M-20 (h))
         self.item_atual = indice
+        self._ancora_do_item = ancora
         if indice in self.rotulos_de_solucao:
             self.delimitar()                        # o rótulo da solução pareada delimita (M-17)
         rotulos = list(_RE_ROTULO.finditer(texto))
         fechos_do_rotulo = {m.end() - 1 for m in rotulos if m.group("rotulo")}
+        comeco_do_rotulo = {m.end() - 1: m.start("rotulo") for m in rotulos if m.group("rotulo")}
         # O rótulo entre parênteses ("(2) 9...gxh4", "(d) 2.♔g2!") não abre variante.
         aberturas_do_rotulo = {m.start("rotulo") - 1 for m in rotulos
                                if m.group("rotulo") and texto[m.start("rotulo") - 1:m.start("rotulo")] == "("}
@@ -493,10 +548,20 @@ class _Arvore:
                     self.baldes.append((self.item_atual, token.inicio, token.fim, "nao_ancorado"))
                 continue
             prosa = texto[cursor:token.inicio]
+            # O rótulo do ramo ("a)", "(b)") não é comentário: ele vai ao começo da variante (ME-09).
+            guardar = None
+            if token.tipo == "fecha" and token.inicio in comeco_do_rotulo:
+                guardar = texto[cursor:max(cursor, comeco_do_rotulo[token.inicio])]
             cursor = token.fim
-            hipotese_pendente, temporal_pendente = self._prosa(prosa, hipotese_pendente, temporal_pendente)
+            hipotese_pendente, temporal_pendente = self._prosa(prosa, hipotese_pendente, temporal_pendente,
+                                                               guardar=guardar)
             if token.tipo == "abre":
                 if token.inicio in aberturas_do_rotulo:
+                    continue
+                if notacao and (self.partida is None or (self.delimitado and _proximo_numero(toks, k) == 1)):
+                    # O parêntese antes do primeiro lance da partida ("(1.d4 d5) 1.e4 e5"): a linha
+                    # dentro dele é desvio, e o lance que o texto retoma é a principal (ME-09).
+                    self._parenteses_soltos += 1
                     continue
                 if notacao:
                     self._abre()
@@ -510,6 +575,9 @@ class _Arvore:
             if token.tipo == "fecha":
                 if token.inicio in fechos_do_rotulo:
                     continue                        # o `)` do rótulo de ramo não fecha nada
+                if self._parenteses_soltos and not (len(self.pilha) > 1 and self.pilha[-1].tipo == "parentese"):
+                    self._parenteses_soltos -= 1
+                    continue
                 self._fecha()
                 # "1...h5 (otherwise g3-g4 …) 2.♔g2": a negação de dentro do parêntese fica nele.
                 self._negacao = False
@@ -520,19 +588,21 @@ class _Arvore:
                 numero_pendente = (token.numero, token.lado) if token.numero else None
                 fim_do_numero = token.fim
                 if _RE_OMISSAO.search(prosa) and self.partida is not None and self.ultimo is not None:
-                    self._lacuna()                  # `1.e4 e5 … 9.h3`: lances omitidos (M-20 (j))
+                    # `1.e4 e5 … 9.h3`: lances omitidos (M-20 (j))
+                    self._lacuna(self._trecho(ancora, texto, token.inicio, token.fim))
                 continue
             if token.tipo == "resultado":
                 self._resultado(token, texto, toks, k, ancora, ultimo_lance_k)
                 continue
             if token.tipo == "nag":
-                if self.ultimo is not None and self.partida is not None:
-                    self.ultimo.nags.append(token.texto)
+                self._nag(token.texto)
                 continue
             if token.tipo == "diagrama":
-                # O `(D)` diz que a figura é a posição deste ponto (M-22, a janela da ligação).
+                # O `(D)` diz que a figura é a posição deste ponto (M-22, a janela da ligação); no PGN,
+                # o `$220` (ME-09).
                 if self.partida is not None and self.ultimo is not None:
                     self._nos_do_D.append(self.ultimo)
+                    self.ultimo.nags.append(token.texto)
                 continue
             if token.tipo != "lance":
                 continue
@@ -572,7 +642,7 @@ class _Arvore:
             for suspeita in self.suspeitas[suspeitas_antes:]:
                 self.contagens[suspeita.codigo] -= 1
             del self.suspeitas[suspeitas_antes:]
-            self.parcial("ruido")
+            self.parcial("ruido", ancora)
             self.suspeitar("partida_parcial", ancora, texto[:30], "o item é ruído: nenhuma proposta",
                            motivo="ruido")
 
@@ -603,7 +673,8 @@ class _Arvore:
                 self.baldes.append((self.item_atual, t.inicio, t.fim, "nao_ancorado" if not s else "sem_posicao"))
 
     # ---------------------------------------------------------------- a prosa entre os tokens
-    def _prosa(self, prosa: str, hipotese: bool, temporal: bool) -> tuple[bool, bool]:
+    def _prosa(self, prosa: str, hipotese: bool, temporal: bool,
+               guardar: Optional[str] = None) -> tuple[bool, bool]:
         """Os marcadores na prosa entre dois tokens: abre a hipótese pendente, ou a fecha no fim
         da frase e no adversativo (M-20 (e)). A prosa vai ao comentário do último nó."""
         if not prosa.strip():
@@ -623,9 +694,56 @@ class _Arvore:
             hipotese = True
         elif not TEMPORAIS.isdisjoint(conjunto):
             temporal = True
-        if self.ultimo is not None and self.partida is not None:
-            self.ultimo.comentario.append(prosa.strip())
+        guardado = (prosa if guardar is None else guardar).strip()
+        if guardado and guardado != "(":
+            self._guardar_prosa(guardado)
         return hipotese, temporal
+
+    def _guardar_prosa(self, texto: str) -> None:
+        """O lugar da prosa (ME-09): depois de um delimitador, a introdução da partida que vem; entre
+        o `(` e o primeiro lance, o começo da variante; senão o comentário do último lance, ou o começo
+        da partida que ainda não tem lance."""
+        topo = self.pilha[-1] if self.pilha else None
+        if self._prosa_solta is not None:
+            self._prosa_solta.append(texto)
+        elif self.partida is None:
+            if self._depois_do_resultado is not None:
+                self._depois_do_resultado.comentario.append(texto)
+            return
+        elif topo is not None and topo.tipo == "parentese" and topo.pendente:
+            topo.comentario_inicial.append(texto)
+        elif self.ultimo is not None:
+            self.ultimo.comentario.append(texto)
+        elif not self.partida.raiz.filhos:
+            self.partida.comentario_inicial.append(texto)
+
+    def _nag(self, simbolo: str) -> None:
+        """O NAG vai ao último lance; entre o `(` e o primeiro lance, ao começo da variante; antes do
+        primeiro lance da partida, ao comentário inicial dela (ME-09, M-41: o python-chess o grudaria
+        no lance anterior)."""
+        if self._prosa_solta is not None:
+            self._prosa_solta.append(simbolo)       # depois do delimitador: o começo da partida que vem
+            return
+        if self.partida is None:
+            return
+        topo = self.pilha[-1] if self.pilha else None
+        if topo is not None and topo.tipo == "parentese" and topo.pendente:
+            topo.nags_iniciais.append(simbolo)
+        elif self.ultimo is not None:
+            self.ultimo.nags.append(simbolo)
+        elif not self.partida.raiz.filhos:
+            self.partida.comentario_inicial.append(simbolo)
+
+    def _devolver_comeco(self, quadro: "_Quadro") -> None:
+        """A variante que fecha sem lance devolve o começo guardado ao comentário de onde estava."""
+        if not (quadro.comentario_inicial or quadro.nags_iniciais):
+            return
+        resto = [*quadro.nags_iniciais, *quadro.comentario_inicial]
+        quadro.comentario_inicial, quadro.nags_iniciais = [], []
+        if self.ultimo is not None:
+            self.ultimo.comentario.extend(resto)
+        elif self.partida is not None and not self.partida.raiz.filhos:
+            self.partida.comentario_inicial.extend(resto)
 
     def _fechar_hipoteses(self) -> None:
         while self.pilha and self.pilha[-1].tipo == "hipotese":
@@ -648,16 +766,17 @@ class _Arvore:
     def _fecha(self) -> None:
         self._fechar_hipoteses()
         if len(self.pilha) > 1 and self.pilha[-1].tipo == "parentese":
-            self.pilha.pop()
+            fechado = self.pilha.pop()
             if self.pilha[-1].no is not None:
                 self.ultimo = self.pilha[-1].no
+            self._devolver_comeco(fechado)
 
     def _fechar_parenteses_velhos(self, ancora: Ancora) -> None:
         """O parêntese aberto há mais de `ITENS_DO_PARENTESE` itens sem lance se fecha por regra:
         um `)` perdido pelo OCR, ou um `(` de prosa (M-20 (g))."""
         while len(self.pilha) > 1 and self.pilha[-1].tipo == "parentese" \
                 and self.pilha[-1].itens_sem_lance > ITENS_DO_PARENTESE:
-            self.pilha.pop()
+            self._devolver_comeco(self.pilha.pop())
             self.parcial("parentese_sem_par")
             self.suspeitar("partida_parcial", ancora, "(", "parêntese sem par: fechado por regra",
                            motivo="parentese_sem_par")
@@ -676,9 +795,12 @@ class _Arvore:
             self.partida.resultado = CampoDoCabecalho(token.texto, self._trecho(ancora, texto, token.inicio,
                                                                                 token.fim))
             self._conferir_resultado(token.texto, ancora)
+            fechada = self.ultimo
             self.fechar_partida()
             self.delimitado = True
             self._viu_delimitador = True
+            # A prosa depois do resultado ainda comenta o fim da partida, até o próximo delimitador.
+            self._depois_do_resultado = fechada
 
     def _conferir_resultado(self, resultado: str, ancora: Ancora) -> None:
         if self.ultimo is None:
@@ -692,10 +814,10 @@ class _Arvore:
             self.suspeitar("resultado_contradiz_posicao", ancora, resultado,
                            f"o resultado {resultado} contradiz a posição ({esperado})")
 
-    def _lacuna(self) -> None:
+    def _lacuna(self, ancora: Optional[Ancora] = None) -> None:
         """Lances omitidos (M-20 (j)): a partida fica `parcial`/`lacuna`, e os lances seguintes vão a
         `sem_posicao` até a próxima posição nova."""
-        self.parcial("lacuna")
+        self.parcial("lacuna", ancora)
         if self.pilha:
             self.pilha[-1].sem_posicao = True
 
@@ -784,6 +906,10 @@ class _Arvore:
                 self._sem_base(token, n, lado, ancora, quadro)
             self.contar("abandonado")
             return "abandonado"
+        comeco = None
+        if quadro.tipo == "parentese" and quadro.pendente and (quadro.comentario_inicial or quadro.nags_iniciais):
+            comeco = (quadro.comentario_inicial, quadro.nags_iniciais)
+            quadro.comentario_inicial, quadro.nags_iniciais = [], []
         quadro.pendente = False
         quadro.abandonado = False
         if temporal and base.filhos and base is not quadro.no:
@@ -794,6 +920,10 @@ class _Arvore:
         movimento = self._movimento(base.board, token)
         if isinstance(movimento, str):
             self._ilegal(token, base, ancora, movimento)
+            if len(self.pilha) == 1 and not no_tronco:
+                # O lance da linha principal que não joga: a partida deixa de ser íntegra ali (ME-09,
+                # M-41 — o PGN para nele, com o texto do livro dali em diante).
+                self.parcial("dessincronia", ancora)
             self.passo(token.inicio, base.board, token.texto)
             quadro.abandonado = True
             quadro.no = base if quadro.no is None else quadro.no
@@ -803,7 +933,7 @@ class _Arvore:
         novo = base.board.copy(stack=False)
         san = novo.san_and_push(movimento)
         existente = next((f for f in base.filhos if f.lance is not None and f.lance.san == san), None)
-        secundario = bool(rotulo) or len(self.pilha) > 1 or self._em_prosa
+        secundario = bool(rotulo) or len(self.pilha) > 1 or self._em_prosa or self._parenteses_soltos > 0
         if existente is not None:
             no = existente                          # referência: o lance igual a um nó que já existe
             if base is not quadro.no:
@@ -827,6 +957,19 @@ class _Arvore:
             else:
                 base.filhos.append(no)
         quadro.jogou = True
+        if self._prosa_solta:
+            # O lance continua a partida depois do delimitador: a prosa dele comenta o lance de antes.
+            (base.comentario if base.lance is not None else self.partida.comentario_inicial).extend(self._prosa_solta)
+        self._prosa_solta = None
+        if comeco is not None:
+            if base.filhos and base.filhos[0] is no:
+                # O primeiro lance do parêntese é o da linha (a referência a um nó que já existe): o
+                # começo comenta o lance de antes.
+                destino = base.comentario if base.lance is not None else self.partida.comentario_inicial
+                destino.extend([*comeco[1], *comeco[0]])
+            else:
+                no.comentario_inicial.extend(comeco[0])
+                no.nags_iniciais.extend(comeco[1])
         if rotulo and not no_tronco:
             self._serie_do_rotulo = (rotulo, self.partida, base)
         self._nos_do_item.append(no)
@@ -1011,9 +1154,9 @@ class _Arvore:
         atual = quadro.no
         quadro.abandonado = True
         if atual is not None and n is not None and n > atual.board.fullmove_number + 1:
-            self._lacuna()
+            self._lacuna(ancora)
             return
-        self.parcial("dessincronia")
+        self.parcial("dessincronia", ancora)
         if atual is None or n is None:
             return
         if not isinstance(self._movimento(atual.board, token), str):
@@ -1300,8 +1443,15 @@ class _Arvore:
         while no.filhos:
             no = no.filhos[0]
             ultimo.append(no.lance.san)
+        comentario_da_parada = None
+        if p.parada is not None:
+            ultimo = list(p.caminho_da_parada)
+            if p.no_da_parada is not None and p.no_da_parada.lance is not None:
+                comentario_da_parada = " ".join(x for x in p.no_da_parada.comentario[:p.comentarios_na_parada] if x)
         return PartidaDoLivro(ident, p.raiz.board.fen(), principal, {}, p.estado, p.motivo,
-                              tuple(p.ancoras), p.idioma, p.resultado, tuple(ultimo), "")
+                              tuple(p.ancoras), p.idioma, p.resultado, tuple(ultimo),
+                              " ".join(x for x in p.comentario_inicial if x), parada=p.parada,
+                              comentario_da_parada=comentario_da_parada)
 
 
 def _id_da_partida(p: _Partida) -> str:
@@ -1352,15 +1502,52 @@ def _variante(inicio: _No) -> Variante:
     primeiro = True
     while no is not None:
         lance = no.lance
-        nags = tuple(c for c in (codigo_nag(x) for x in no.nags) if c is not None)
+        nags, soltos = _codigos_dos_nags(no.nags, brancas_jogaram=not no.board.turn)
+        comentario = " ".join(x for x in (*soltos, *no.comentario) if x)
+        if not primeiro and (no.comentario_inicial or no.nags_iniciais or no.rotulo):
+            # A variante que passou à frente e virou a linha, e o ramo rotulado que continua a linha
+            # ("a) 3...a6"): o começo dele comenta o lance de antes.
+            anterior = lances[-1]
+            rotulo = f"{no.rotulo})" if no.rotulo else ""
+            extra = " ".join(x for x in (rotulo, *no.nags_iniciais, *no.comentario_inicial) if x)
+            lances[-1] = Lance(anterior.lido, anterior.san, anterior.numero, anterior.lado, anterior.ancora,
+                               anterior.nags, " ".join(x for x in (anterior.comentario, extra) if x),
+                               anterior.origem)
         lances.append(Lance(lance.lido, lance.san, lance.numero, lance.lado, lance.ancora, nags,
-                            " ".join(no.comentario), lance.origem))
+                            comentario, lance.origem))
         irmaos = [] if primeiro else [f for f in no.pai.filhos[1:]]
         filhas.append(tuple(_variante(f) for f in irmaos))
         primeiro = False
         no = no.filhos[0] if no.filhos else None
     coordenada = inicio.rotulado and inicio.pai is not None and all(f.rotulado for f in inicio.pai.filhos)
-    return Variante(tuple(lances), tuple(filhas), rotulo=inicio.rotulo, coordenada=coordenada)
+    antes = inicio.pai.board if inicio.pai is not None else inicio.board
+    nags_iniciais, soltos = _codigos_dos_nags(inicio.nags_iniciais, brancas_jogaram=not antes.turn)
+    comentario_inicial = " ".join(x for x in (*soltos, *inicio.comentario_inicial) if x)
+    return Variante(tuple(lances), tuple(filhas), comentario_inicial, nags_iniciais, rotulo=inicio.rotulo,
+                    coordenada=coordenada)
+
+
+#: O NAG do diagrama no PGN (ME-09, M-41): o `(D)` do texto.
+NAG_DO_DIAGRAMA = 220
+
+
+def _codigos_dos_nags(simbolos, *, brancas_jogaram: bool) -> tuple[tuple[int, ...], tuple[str, ...]]:
+    """Os códigos dos NAG de um nó — o de lado pelo replay (M-10: das brancas ou das negras), o
+    `(D)` como `$220` — e os símbolos sem código no padrão (os ambíguos, `=`, `∞`), que ficam como
+    texto do comentário (ME-09)."""
+    codigos, soltos = [], []
+    for simbolo in simbolos:
+        if simbolo == "(D)":
+            codigo = NAG_DO_DIAGRAMA
+        elif simbolo in NAG_DE_LADO:
+            codigo = codigo_nag_de_lado(simbolo, brancas_jogaram=brancas_jogaram)
+        else:
+            codigo = codigo_nag(simbolo)
+        if codigo is None:
+            soltos.append(simbolo)
+        elif codigo not in codigos:
+            codigos.append(codigo)
+    return tuple(codigos), tuple(soltos)
 
 
 #: A regra de proposta (M-21): o custo máximo e a folga sobre a segunda (as de `notacao.py`).
@@ -1484,8 +1671,8 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
     def linha_desde(k: int) -> list:
         saida: list = []
         for j in range(k, len(itens)):
-            if j != k and not isinstance(itens[j], ItemDeTexto):
-                break
+            if j != k and (not isinstance(itens[j], ItemDeTexto) or j in arvore.rotulos_de_solucao):
+                break                               # o rótulo da solução seguinte já é outra linha (ME-09)
             saida.extend(preparados[j][2] if j in preparados else [])
             if len(saida) >= MEIOS_LANCES_DA_RAIZ * 3:
                 break

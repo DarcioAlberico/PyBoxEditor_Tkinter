@@ -170,7 +170,8 @@ def _padrao_do_token(pecas: str, sem_ponto: bool = False) -> re.Pattern:
         + r"(?P<quebrado>(?<![A-Za-z])[" + "".join(FIGURINAS) + r"]\s+" + _CAPTURA + r"?\s?[a-h][1-8]"
         + _FRONTEIRA + r")|"
         + _lance("lance", pecas) + _SUFIXO + _FRONTEIRA
-        + r"|(?P<resultado>1[-–—]0|0[-–—]1|½[-–—]½|1/2[-–—]1/2|\*)|(?P<nag>" + _GRAFIA + r")(?![\w])")
+        # O `$n` do PGN (ME-09): o NAG que o usuário marcou no editor com o código dele.
+        + r"|(?P<resultado>1[-–—]0|0[-–—]1|½[-–—]½|1/2[-–—]1/2|\*)|(?P<nag>" + _GRAFIA + r"|\$\d{1,3})(?![\w])")
 
 
 _RE_TOKEN = _padrao_do_token(_PECAS_BRUTAS)
@@ -333,6 +334,8 @@ def codigo_nag(simbolo: str) -> int | None:
     não é NAG. Não se chama `codigo_do_simbolo`, que é nome público da paleta."""
     if simbolo in NAG_DE_LADO or simbolo in NAGS_AMBIGUOS or simbolo == "oo":
         return None
+    if simbolo.startswith("$") and simbolo[1:].isdigit():
+        return int(simbolo[1:])                     # o `$n` do PGN (ME-09)
     if simbolo in GRAFIAS_DE_NAG:
         return GRAFIAS_DE_NAG[simbolo]
     return _codigos().get(simbolo)

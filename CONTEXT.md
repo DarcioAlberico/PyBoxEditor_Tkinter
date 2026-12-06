@@ -133,6 +133,11 @@ de implementação pertencem às specs e aos ADRs.
   número, pela chave (espaço de nomes, capítulo ou teste, número) e pela linha da solução legal no
   diagrama do exercício (`Exercicio`); colisão ou falta de capítulo é `indeciso`, nunca o número nu
   no livro inteiro. O enunciado só sugere o lado.
+- **PGN do livro**: o PGN que o escritor do motor (`core/estrutura/pgn_do_livro.py`) tira da árvore —
+  uma partida por partida e uma por exercício, as sete tags, `Round` "capítulo.partida" único no
+  livro; a partida `parcial` sai até a parada, com o aviso e o texto do livro dali em diante. O
+  "Exportar PGN do capítulo…" e o "Exportar PGN do livro…" do editor saem dele; o PGN da janela
+  principal (`core/pgn.py`, o da página) é outro e não muda.
 
 ## Invariantes do domínio
 
@@ -178,7 +183,9 @@ de implementação pertencem às specs e aos ADRs.
 22. Marca de estrutura não muda o texto: o modo `marcar` sai, byte a byte, igual ao `desligado`
     (motor de estrutura, ME-04c).
 23. Campo de cabeçalho de partida tem âncora no texto do livro (o valor é o trecho impresso, com a
-    página e o item); sem evidência, fica vazio (motor de estrutura, ME-06). A outra metade — o lido
-    pelo OCR só vai ao cabeçalho do PGN depois de confirmado — vem com o PGN do livro (ME-09).
+    página e o item); sem evidência, fica vazio (motor de estrutura, ME-06). O lido pelo OCR só vai às
+    tags do PGN (`White`, `Black`, `Event`, `Site`, `Date`) depois de confirmado; antes, vai como
+    comentário — e, até a ME-08a dar ao editor a `Origem.leitura`, o bloco importado do documento
+    editorial conta como lido pelo OCR (ME-09).
 24. A estrutura é derivada: recalcula-se do livro; o que persiste é a decisão humana sobre ela
     (motor de estrutura, ME-04c).

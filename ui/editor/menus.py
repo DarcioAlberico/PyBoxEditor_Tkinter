@@ -351,6 +351,7 @@ XADREZ = (
     SEP,
     _sub("Índice", "ED-12", dinamico="indice"),
     _i("Exportar PGN do capítulo…", "exportar_pgn", "ED-12"),
+    _i("Exportar PGN do livro…", "exportar_pgn_do_livro", "ME-09"),
     # -- ED-05: os dois escopos de "Validar notação" que a §7.3 enumera entre parênteses ---------
     SEP,
     _i("Validar notação da seleção", "validar_notacao_selecao", "ED-05", TEXTO),

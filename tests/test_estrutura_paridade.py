@@ -9,7 +9,8 @@ o custo da troca e o melhor lance legal —, **com os defeitos de hoje**. Este t
 de novo e compara.
 
 Uma linha que muda de propósito (a ME-03b e a ME-04a corrigem os defeitos) leva `desvio`
-(um requisito da lista fechada), `saida_desvio` e o `teste` que prova o desvio. O teste
+(um requisito da lista fechada; dois, juntos por `+`, quando a ME-09 mudou o PGN de uma linha que já
+tinha desvio), `saida_desvio` e o `teste` que prova o desvio. O teste
 falha quando a linha sem marca difere de `saida`; quando a marcada difere de `saida_desvio`;
 quando o requisito está fora da lista; quando o teste citado não existe; e quando a marca
 está morta (a saída voltou à de antes).
@@ -30,7 +31,7 @@ sys.path.insert(0, str(RAIZ))
 from scripts.medidas import gravar_paridade as paridade  # noqa: E402
 
 #: Os desvios que a série admite (spec §4.2): fora desta lista, mudança é regressão.
-DESVIOS_ADMITIDOS = {"M-20", "M-21", "M-49", "M-50", "M-12", "M-13", "M-10"}
+DESVIOS_ADMITIDOS = {"M-20", "M-21", "M-49", "M-50", "M-12", "M-13", "M-10", "M-41"}
 
 
 def _linhas(caminho: Path) -> tuple[dict, list[dict]]:
@@ -65,7 +66,7 @@ def test_paridade(linha):
     if "desvio" not in linha:
         assert agora == linha["saida"], f"{linha['id']}: a saída mudou sem `desvio` marcado"
         return
-    assert linha["desvio"] in DESVIOS_ADMITIDOS, f"desvio fora da lista: {linha['desvio']}"
+    assert all(d in DESVIOS_ADMITIDOS for d in linha["desvio"].split("+")), f"desvio fora da lista: {linha['desvio']}"
     assert _teste_existe(linha["teste"]), f"o teste do desvio não existe: {linha['teste']}"
     assert agora != linha["saida"], f"{linha['id']}: marca morta (a saída voltou à antiga)"
     assert agora == linha["saida_desvio"], f"{linha['id']}: o desvio não é o marcado"
@@ -142,6 +143,7 @@ def test_segundo_tempo():
     for linha in do_editor:
         agora = paridade.calcular(linha)
         if "desvio" in linha:
-            assert linha["desvio"] in DESVIOS_ADMITIDOS and agora == linha["saida_desvio"], linha["id"]
+            assert all(d in DESVIOS_ADMITIDOS for d in linha["desvio"].split("+")), linha["id"]
+            assert agora == linha["saida_desvio"], linha["id"]
         else:
             assert agora == linha["saida"], linha["id"]
