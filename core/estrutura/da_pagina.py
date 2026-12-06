@@ -8,8 +8,10 @@ título vira `ItemDeTitulo`; a figura com posição vira `ItemDeDiagrama`. O par
 (cabeçalho, rodapé, legenda) fica de fora: o papel do IR tem precedência, e ele não recebe função
 (M-45).
 
-Os sinais tipográficos da camada (corpo, recuo, fonte) são da ME-06; aqui vão só a leitura
-(`camada` ou `imagem`) e o "não sei" dos outros.
+Os sinais tipográficos (ME-06, M-14 e M-15) só vão na camada: o corpo, o recuo e a fonte da
+primeira linha, e o negrito quando o parágrafo **abre** em negrito (o cabeçalho "K.Behting 1906", a
+linha principal do Dvoretsky). No OCR vão `None`: lá a função por tipografia é proibida até nova
+medida (o negrito do OCR foi refutado, PD-19).
 """
 
 from __future__ import annotations
@@ -41,7 +43,8 @@ def itens_e_chaves(paginas: Iterable) -> tuple[list, list]:
 def itens_dos_blocos(numero: int, blocos: Iterable[tuple[int, object]], leitura: str) -> Iterator[tuple]:
     """`(item, (numero, ordem))` dos blocos `(ordem, bloco)` de uma página. A ordem é a do bloco na
     página do leitor — a do id do IR —, e não a posição na lista, que perde o bloco rejeitado."""
-    sinais = Sinais(None, None, None, None, "", "camada" if leitura == "camada" else "imagem", "")
+    camada = leitura == "camada"
+    sem_tipografia = Sinais(None, None, None, None, "", "camada" if camada else "imagem", "")
     for ordem, bloco in blocos:
         chave = (numero, int(ordem))
         if isinstance(bloco, Paragrafo):
@@ -50,7 +53,7 @@ def itens_dos_blocos(numero: int, blocos: Iterable[tuple[int, object]], leitura:
             if bloco.titulo:
                 yield ItemDeTitulo(bloco.texto, int(bloco.nivel or 2), None), chave
             else:
-                yield ItemDeTexto(bloco.texto, chave, sinais,
+                yield ItemDeTexto(bloco.texto, chave, _sinais(bloco) if camada else sem_tipografia,
                                   tuple(tuple(j) for j in getattr(bloco, "juncoes", ()) or ())), chave
         elif isinstance(bloco, Figura) and bloco.fen:
             candidata = getattr(bloco, "leitura_candidata", None)
@@ -58,6 +61,16 @@ def itens_dos_blocos(numero: int, blocos: Iterable[tuple[int, object]], leitura:
                                  getattr(bloco, "lado_a_jogar", None) or "",
                                  getattr(bloco, "lado_origem", "") or "", getattr(bloco, "orientacao", "") or "",
                                  _casas2(candidata), None), chave
+
+
+def _sinais(bloco: Paragrafo) -> Sinais:
+    """Os sinais da camada: o parágrafo abre em negrito? (o primeiro trecho em negrito começa no
+    primeiro caractere impresso); o itálico, do mesmo jeito; o corpo, o recuo e a fonte (M-14)."""
+    primeiro = len(bloco.texto) - len(bloco.texto.lstrip())
+    negrito = bool(bloco.negrito) and min(a for a, _z in bloco.negrito) <= primeiro
+    italico = bool(bloco.italico) and min(a for a, _z in bloco.italico) <= primeiro
+    return Sinais(negrito, italico, getattr(bloco, "corpo", None), getattr(bloco, "recuo", None),
+                  getattr(bloco, "fonte", "") or "", "camada", "")
 
 
 def _casas2(candidata) -> tuple:

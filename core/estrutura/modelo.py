@@ -8,8 +8,8 @@ se recalcula do texto.
 
 Tudo `frozen`, só tipos que o `json` serializa sem ajuda. Cada nome nasce na fase da §4.7 da
 spec: os da ME-04a (a partida, a árvore, as suspeitas e os códigos) e os da ME-04c (a
-`EstruturaDoLivro`, a marca e a versão) e a ligação de diagrama da ME-05b; o exercício vem na ME-06 —
-até lá a tupla dele sai vazia.
+`EstruturaDoLivro`, a marca e a versão) e a ligação de diagrama da ME-05b; o exercício e o par dele com a solução,
+da ME-06 (M-17).
 """
 
 from __future__ import annotations
@@ -168,6 +168,24 @@ class LigacaoDeDiagrama:
 
 
 @dataclass(frozen=True)
+class Exercicio:
+    """Um exercício do livro e o par dele (M-17): o rótulo impresso, a âncora do enunciado (o rótulo
+    do exercício), a da solução (o rótulo dela) e o diagrama (o índice do item); a `chave` (capítulo
+    ou teste, número); o lado que o exercício diz (o rótulo, o enunciado; senão, o primeiro lance da
+    solução), a estipulação lida ("#2", "h#3") e o `estado`: `pareado`, `sem_solucao`, `indeciso`
+    (colisão ou falta de espaço de nomes) ou `solucao_ilegal` (a linha não joga no diagrama)."""
+
+    rotulo: str
+    enunciado: Ancora
+    solucao: Optional[Ancora]
+    diagrama: Optional[int]
+    chave: tuple = ()
+    lado: str = ""
+    estipulacao: str = ""
+    estado: str = ""
+
+
+@dataclass(frozen=True)
 class EstruturaDoLivro:
     """A estrutura de um livro (ou de um trecho): as partidas, as ligações de diagrama (ME-05b), os
     exercícios (ME-06), as suspeitas, a marca de cada item (pelo índice na lista de itens) e as
@@ -176,7 +194,7 @@ class EstruturaDoLivro:
 
     partidas: tuple[PartidaDoLivro, ...] = ()
     ligacoes: tuple[LigacaoDeDiagrama, ...] = ()
-    exercicios: tuple = ()
+    exercicios: tuple[Exercicio, ...] = ()
     suspeitas: tuple[SuspeitaDeEstrutura, ...] = ()
     marcas: dict[int, MarcaDeEstrutura] = field(default_factory=dict)
     contagens: dict[str, int] = field(default_factory=dict)

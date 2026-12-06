@@ -191,3 +191,63 @@ def test_papel_tem_precedencia():
     assert (3, 1) not in marcas("caption")
     assert marcas("caption")[(3, 2)] == "comentario"
     assert marcas("")[(3, 1)] == "principal"
+
+
+# ----------------------------------------------------------------------
+# ME-06, M-15 e M-16: a função pela tipografia da camada, o cabeçalho e a legenda
+# ----------------------------------------------------------------------
+
+def _marcas(*itens):
+    from core.estrutura.motor import estruturar
+
+    estrutura = estruturar(list(itens), idioma="en", modo="marcar")
+    return {k: m.funcao for k, m in estrutura.marcas.items()}, estrutura
+
+
+def test_ocr_ignora_tipografia():
+    """M-15: o negrito e o recuo só são sinal de função na camada. O mesmo "K.Behting 1906", aberto em
+    negrito e recuado como linha centrada, é `cabecalho_partida` na camada e não é no OCR nem no
+    editor; o recuo sozinho, abaixo do limiar calibrado, não decide nada."""
+    from core.estrutura.itens import Sinais
+
+    def item(leitura, negrito, recuo):
+        return ItemDeTexto("K.Behting 1906", (0, 0), Sinais(negrito, None, 14.56, recuo, "Times-Bold", leitura, ""))
+
+    assert _marcas(item("camada", True, 0.76))[0] == {0: "cabecalho_partida"}
+    assert _marcas(item("camada", False, 4.9))[0] == {0: "cabecalho_partida"}
+    assert _marcas(item("camada", False, 0.76))[0] == {0: "comentario"}
+    for leitura in ("imagem", "editor"):
+        assert _marcas(item(leitura, True, 4.9))[0] == {0: "comentario"}, leitura
+
+
+def test_limiares_da_m15_congelados():
+    """Os limiares da M-15 no código são os do arquivo congelado antes de abrir os trancados."""
+    from core.estrutura import funcoes
+
+    congelados = json.loads((Path(__file__).parents[1] / "benchmarks" / "estrutura" / "limiares_m15.json")
+                            .read_text(encoding="utf-8"))
+    assert funcoes.RECUO_DE_DESTAQUE == congelados["recuo_de_destaque"]
+    assert funcoes.CORPO_DE_DESTAQUE == congelados["corpo_de_destaque"]
+
+
+def test_legenda_e_cabecalho_vencem_a_arvore():
+    """A marca da legenda ("16-46 W?") não é texto do parágrafo e não tem função (§4.6c (f)); o título
+    de estudo ("Grigoriev 1937") e o cabeçalho com os dois jogadores são `cabecalho_partida`, nunca
+    `titulo`, e dão os campos, com a âncora, à partida que começa logo depois (invariante 23)."""
+    marcas, estrutura = _marcas(
+        ItemDeTitulo("Grigoriev 1937", 2, None), ItemDeDiagrama("8/8/8/8/8/k7/8/K7 w - - 0 1", None, "", "", "", "", (),
+                                                                None),
+        ItemDeTexto("16-46 W?", (0, 2), _SINAIS), ItemDeTexto("1.Kb1 Kb3 2.Kc1", (0, 3), _SINAIS),
+        ItemDeTitulo("Chapter 2", 1, None), ItemDeTexto("Kasparov – Karpov, Moscow 1985", (0, 5), _SINAIS),
+        ItemDeTexto("1.e4 c5 2.Nf3", (0, 6), _SINAIS))
+    assert marcas[0] == "cabecalho_partida" and 2 not in marcas and marcas[4] == "titulo"
+    assert marcas[5] == "cabecalho_partida"
+    com_cabecalho = [p for p in estrutura.partidas if p.cabecalho]
+    assert len(com_cabecalho) == 2
+    kasparov = next(p for p in com_cabecalho if "brancas" in p.cabecalho)
+    texto = "Kasparov – Karpov, Moscow 1985"
+    for campo in kasparov.cabecalho.values():
+        assert texto[campo.ancora.inicio:campo.ancora.fim] == campo.valor and not campo.confirmado
+    assert {k: c.valor for k, c in kasparov.cabecalho.items()} == {
+        "brancas": "Kasparov", "pretas": "Karpov", "lugar": "Moscow", "ano": "1985"}
+    assert estrutura.marcas[5].partida == kasparov.id

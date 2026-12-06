@@ -2018,11 +2018,11 @@ def _tipografia(linha: _Linha, m: _Metricas) -> Dict[str, object]:
 # Cabeçalho e legenda do diagrama
 # ----------------------------------------------------------------------
 
-#: O número do diagrama: `1-7`, `12-42`, `(9-220)`, `1-99*`, `Diagram 23`, `(23)`.
-_NUMERO_DO_DIAGRAMA = re.compile(
-    r"^(?:\(?(?:diagrama?\s+|diag\.\s*)\d{1,3}[a-z]?\)?"
-    r"|\(?\d{1,3}[-–.]\d{1,4}[a-z]?\)?"
-    r"|\(\d{1,3}[a-z]?\))\*?$", re.I)
+#: O número do diagrama (`1-7`, `12-42`, `(9-220)`, `1-99*`, `Diagram 23`, `(23)`) e o do exercício
+#: que o Dvoretsky põe entre ele e a letra do lado (`1/4` é o quarto exercício do capítulo 1): moram
+#: em `core.estrutura.exercicios` desde a ME-06 do motor de estrutura (M-17), com a gramática única
+#: dos rótulos, e se reexportam aqui sem mudar — são a régua da legenda estrita.
+from core.estrutura.exercicios import _NUMERO_DO_DIAGRAMA, _NUMERO_DO_EXERCICIO  # noqa: E402
 
 #: O número sozinho — `23` embaixo do diagrama. **É também a cara de um número
 #: de página**, e por isso não é legenda estrita: só vale colado ao tabuleiro
@@ -2033,10 +2033,6 @@ _NUMERO_SOLTO = re.compile(r"^\d{1,3}[a-z]?\*?$")
 #: Até onde, em casas abaixo do tabuleiro, o número sozinho é legenda — a
 #: fila de letras `a`–`h` e mais um respiro.
 NUMERO_COLADO = 1.5
-
-#: O número do exercício que o Dvoretsky põe entre o do diagrama e a letra do
-#: lado: `1/4` é o quarto exercício do capítulo 1.
-_NUMERO_DO_EXERCICIO = re.compile(r"^\d{1,2}/\d{1,3}$")
 
 #: A letra sozinha que diz de quem é a vez, por idioma — com o `?` do exercício.
 #:

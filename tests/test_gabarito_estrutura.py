@@ -202,3 +202,19 @@ def test_arvore_do_motor_so_no_exemplo():
     assert [[lance.san for lance in v.lances] for v in podada.filhas[2]] == [["Bc4", "Nc6"]]
     so_o_segundo = julgamento.podar(partida.principal, {1})
     assert so_o_segundo.lances == ()
+
+
+def test_macro_f1_das_funcoes():
+    """O macro-F1 da L-19 (ME-06), calculado à mão: classes do gabarito `principal` (2 de 2, e um
+    falso positivo vindo do `misto`: F1 = 4/5) e `misto` (0 de 1: F1 = 0) → 0,4; nos agregados, só
+    com as funções do motor, e sem a diferença por parágrafo."""
+    from scripts.medidas import julgamento
+
+    assert julgamento.macro_f1([("principal", "principal"), ("principal", "principal"), ("misto", "principal")]) == 0.4
+    assert julgamento.macro_f1([]) is None
+    exemplo = _exemplo()
+    funcoes = {"brinquedo-ex01": {exemplo["paragrafos"][0]["sha"]: "principal",
+                                  exemplo["paragrafos"][1]["sha"]: "comentario"}}
+    medida = julgamento.agregados([exemplo], {}, funcoes)
+    assert (medida["paragrafos"], medida["funcoes_iguais"], medida["macro_f1_funcoes"]) == (2, 1, 0.5)
+    assert not any(isinstance(v, (list, dict)) for v in medida.values())

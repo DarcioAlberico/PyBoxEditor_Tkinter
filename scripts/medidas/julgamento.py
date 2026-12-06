@@ -3,6 +3,7 @@
     python scripts/medidas/julgamento.py --comparar a.json b.json      # κ e árvore exata de duas anotações
     python scripts/medidas/julgamento.py --medir-trancadas --fase ME-04a
     python scripts/medidas/julgamento.py --medir-trancadas --fase ME-04a --reabrir "motivo"
+    python scripts/medidas/julgamento.py --medir-abertos                # os mesmos agregados nos abertos
 
 **Por que existe.** Quando não há o julgamento do usuário, a série julga "à vista" com o agente, e o
 agente pode se enganar ou se adaptar ao que mede. O protocolo:
@@ -217,11 +218,35 @@ def registrar_abertura(fase: str, reabrir: Optional[str], aberturas: Path = ABER
     return entrada
 
 
-def agregados(gabaritos: Iterable[dict], arvores_do_motor: dict[str, list[str]]) -> dict:
+def macro_f1(pares: Iterable[tuple[str, str]]) -> Optional[float]:
+    """O macro-F1 das funções de parágrafo, `(gabarito, motor)` por par, sobre as classes que o
+    gabarito tem (a classe que só o motor dá entra como falso positivo das outras): a métrica da
+    L-19 na ME-06 (o δ de −0,05 contra o da ME-04a)."""
+    pares = list(pares)
+    classes = sorted({g for g, _m in pares})
+    if not classes:
+        return None
+    f1s = []
+    for c in classes:
+        tp = sum(1 for g, m in pares if g == c and m == c)
+        fp = sum(1 for g, m in pares if g != c and m == c)
+        fn = sum(1 for g, m in pares if g == c and m != c)
+        f1s.append(2 * tp / (2 * tp + fp + fn))
+    return round(sum(f1s) / len(f1s), 4)
+
+
+def agregados(gabaritos: Iterable[dict], arvores_do_motor: dict[str, list[str]],
+              funcoes_do_motor: Optional[dict[str, dict[str, str]]] = None) -> dict:
     """Só os agregados de uma medida nos trancados (nunca a diferença por parágrafo): quantos
-    exemplos, quantas partidas, quantas com a árvore do motor exata e a distância somada."""
+    exemplos, quantas partidas, quantas com a árvore do motor exata e a distância somada; com as
+    funções do motor (`{exemplo: {sha do parágrafo: função}}`, ME-06), os parágrafos e o macro-F1."""
+    gabaritos = list(gabaritos)
     exemplos = partidas = exatas = distancia = 0
+    pares: list[tuple[str, str]] = []
     for gabarito in gabaritos:
+        if funcoes_do_motor is not None:
+            do_motor_f = funcoes_do_motor.get(gabarito["exemplo"], {})
+            pares.extend((p["funcao"], do_motor_f.get(p["sha"], "")) for p in gabarito["paragrafos"])
         exemplos += 1
         do_motor = arvores_do_motor.get(gabarito["exemplo"], [])
         for k, partida in enumerate(gabarito["partidas"]):
@@ -229,7 +254,32 @@ def agregados(gabaritos: Iterable[dict], arvores_do_motor: dict[str, list[str]])
             motor = do_motor[k] if k < len(do_motor) else ""
             exatas += arvore_exata(partida["pgn"], motor)
             distancia += distancia_em_lances(partida["pgn"], motor)
-    return {"exemplos": exemplos, "partidas": partidas, "arvores_exatas": exatas, "distancia_em_lances": distancia}
+    saida = {"exemplos": exemplos, "partidas": partidas, "arvores_exatas": exatas, "distancia_em_lances": distancia}
+    if funcoes_do_motor is not None:
+        saida.update({"paragrafos": len(pares), "funcoes_iguais": sum(g == m for g, m in pares),
+                      "macro_f1_funcoes": macro_f1(pares)})
+    return saida
+
+
+def funcoes_do_motor(gabaritos: Iterable[dict]) -> dict[str, dict[str, str]]:
+    """A função que o motor dá a cada parágrafo de cada exemplo, pelo SHA do texto (o gabarito só
+    tem prefixo, SHA e caixa): as páginas lidas pela camada, o adaptador de produção (`da_pagina`) e o
+    `estruturar` em `marcar`; o parágrafo sem marca (a legenda) é `""`."""
+    from core import pdf_nativo
+    from core.estrutura import da_pagina
+    from core.estrutura.motor import estruturar
+    from core.pagina import Paragrafo
+    from scripts.validar_gabarito_estrutura import sha_do_texto
+
+    saida = {}
+    for gabarito in gabaritos:
+        pdf = RAIZ / "PDF" / gabarito["livro"]["arquivo"]
+        lidas = pdf_nativo.extrair(str(pdf), [p - 1 for p in gabarito["paginas"]], diagramas="recorte").paginas
+        itens, chaves = da_pagina.itens_e_chaves(lidas)
+        marcas = {chaves[k]: m.funcao for k, m in estruturar(itens, idioma="en", modo="marcar").marcas.items()}
+        saida[gabarito["exemplo"]] = {sha_do_texto(b.texto): marcas.get((int(p.numero), k), "")
+                                      for p in lidas for k, b in enumerate(p.blocos) if isinstance(b, Paragrafo)}
+    return saida
 
 
 def arvores_do_motor(gabaritos: Iterable[dict]) -> dict[str, list[str]]:
@@ -280,6 +330,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--comparar", nargs=2, type=Path, metavar=("A", "B"))
     parser.add_argument("--medir-trancadas", action="store_true")
+    parser.add_argument("--medir-abertos", action="store_true",
+                        help="os mesmos agregados nos 10 exemplos abertos (a calibração da M-15, ME-06)")
     parser.add_argument("--trancar", type=Path, default=None, metavar="PASTA",
                         help="tranca os gabaritos da pasta (a sessão anotadora): pede --sal e a chave na variável")
     parser.add_argument("--sal", default=None)
@@ -306,7 +358,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             raise SystemExit(f"--medir-trancadas pede --fase e a chave em {VARIAVEL_DA_CHAVE}")
         gabaritos = abrir(chave.encode("utf-8"))
         registrar_abertura(args.fase, args.reabrir)
-        print(json.dumps(agregados(gabaritos, arvores_do_motor(gabaritos)), indent=1))
+        print(json.dumps(agregados(gabaritos, arvores_do_motor(gabaritos), funcoes_do_motor(gabaritos)), indent=1))
+        return 0
+    if args.medir_abertos:
+        pasta = RAIZ / "benchmarks" / "estrutura" / "gabarito_do_agente"
+        gabaritos = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(pasta.glob("dvoretsky-aberto-*.json"))]
+        print(json.dumps(agregados(gabaritos, arvores_do_motor(gabaritos), funcoes_do_motor(gabaritos)), indent=1))
         return 0
     parser.print_help()
     return 2

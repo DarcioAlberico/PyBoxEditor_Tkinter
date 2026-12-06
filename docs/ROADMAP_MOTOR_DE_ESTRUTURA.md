@@ -721,7 +721,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
-| ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | o deste registro | — | — |
+| ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
 
 ### Registro da ME-00a
 
@@ -1655,3 +1655,86 @@ manual, §4.6c (f), não dá função à marca da legenda), `cabecalho_partida` 
    novos do `Paragrafo` (M-14).
 10. **A invariante 23** (a parte da âncora) no `CONTEXT.md`.
 11. **L-16**, descritiva aqui (o teto é da ME-05b, que fica `em andamento` por ele; base 10,7–11,6%).
+
+**Correção da base** (antes de qualquer "depois"): o 0,608 acima casava o parágrafo do gabarito pelo
+índice do bloco, e quatro deles caíam no bloco errado; casado pelo SHA do texto (como o
+`julgamento.py` casa), o motor do `fc9d9b1` dá **52 de 73, macro-F1 0,519**. É a medida da
+calibração, não um limiar.
+
+**Progresso** (os commits da fase; ela segue `em andamento`):
+
+- **M-14** (`b375ed8`): o `Paragrafo` ganha `corpo` (pontos), `recuo` (corpos, a partir da margem da
+  coluna) e `fonte` (sem o prefixo de subconjunto), por último e com padrão; o `_paragrafos` da camada
+  os preenche pela primeira linha; a junção conserva os de antes; o IR leva `style["typography"]`
+  (`size`, `indent`, `font`) só quando há, e a volta os repõe.
+- **M-45**: o teste fixa o que o adaptador já fazia (o parágrafo com `papel` não entra no motor).
+- **M-15** (`core/estrutura/funcoes.py`): a legenda do diagrama ("16-46 W?") não tem marca (§4.6c
+  (f)); o cabeçalho de partida vence a função da árvore e o título. A tipografia só vale na camada:
+  o parágrafo com campos de cabeçalho é `cabecalho_partida` quando abre em negrito ou tem recuo ≥
+  `RECUO_DE_DESTAQUE`; no OCR e no editor, só com os dois jogadores e nada mais no parágrafo. **Os
+  limiares congelados** em `benchmarks/estrutura/limiares_m15.json` (SHA-256 `7184131b…374462`),
+  calibrados nos 10 abertos antes de abrir os trancados: recuo de destaque 2,0 corpos (os parágrafos
+  comuns vão de −0,27 a 0,76; o cabeçalho centrado, 4,9); nenhuma regra por corpo (14,56 pt em todo
+  parágrafo dos abertos).
+- **M-16** (`cabecalho.campos`): a gramática de campos, cada um com a âncora no texto — os jogadores
+  com iniciais antes ou depois, o rating, o ECO, o resultado, o evento ou o lugar e o ano, o autor e
+  o ano do estudo; nada do meio da prosa nem de dentro de parêntese; um lado só não sai; as aberturas
+  com nome de gente ficam fora. O motor dá os campos à partida que começa logo depois do cabeçalho
+  (`PartidaDoLivro.cabecalho`, `confirmado` falso), e o cabeçalho em duas linhas ("Spielmann –
+  Duras" / "Karlsbad 1907") é um só. "Game 12" delimita (M-20 (d)). A chave do jogador fica no
+  editor, pela tabela `core/dados/grafias_de_jogadores.json` (40 jogadores): "Polgar" sem inicial
+  não tem chave, "Gukesh" é prenome; o `JOGADORES_CONHECIDOS` de antes sai dela.
+- **M-17** (`core/estrutura/exercicios.py`, `Exercicio` no `modelo.py`): `rotulo_impresso` com a
+  gramática única (prefixo, número composto, o segundo número do Dvoretsky, a letra ou o triângulo do
+  lado, as estrelas, os enfeites do Yusupov); o `pdf_nativo` reexporta os dois padrões de antes, sem
+  mudar a leitura. O par exercício ↔ solução pela chave (espaço de nomes, capítulo ou teste, número
+  — o número do diagrama e o do exercício são espaços diferentes no mesmo livro) e pela linha da
+  solução legal no diagrama do exercício; colisão ou falta de capítulo é `indeciso`; o enunciado só
+  sugere o lado; a estipulação se lê e só o `#n` direto se confere (`estipulacao_nao_confere`); a
+  solução sem exercício é `solucao_sem_exercicio`. A solução pareada abre a partida no diagrama do
+  exercício (M-20 (d)). O `julgamento.py` ganha o macro-F1 das funções nos agregados e o
+  `--medir-abertos`.
+- **A invariante 23** (a parte da âncora) e os termos "Cabeçalho de partida", "Rótulo impresso" e
+  "Par exercício ↔ solução" no `CONTEXT.md`; a spec atualizada (os campos do `Exercicio`, o espaço de
+  nomes da M-17, o arquivo dos limiares da M-15).
+
+**As medidas** (com o código desta fase):
+
+1. **Os testes** da Verificação da M-14 à M-17 e da M-45 passam, e cada regra nova falha no
+   `b375ed8`. **Passa.**
+2. **M-15**, a calibração nos 10 abertos (`julgamento.py --medir-abertos`): **65 de 73, macro-F1
+   0,898** (base 0,519) — as 10 legendas e os 3 cabeçalhos certos; sobram 5 `misto` que saem
+   `comentario` e 3 da série rotulada "(a)/(b)", que são da árvore. As árvores, 10 de 10 exatas.
+   Descritiva, como o limiar diz.
+3. **L-19** nos trancados: **pendente** (os trancados não existem; a ME-01 espera o sal e a chave).
+4. **M-73**: pendente do usuário.
+5. **M-17 no Yusupov CE1** (as 264 páginas lidas pelo OCR em 2026-12-05; a leitura do OCR não mudou
+   desde; o PDF é o da ME-05b, `086ac316…e73b`): a população são os 288 exercícios (24 capítulos de
+   12); o motor acha 233 rótulos de exercício (os outros o OCR perdeu ou leu torto, "Ex.2-l") e
+   **pareia 147: recall 0,51 [0,45; 0,57]** (Wilson); 64 sem solução achada, 22 com a linha da
+   solução que não joga no diagrama (no capítulo 7, as soluções contam a partida desde o `1.e4`), 35
+   soluções sem exercício. A precisão pela régua da spec é 147 de 147 por construção (o par só sai
+   com a linha legal); o **controle** do acaso: a linha de cada par joga no diagrama de outro
+   exercício em 8,6% dos casos (2.945 de 34.104), e 107 dos 147 pares jogam só um meio-lance — é a
+   chave (capítulo, número) que segura o par. Descritiva.
+6. **M-16 no Dvoretsky inteiro** (camada, SHA-256 `87dc42e2…f9179a`): 734 parágrafos
+   `cabecalho_partida` (403 títulos com campos, 267 pelo negrito, 64 pelo recuo), 632 partidas com
+   cabeçalho, 1.505 campos, **nenhum sem âncora**. **Passa.** Os 650 exercícios do livro ("W?",
+   "1-16 1/3 W?") ficam todos `sem_solucao`: o Dvoretsky resolve no próprio texto, sem rótulo de
+   solução.
+7. **L-02** contra os IR da base: o texto dos 10.475 blocos igual e nenhum FEN mudado; no
+   `desligado`, a única diferença é o `style.typography` (8.867 blocos); no `marcar`, além dele, o
+   `style.chess_role` (1.901) e o `metadata.estrutura` (1.167 blocos; `funcao` e `sinal` em 734) —
+   as funções novas. O EPUB e o DOCX do Dvoretsky saem iguais aos da base, fora a data de gravação
+   (`dcterms:modified`, `docProps/core.xml`). A L-05 segue 368, com a mesma lista dos 19, e os 10
+   abertos exatos. O documento reaberto do IR desta fase dá as mesmas árvores, os mesmos cabeçalhos
+   e os mesmos exercícios que as páginas (só o índice do item anda um: o documento tem um item a
+   mais). A rodada do corpus não se refez: a fase não toca o caminho do OCR (o `da_pagina` manda
+   `None` na tipografia do OCR, e o leitor do OCR não mudou). **Passa.**
+8. **p95 da M-82**: 11 / 10 / 13 ms. **Passa.**
+9. **AbbyChessCraft**: as mesmas 6 falhas (2.913 passed; o `test_lote` que caiu no paralelo passa sozinho, 38 de 38).
+10. **A invariante 23** no `CONTEXT.md`. **Feito.**
+11. **L-16**: 11,4% (5,92 s de 51,9), dentro da faixa da ME-05b (10,7–11,6%): a fase não pesou.
+
+**Falta** para fechar: a L-19 nos trancados (ME-01: o sal e a chave do usuário) e o julgamento da M-73
+pelo usuário. A ME-05b segue aberta pela L-16.

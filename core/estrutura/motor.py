@@ -18,13 +18,16 @@ sobe, e quem chama degrada para o `desligado`.
 
 from __future__ import annotations
 
+import dataclasses
 import re
 from typing import Callable, Optional, Sequence
 
+from core.estrutura import cabecalho
 from core.estrutura.arvore import arvore_do_livro
-from core.estrutura.itens import ItemDeTexto, ItemDeTitulo
+from core.estrutura.funcoes import funcao_do_item
+from core.estrutura.itens import Ancora, ItemDeTexto, ItemDeTitulo, contexto_local
 from core.estrutura.ligacao import ligar
-from core.estrutura.modelo import EstruturaDoLivro, MarcaDeEstrutura
+from core.estrutura.modelo import CampoDoCabecalho, EstruturaDoLivro, MarcaDeEstrutura
 from core.estrutura.replay import ancorados
 from core.estrutura.tokens import tokens
 
@@ -58,8 +61,12 @@ def estruturar(itens: Sequence, *, idioma: str, modo: str, cancelar: Optional[Ca
     for _partida in replay.partidas:
         if cancelar is not None:
             cancelar()
+    # A marca da árvore, e por cima dela o que a árvore não vê (ME-06): a legenda sem marca, o
+    # cabeçalho de partida pela gramática e, na camada, pela tipografia (M-15, M-16).
     marcas = {k: marca for k, item in enumerate(itens)
-              if (marca := marca_do_item(item, replay.criados.get(k), replay.proporcoes.get(k))) is not None}
+              if (marca := funcao_do_item(item, marca_do_item(item, replay.criados.get(k), replay.proporcoes.get(k)),
+                                          idioma)) is not None}
+    partidas, marcas = cabecalhos_das_partidas(itens, replay.partidas, marcas)
     # A ligação de cada figura (ME-05b): só sugere, nunca escreve na figura.
     ligacoes, da_ligacao = ligar(itens, replay)
     suspeitas = tuple(sorted(replay.suspeitas + da_ligacao,
@@ -69,8 +76,62 @@ def estruturar(itens: Sequence, *, idioma: str, modo: str, cancelar: Optional[Ca
         contagens[suspeita.codigo] = contagens.get(suspeita.codigo, 0) + 1
     if progresso is not None:
         progresso(total, total)
-    return EstruturaDoLivro(partidas=replay.partidas, ligacoes=ligacoes, suspeitas=suspeitas, marcas=marcas,
-                            contagens=contagens)
+    return EstruturaDoLivro(partidas=partidas, ligacoes=ligacoes, exercicios=replay.exercicios,
+                            suspeitas=suspeitas, marcas=marcas, contagens=contagens)
+
+
+#: Quantos itens depois do cabeçalho a partida dele pode começar (o cabeçalho, a figura, a legenda,
+#: o enunciado): mais longe que isso, o cabeçalho não é desta partida.
+ITENS_ATE_A_PARTIDA = 6
+
+
+def cabecalhos_das_partidas(itens: Sequence, partidas, marcas: dict) -> tuple[tuple, dict]:
+    """Cada parágrafo `cabecalho_partida` dá os campos dele (`cabecalho.campos`, com a âncora no
+    texto: invariante 23) à primeira partida que começa logo depois dele — antes do cabeçalho
+    seguinte e a até `ITENS_ATE_A_PARTIDA` itens —, como sugestão (`confirmado=False`); a marca do
+    cabeçalho ganha o `id` dessa partida. O cabeçalho em duas linhas ("Spielmann – Duras" /
+    "Karlsbad 1907") é um só: a segunda, que a gramática lê como autor e ano, dá o lugar e o ano aos
+    jogadores da primeira. O que não acha partida fica só com a marca."""
+    cabecalhos = sorted(k for k, m in marcas.items() if m.funcao == "cabecalho_partida")
+    if not cabecalhos:
+        return tuple(partidas), marcas
+    campos = {k: _campos_do_item(itens, k) for k in cabecalhos}
+    continuacoes = set()
+    for k in cabecalhos:
+        segunda = campos.get(k + 1)
+        if (segunda is not None and {"brancas", "pretas"} <= set(campos[k]) and "ano" not in campos[k]
+                and set(segunda) == {"autor", "ano"}):
+            campos[k] = {**campos[k], "lugar": segunda["autor"], "ano": segunda["ano"]}
+            continuacoes.add(k + 1)
+    comecos = []
+    for indice, partida in enumerate(partidas):
+        primeiros = [a.item for a in partida.ancoras] or [x.ancora.item for x in partida.principal.lances[:1]]
+        if primeiros:
+            comecos.append((min(primeiros), indice))
+    comecos.sort()
+    principais = [k for k in cabecalhos if k not in continuacoes]
+    saida, marcas = list(partidas), dict(marcas)
+    for n, k in enumerate(principais):
+        limite = min(k + ITENS_ATE_A_PARTIDA + (k + 1 in continuacoes),
+                     principais[n + 1] if n + 1 < len(principais) else len(itens))
+        alvo = next((i for comeco, i in comecos if k < comeco <= limite and not saida[i].cabecalho), None)
+        if alvo is None:
+            continue
+        saida[alvo] = dataclasses.replace(saida[alvo], cabecalho=campos[k])
+        for j in (k, k + 1) if k + 1 in continuacoes else (k,):
+            marcas[j] = dataclasses.replace(marcas[j], partida=saida[alvo].id)
+    return tuple(saida), marcas
+
+
+def _campos_do_item(itens: Sequence, k: int) -> dict:
+    """Os campos do cabeçalho do item `k`, com a âncora (a página do item; a do título, que não tem
+    chave, é a do item seguinte que tem)."""
+    texto = itens[k].texto
+    pagina = next((c[0] for c in (getattr(i, "chave", None) for i in itens[k:k + ITENS_ATE_A_PARTIDA])
+                   if isinstance(c, tuple)), -1)
+    return {c.nome: CampoDoCabecalho(c.valor, Ancora(pagina, k, c.inicio, c.fim,
+                                                     contexto_local(texto, c.inicio, c.fim)))
+            for c in cabecalho.campos(texto)}
 
 
 def marca_do_item(item, criado: Optional[tuple[int, str]],

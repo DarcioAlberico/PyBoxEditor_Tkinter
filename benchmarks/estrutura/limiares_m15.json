@@ -1,0 +1,13 @@
+{
+ "descricao": "Os limiares tipográficos da função de parágrafo (ME-06 do motor de estrutura, M-15), calibrados nos 10 exemplos abertos da M-74 (benchmarks/estrutura/gabarito_do_agente/dvoretsky-aberto-*.json, a camada do Dvoretsky) e congelados por SHA antes de abrir os trancados. Só valem na camada: no OCR a função por tipografia é proibida.",
+ "fase": "ME-06",
+ "calibrado_em": "dvoretsky-aberto-01 … dvoretsky-aberto-10 (73 parágrafos)",
+ "recuo_de_destaque": 2.0,
+ "corpo_de_destaque": null,
+ "medido_nos_abertos": {
+  "corpo_pt": {"todos": 14.56, "paragrafos": 63, "legendas_sem_corpo": 10},
+  "recuo_em_corpos": {"paragrafos_comuns_min": -0.27, "paragrafos_comuns_max": 0.76, "cabecalho_centrado": 4.9},
+  "cabecalhos": {"total": 3, "abrem_em_negrito": 3, "recuo_acima_do_limiar": 1}
+ },
+ "porque": "O recuo de destaque fica entre o maior recuo de parágrafo comum (0,76) e o do cabeçalho centrado (4,9), com folga dos dois lados; o corpo é o mesmo em todo parágrafo dos abertos e não separa função nenhuma, e por isso nenhuma regra usa o corpo (corpo_de_destaque nulo)."
+}

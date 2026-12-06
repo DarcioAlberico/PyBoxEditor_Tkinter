@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional, Sequence
 
-from core.estrutura.cabecalho import RE_CABECALHO
+from core.estrutura.cabecalho import RE_CABECALHO, RE_PARTIDA_NUMERADA
 from core.estrutura.itens import (Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, contexto_de,
                                   contexto_local, pagina_do_trecho)
 from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, SuspeitaDeEstrutura, Variante
@@ -192,6 +192,8 @@ class ReplayDoLivro:
     #: O texto de cada item de notação, já tokenizado (a ligação não tokeniza de novo, L-16):
     #: `{item: (linha fora de parênteses, tem número, palavras de prosa antes do primeiro lance)}`.
     textos: dict = field(default_factory=dict)
+    #: Os exercícios do livro e o par de cada um com a solução (ME-06, M-17).
+    exercicios: tuple = ()
 
 
 def rotulo_de_ramo(texto: str) -> str:
@@ -296,6 +298,11 @@ class _Arvore:
         self._movimentos_do_lance: dict = {}
         #: O lance resolvido por posição e texto, durante a árvore inteira (`replay._resolver`, L-16).
         self._resolvidos: dict = {}
+        #: O par exercício ↔ solução (ME-06, M-17): a raiz de cada solução pareada pelo item onde a
+        #: linha dela começa, e os itens que são rótulo de solução (delimitam a partida).
+        self.raizes_de_exercicio: dict = {}
+        self.rotulos_de_solucao: frozenset = frozenset()
+        self.pareamento = None
         self._frase_aberta = False
         self._item_logico = -1
         self._frase = 0
@@ -413,6 +420,8 @@ class _Arvore:
         if estilo == "tabela":
             return                                  # a tabela de teoria não entra no replay (M-20 (h))
         self.item_atual = indice
+        if indice in self.rotulos_de_solucao:
+            self.delimitar()                        # o rótulo da solução pareada delimita (M-17)
         rotulos = list(_RE_ROTULO.finditer(texto))
         fechos_do_rotulo = {m.end() - 1 for m in rotulos if m.group("rotulo")}
         # O rótulo entre parênteses ("(2) 9...gxh4", "(d) 2.♔g2!") não abre variante.
@@ -431,8 +440,9 @@ class _Arvore:
                 if quadro.tipo == "parentese":
                     quadro.itens_sem_lance += 1
             self._fechar_parenteses_velhos(ancora)
-        # O cabeçalho "Nome – Nome" no começo do item, em profundidade 0, delimita (M-20 (g)).
-        if RE_CABECALHO.match(texto) and len(self.pilha) <= 1:
+        # O cabeçalho "Nome – Nome" no começo do item, em profundidade 0, delimita (M-20 (g)); o "Game
+        # 12" sozinho no parágrafo também, por padrão próprio (M-16; no OCR o título não se detecta).
+        if (RE_CABECALHO.match(texto) or RE_PARTIDA_NUMERADA.match(texto)) and len(self.pilha) <= 1:
             self.delimitar()
             return
         rotulo = rotulo_de_ramo(texto)
@@ -1089,6 +1099,17 @@ class _Arvore:
 
         candidatas = []
         avisos: list = []
+        # O diagrama do exercício de mesmo número vem primeiro (M-17, a partir da ME-06): a solução no
+        # fim do capítulo ou do livro joga nele, e não no último diagrama que passou.
+        do_exercicio = self.raizes_de_exercicio.get(self.item_atual)
+        if do_exercicio is not None:
+            board = posicao_de_partida(do_exercicio[0], 1, do_exercicio[1], avisos=avisos)
+            if board is not None and self._joga_a_linha(board, self._linha_seguinte):
+                self.abrir_partida(board, ancora)
+                self.decidir("raiz", ancora, "o diagrama do exercício de mesmo número")
+                self.diagrama = None
+                return True
+            avisos = []
         if self.diagrama is not None and not self._do_outro_lado(lado):
             board = posicao_de_partida(self.diagrama.fen, 1, lado or "w", avisos=avisos)
             if board is not None:
@@ -1184,7 +1205,8 @@ class _Arvore:
             self.suspeitas, key=lambda s: (s.ancora.pagina, s.ancora.item, s.ancora.inicio, s.codigo))),
             dict(self.contagens), dict(self.propostas), tuple(self.percurso or ()),
             tuple((tipo, _id_da_partida(p) if p is not None else "", a, t) for tipo, p, a, t in self.decisoes),
-            tuple(self.baldes), self._criados(), dict(self.proporcoes), self._janelas(), dict(self.textos))
+            tuple(self.baldes), self._criados(), dict(self.proporcoes), self._janelas(), dict(self.textos),
+            self.pareamento.exercicios if self.pareamento is not None else ())
 
     def _janelas(self) -> dict:
         """A janela de cada figura em dados simples: o ponto, o nó da janela que tem a posição do
@@ -1445,6 +1467,19 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
             arvore.textos[k] = (preparados[k][2], any(t.tipo == "numero" for t in toks),
                                 frozenset(p.lower() for p in _RE_PALAVRA.findall(texto[:primeiro]))
                                 if primeiro is not None else None)
+
+    # O par exercício ↔ solução (M-17), antes do percurso: a raiz da solução é o diagrama do exercício.
+    from core.estrutura.exercicios import parear
+
+    pareamento = parear(itens, {k: v[2] for k, v in preparados.items()}, mapa, arvore._resolvidos, idioma)
+    arvore.pareamento = pareamento
+    arvore.raizes_de_exercicio = dict(pareamento.raizes)
+    arvore.rotulos_de_solucao = pareamento.rotulos_de_solucao
+    for codigo, k, inicio, fim, lido, mensagem in pareamento.suspeitas:
+        chave = getattr(itens[k], "chave", None)
+        texto = getattr(itens[k], "texto", "") or ""
+        arvore.suspeitar(codigo, Ancora(chave[0] if isinstance(chave, tuple) else -1, k, inicio, fim,
+                                        contexto_local(texto, inicio, fim)), lido, mensagem)
 
     def linha_desde(k: int) -> list:
         saida: list = []

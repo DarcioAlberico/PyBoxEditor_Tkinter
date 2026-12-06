@@ -42,8 +42,11 @@ tokens e a `Linha` vieram junto (`core/estrutura/tokens.py`); os nomes de hoje f
 
 from __future__ import annotations
 
+import functools
+import json
 import re
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, Iterable, Sequence
 
 from core import nags
@@ -68,16 +71,29 @@ ESTILOS_DE_NOTACAO = ("notacao", "comentario")
 _RE_LANCE_INTEIRO = re.compile(r"^" + _lance("lance") + r"$")
 _RE_LETRA_DE_PECA = re.compile(r"^([" + _PECAS + r"])")
 _RE_PROMOCAO = re.compile(r"=([" + _PECAS + r"])")
-#: Sobrenome → nome completo, para "Kasparov – Karpov" virar a chave de índice "Kasparov, Garry".
-JOGADORES_CONHECIDOS = {
-    "Steinitz": "Wilhelm", "Lasker": "Emanuel", "Capablanca": "José Raúl", "Alekhine": "Alexander",
-    "Euwe": "Max", "Botvinnik": "Mikhail", "Smyslov": "Vasily", "Tal": "Mikhail", "Petrosian": "Tigran",
-    "Spassky": "Boris", "Fischer": "Robert James", "Karpov": "Anatoly", "Kasparov": "Garry",
-    "Kramnik": "Vladimir", "Anand": "Viswanathan", "Carlsen": "Magnus", "Topalov": "Veselin",
-    "Caruana": "Fabiano", "Nakamura": "Hikaru", "Aronian": "Levon", "Ivanchuk": "Vassily", "Shirov": "Alexei",
-    "Polgar": "Judit", "Yusupov": "Artur", "Dvoretsky": "Mark", "Nunn": "John", "Aagaard": "Jacob",
-    "Nepomniachtchi": "Ian", "Ding": "Liren", "Gukesh": "Dommaraju", "Mecking": "Henrique",
-}
+#: A tabela de grafias dos jogadores (ME-06 do motor de estrutura, M-16): a chave de índice
+#: "Sobrenome, Prenome", o sobrenome, a inicial e as grafias impressas (as transliterações).
+CAMINHO_DAS_GRAFIAS = Path(__file__).resolve().parents[1] / "dados" / "grafias_de_jogadores.json"
+
+
+@functools.lru_cache(maxsize=1)
+def grafias_de_jogadores() -> tuple[dict, ...]:
+    """Os jogadores da tabela de grafias, como vieram do JSON."""
+    dados = json.loads(CAMINHO_DAS_GRAFIAS.read_text(encoding="utf-8"))
+    return tuple(dados["jogadores"])
+
+
+def _jogadores_conhecidos() -> dict[str, str]:
+    """Sobrenome → prenome, só dos sobrenomes de um jogador só na tabela (o nome público de antes)."""
+    por_sobrenome: dict[str, list[str]] = {}
+    for jogador in grafias_de_jogadores():
+        por_sobrenome.setdefault(jogador["sobrenome"], []).append(jogador["chave"].partition(",")[2].strip())
+    return {s: nomes[0] for s, nomes in por_sobrenome.items() if len(nomes) == 1}
+
+
+#: Sobrenome → nome completo, para "Kasparov – Karpov" virar a chave de índice "Kasparov, Garry";
+#: tirado da tabela de grafias, só com os sobrenomes que apontam um jogador só.
+JOGADORES_CONHECIDOS = _jogadores_conhecidos()
 # ----------------------------------------------------------------------
 # Tokens
 # ----------------------------------------------------------------------
@@ -564,18 +580,53 @@ class Sugestao:
 
 
 def chave_de_jogador(nome: str, conhecidos: dict[str, str] | None = None) -> str:
-    """"Garry Kasparov" → "Kasparov, Garry"; "Kasparov" → "Kasparov, Garry" quando se sabe o nome; senão o sobrenome."""
+    """A chave de índice de um nome impresso: "Garry Kasparov", "G.Kasparov", "Kasparov,G" e
+    "Kasparov" → "Kasparov, Garry". `conhecidos` (sobrenome → prenome, os nomes que o usuário já
+    marcou no capítulo) vence; depois, a tabela de grafias (M-16), que forma a chave só quando o
+    sobrenome impresso — com a inicial ou o prenome, se houver — aponta um jogador só: "Polgar" sem
+    inicial são três, e não tem chave (devolve ""); "Aljechin" é "Alekhine, Alexander". O nome que a
+    tabela não conhece fica como antes: "Prenome Sobrenome" vira "Sobrenome, Prenome", e o resto
+    volta como veio."""
     nome = nome.strip()
+    sobrenome, inicial, prenome = _partes_do_nome(nome)
+    if conhecidos and sobrenome in conhecidos and not inicial:
+        return f"{sobrenome}, {conhecidos[sobrenome]}"
+    candidatos = [j for j in grafias_de_jogadores() if sobrenome in j["grafias"]]
+    if prenome:
+        candidatos = [j for j in candidatos if j["chave"].partition(",")[2].strip().split()[:1] == [prenome]]
+    elif inicial:
+        candidatos = [j for j in candidatos if j["inicial"] == inicial]
+    if len(candidatos) == 1:
+        return candidatos[0]["chave"]
+    if candidatos:
+        return ""
     if "," in nome:
         return nome
     partes = nome.split()
     if len(partes) >= 2:
         return f"{partes[-1]}, {' '.join(partes[:-1])}"
-    tabela = dict(JOGADORES_CONHECIDOS)
-    tabela.update(conhecidos or {})
-    if nome in tabela:
-        return f"{nome}, {tabela[nome]}"
     return nome
+
+
+_RE_INICIAIS_ANTES = re.compile(r"^((?:[A-ZÀ-Þ]\.\s?-?)+)\s*(\S.*)$")
+
+
+def _partes_do_nome(nome: str) -> tuple[str, str, str]:
+    """`(sobrenome, inicial, prenome)` de um nome impresso; a inicial e o prenome vazios quando o
+    nome não os traz."""
+    if "," in nome:
+        sobrenome, _sep, resto = nome.partition(",")
+        resto = resto.strip().rstrip(".")
+        if resto and len(resto.replace(".", "")) <= 2:
+            return sobrenome.strip(), resto[0], ""
+        return sobrenome.strip(), (resto[:1] if resto else ""), resto.split()[0] if resto else ""
+    m = _RE_INICIAIS_ANTES.match(nome)
+    if m is not None:
+        return m.group(2).strip(), m.group(1)[0], ""
+    partes = nome.split()
+    if len(partes) >= 2:
+        return partes[-1], partes[0][0], partes[0]
+    return nome, "", ""
 
 
 def sugerir_jogadores_e_aberturas(blocos: Sequence[Bloco]) -> list[Sugestao]:

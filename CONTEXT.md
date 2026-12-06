@@ -121,6 +121,18 @@ de implementação pertencem às specs e aos ADRs.
   `indeciso`, `sem_lance` — e a orientação e o lado que o replay escolhe (`LigacaoDeDiagrama`,
   `core/estrutura/ligacao.py`). Só sugere: a figura nunca muda por ela; o lado da legenda vence o do
   lance, e o conflito vira `lado_sugerido` (M-24).
+- **Cabeçalho de partida**: os campos que o livro imprime antes de uma partida ou de um estudo — os
+  jogadores (ou o autor do estudo), o rating, o ECO, o evento ou o lugar, o ano e o resultado —, cada
+  um com a âncora no texto (`cabecalho.campos`, `PartidaDoLivro.cabecalho`); é a função
+  `cabecalho_partida` do parágrafo, nunca `titulo`. É sugestão (`confirmado` falso) até o usuário
+  confirmar; a chave de índice do jogador é do editor, pela tabela de grafias.
+- **Rótulo impresso**: o número de um diagrama ou exercício como o livro o imprimiu ("16-46 W?",
+  "Ex. 1-5", "Test 3, position 5", "★★"), lido por uma gramática só (`exercicios.rotulo_impresso`):
+  o número composto dá o capítulo; o lado e a dificuldade vão a campos próprios, nunca ao número.
+- **Par exercício ↔ solução**: o exercício (rótulo, enunciado, diagrama) e a solução de mesmo
+  número, pela chave (espaço de nomes, capítulo ou teste, número) e pela linha da solução legal no
+  diagrama do exercício (`Exercicio`); colisão ou falta de capítulo é `indeciso`, nunca o número nu
+  no livro inteiro. O enunciado só sugere o lado.
 
 ## Invariantes do domínio
 
@@ -165,5 +177,8 @@ de implementação pertencem às specs e aos ADRs.
     estrutura, ME-04a).
 22. Marca de estrutura não muda o texto: o modo `marcar` sai, byte a byte, igual ao `desligado`
     (motor de estrutura, ME-04c).
+23. Campo de cabeçalho de partida tem âncora no texto do livro (o valor é o trecho impresso, com a
+    página e o item); sem evidência, fica vazio (motor de estrutura, ME-06). A outra metade — o lido
+    pelo OCR só vai ao cabeçalho do PGN depois de confirmado — vem com o PGN do livro (ME-09).
 24. A estrutura é derivada: recalcula-se do livro; o que persiste é a decisão humana sobre ela
-    (motor de estrutura, ME-04c). A 23 vem com o cabeçalho de partida (ME-06).
+    (motor de estrutura, ME-04c).
