@@ -722,6 +722,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
 | ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
+| ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | o deste registro | — | ME-01 (os exemplos conferidos da M-07); usuário (a amostra da M-73) |
 
 ### Registro da ME-00a
 
@@ -1738,3 +1739,86 @@ calibração, não um limiar.
 
 **Falta** para fechar: a L-19 nos trancados (ME-01: o sal e a chave do usuário) e o julgamento da M-73
 pelo usuário. A ME-05b segue aberta pela L-16.
+
+### Registro da ME-09
+
+**Em andamento** (começou em 2026-12-06 com a ME-06 `em andamento` só pela L-19 e pela M-73, que
+esperam o usuário, por decisão dele — "Sim" a "Sigo para a ME-09?" —, como a ME-06 começou com a
+ME-05b aberta).
+
+**O que o usuário vê** (escrito antes, como a seção da fase pede):
+
+- No editor, o item de menu novo **"Exportar PGN do livro…"** ao lado do "Exportar PGN do
+  capítulo…"; os dois saem do mesmo escritor, que lê a árvore do motor (não mais o
+  `_Escritor._lances` do `pgn_io`), e o do livro roda fora da thread do Tk, pelo `j.task`, com o
+  progresso e o Cancelar.
+- **Uma partida por partida do livro**: `[SetUp "1"]` e `[FEN]` quando a partida não começa na
+  posição inicial, com o lado e o número de lance do livro (M-49); as variantes só nas partidas
+  `integra`; o comentário que abre uma variante no começo dela (`starting_comment`), e não no lance
+  de antes; o NAG escrito antes do primeiro lance (da partida ou da variante) no comentário inicial,
+  e não mais perdido; o rótulo do ramo ("a)") no comentário inicial da variante; o `(D)` como `$220`;
+  os NAG de lado pelo replay.
+- **A partida parcial avisada no próprio PGN**: até onde ela joga, com um comentário fixo no último
+  lance ("PyBoxEditor: a partida para aqui; …") e o texto do livro que segue, `Result "*"` e a tag
+  `[PyBoxEstado "parcial: <motivo>"]`; a `descritiva` e a `sem_posicao`, sem lances, com o texto em
+  comentário.
+- **Uma partida por exercício**: o `[FEN]` do diagrama com o lado do exercício (sem lado, nenhuma
+  convenção: sai sem posição, com o aviso), `[Round "capítulo.número"]`, o enunciado e a estipulação
+  no comentário inicial, a solução pareada (M-17) como a linha principal (em `1...` quando as negras
+  jogam); sem solução, nenhum lance e `{solução não encontrada no livro}`.
+- **Os cabeçalhos**: as sete tags sempre, com `?` no que falta; `Event` = o evento lido e
+  confirmado, senão o título do livro; `Round` = "capítulo.partida", **único no livro** (hoje
+  recomeça a cada capítulo); `[Annotator]` = o autor do livro; `White`/`Black` só da camada ou do
+  texto do usuário — o nome lido pelo OCR, ou de um bloco importado do documento editorial sem
+  `Origem.leitura` (o campo é da ME-08a), vai só como comentário.
+- **Nos comentários**, as figurinas viram as letras inglesas (o peão some) e `½-½` vira `1/2-1/2`; a
+  letra de peça na prosa nunca muda. Opção "Latin-1 (ChessBase)" no arquivo.
+
+**A base** é o `60e4c70` (suíte 4.725 passed na exportação limpa). A árvore do motor em `marcar`
+(`pgn_base.py` no scratchpad da sessão): **Dvoretsky** pela camada (as 815 páginas da ME-06; A =
+46.125 lances achados, `base_dvoretsky.json`) — 825 partidas, 535 `integra` com 22.135 lances e 290
+`parcial` com 20.161 (5.096 na linha principal); 632 partidas com cabeçalho; 650 exercícios, todos
+`sem_solucao`. **Yusupov CE1** pelo OCR (as 264 páginas de 2026-12-05) — 303 partidas, 224 `integra`
+com 3.568 lances e 79 `parcial` com 1.324 (641 na principal); 108 com cabeçalho; 233 exercícios (147
+pareados). O PGN de hoje só existe por capítulo, no editor.
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase):
+
+1. **Os testes** da Verificação da M-41 (`tests/test_estrutura_pgn.py`: `test_reabre_com_a_mesma_arvore`,
+   `test_parcial_avisa_e_nao_perde_texto`, `test_exercicio_com_e_sem_solucao`,
+   `test_sete_tags_e_round_unico`, `test_nome_do_ocr_so_confirmado`, `test_nag_antes_do_primeiro_lance`,
+   `test_latin1`) passam [CI], e o "Exportar PGN do livro…" roda no `j.task` (espião) [CI]. O
+   `core/pgn.py` (o PGN da janela principal) fica **sem diff** desde o `60e4c70`, e o
+   `test_f61_pgn.py` verde. Os testes de hoje do PGN do capítulo (`test_editor_pgn.py`) só mudam no
+   que esta seção anuncia (o `Round`, as tags, o lugar do comentário, a partida parcial), cada
+   mudança dita no commit.
+2. **Reabertura**: o PGN do Dvoretsky inteiro e o do Yusupov CE1, relidos pelo `chess.pgn`, dão
+   **zero erros de leitura**, o mesmo número de partidas, e em **todas** as partidas a árvore relida
+   é a escrita: os lances, o `starting_comment` de cada variante, o comentário de cada nó, os NAG
+   como conjunto e o FEN com o número inicial.
+3. **Contra os exemplos**: a árvore do PGN relido confere com a do gabarito do agente nos 10
+   exemplos abertos da M-74 em que a árvore do motor confere (10 de 10 hoje) — a escrita não perde
+   nenhum. Os exemplos da M-07 conferidos pelo usuário não existem: **pendente** da ME-01.
+4. **Os lances da árvore no PGN**, no Dvoretsky: o número de lances no PGN é **exatamente** o que a
+   regra leva da árvore — todos os de cada partida `integra`, e os da linha principal de cada
+   `parcial` até onde ela para —, e a fração ÷ A (46.125) se registra (descritiva; o teto é a soma
+   da base acima, 27.231 ÷ 46.125 = 59,0%, e a parada da parcial o baixa).
+5. **Nenhum nome do OCR sem confirmação**: no PGN do Yusupov (OCR), zero `White`/`Black` com nome
+   lido, e cada nome sugerido num comentário; no do Dvoretsky (camada), as 632 partidas com
+   cabeçalho levam os nomes nas tags.
+6. **A partida parcial não perde texto**: no Dvoretsky e no Yusupov, toda partida `parcial` tem o
+   comentário fixo, `Result "*"` e o `[PyBoxEstado]`, e todo o texto dos itens dela depois da parada
+   está no comentário (conferido por palavra).
+7. **Os exercícios**: uma partida por exercício nos dois livros (650 e 233), cada pareado com a
+   linha da solução jogada a partir do `[FEN]` do diagrama.
+8. **`Round` único** e as sete tags em toda partida dos dois PGN.
+9. **L-02**: o que a fase muda na árvore (o comentário inicial e o NAG inicial da variante, o NAG de
+   lado, o `(D)`, a parada da parcial) não muda marca nem ligação — o IR do Dvoretsky em `marcar`
+   igual ao da ME-06, a L-05 em 368 com a mesma lista, os 10 abertos exatos; o EPUB e o DOCX do
+   Dvoretsky iguais aos da base (fora a data de gravação).
+10. **p95 da M-82** ≤ 200 ms (base da ME-06: 11 / 10 / 13 ms); a **L-16**, descritiva (o teto é da
+    ME-05b).
+11. **M-73**: das partidas `integra` da amostra, quantas têm a árvore do gabarito — **pendente do
+    usuário**, que julga a amostra.
+12. **AbbyChessCraft**: o mesmo conjunto de 6 falhas.
+13. **A invariante 23** (a parte do PGN) no `CONTEXT.md`.
