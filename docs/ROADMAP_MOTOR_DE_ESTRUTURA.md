@@ -721,6 +721,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
+| ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -1613,3 +1614,44 @@ não rende sem mudar a saída: só ~500 dos 42.794 lances caem num nó que já e
 passo poupa 20% dos passos dele (~0,1 s), e o empate com 4 ou 3 meios-lances em vez de 8 derruba a L-05
 para 367.
 
+### Registro da ME-06
+
+**Em andamento** (começou em 2026-12-06 com a ME-05b `em andamento` só pela L-16, por decisão do
+usuário — "Continua com as implementações" —, como a ME-04b começou com a ME-04a aberta; a ME-04a
+segue `em andamento` pela decisão anterior).
+
+**A base** é o `fc9d9b1`, que tem o núcleo do `4044d75` (o diff entre os dois não toca `core`, `ui`
+nem `config`): os IR do Dvoretsky inteiro pela camada em `desligado` e em `marcar` gravados na ME-05b
+servem de base da L-02. **A função de parágrafo nos 10 exemplos abertos da M-74** (o gabarito do agente,
+`benchmarks/estrutura/gabarito_do_agente/`), com o motor da base: 55 de 73 parágrafos com a função do
+gabarito, **macro-F1 0,608** sobre as classes do gabarito — `principal` 0,923, `variante` 0,941, `misto`
+0,737, `comentario` 0,714, `""` 0,333 (8 das 10 legendas do diagrama, "16-46 W?", saem `comentario`; o
+manual, §4.6c (f), não dá função à marca da legenda), `cabecalho_partida` 0 (os 3 — "K.Behting 1906",
+"1/12. R.Réti 1929", "11/6. Moiseev-Botvinnik, USSR…" — saem `comentario` ou `misto`).
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase; a suíte da base é a do `fc9d9b1`,
+4.703 passed):
+
+1. **Os testes** nomeados na Verificação da M-14, da M-15, da M-16, da M-17 e da M-45 passam [CI].
+2. **M-15**: os limiares de recuo e de corpo se calibram nos **10 exemplos abertos** da M-74 e se
+   congelam por SHA num arquivo versionado **antes** de abrir os trancados; a medida nos abertos é a da
+   calibração, descritiva (a base, 0,608, está acima), e não conta como ganho.
+3. **L-19** nos **10 trancados** da M-74: o macro-F1 das funções da ME-06 **> o da ME-04a − 0,05** (o δ
+   da spec), pelo `julgamento.py --medir-trancadas`, que ganha nesta fase o macro-F1 ao lado da árvore
+   (só agregados). Os trancados ainda não existem (a ME-01 espera o sal e a chave do usuário): sem eles,
+   a L-19 fica **pendente**, e a fase não fecha.
+4. **M-73**: a amostra de 50 ramos e 20 partidas, com as âncoras congeladas na ME-04a, julgada às cegas
+   pelo usuário — "não piora" (os discordantes com Wilson). Pendente do usuário, como na ME-04a.
+5. **M-17 no Yusupov CE1**: precisão e recall dos pares exercício ↔ solução sobre a **população toda**
+   (os números de exercício e de solução se enumeram inteiros), conferidos pela solução legal a partir
+   do FEN do exercício, com o intervalo de Wilson — descritiva.
+6. **M-16 no Dvoretsky inteiro**: **nenhum** campo de cabeçalho sem âncora no texto (invariante 23).
+7. **L-02** contra os IR da base: o texto de todo bloco e o FEN de toda figura iguais; no `desligado`, a
+   única diferença é o `style["typography"]` novo da M-14; no `marcar`, além dele, só os campos
+   derivados da marca (`metadata.estrutura`, `style.chess_role`); a exportação não lê o `typography`
+   (o EPUB e o DOCX do Dvoretsky iguais aos da base); a rodada do corpus com as predições iguais.
+8. **p95 da M-82** ≤ 200 ms (base 10 / 11 / 18 ms).
+9. **AbbyChessCraft**: o mesmo conjunto de 6 falhas, com o `ParagrafoExportado` montando com os campos
+   novos do `Paragrafo` (M-14).
+10. **A invariante 23** (a parte da âncora) no `CONTEXT.md`.
+11. **L-16**, descritiva aqui (o teto é da ME-05b, que fica `em andamento` por ele; base 10,7–11,6%).
