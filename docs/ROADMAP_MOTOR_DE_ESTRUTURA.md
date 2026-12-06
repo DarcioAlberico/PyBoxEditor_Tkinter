@@ -1587,6 +1587,29 @@ seguintes jogando nos dois tabuleiros, a peça do replay entre as duas leituras)
 nenhum; a base, que chamava de `difere` todo diagrama diferente do replay, dava 51. Três
 `lado_sugerido`. **AbbyChessCraft**: as mesmas 6 falhas.
 
-**Falta**: o L-16 (0,5 a 0,9 s); a paridade de lado com os conjuntos versionados; a L-02
-do IR; o p95 da M-82; o termo "Ligação de diagrama" no `CONTEXT.md`.
+**Os outros limiares** (no `4044d75`, com o código desta fase):
+
+- **Paridade de lado (M-24)**, pelo `scripts/medidas/paridade_de_lado.py` (o livro lido pelo mesmo
+  caminho do conjunto, o `estruturar` em `marcar`, figura por figura pela página e pela ordem na
+  página): **Dvoretsky** (camada, o livro inteiro, SHA-256 `87dc42e2…f9179a`) — 1.235 de 1.235
+  ligadas com o lado da legenda, as 27 que o conjunto dá como "discordam" (o primeiro lance é de uma
+  hipótese do outro lado) também com o da legenda, nenhum `lado_sugerido` contra ela, nenhuma `Figura`
+  mudada pelo motor; **Yusupov CE1** (OCR, p. 30–45, `086ac316…e73b`) — 33 de 33, as 2 discordantes
+  com o da legenda, nenhum `lado_sugerido`, nenhuma figura mudada. **Paridade exata: passa.**
+- **L-02** contra os IR do `b9034df` (os da ME-05a, `scripts/processar_editorial.py`): o
+  **`desligado`** igual, fora o `metadata.source_path` (a pasta de saída); o **`marcar`** com o texto
+  dos 10.475 blocos e o FEN de toda figura iguais, e o JSON diferente só nos campos derivados da
+  marca — `metadata.estrutura` (`partida` em 1.838 blocos, `funcao` em 1.756, `confianca` em 1.608,
+  `profundidade` em 1.017) e `style.chess_role` (1.756) —, que são as regras da árvore desta fase (as
+  da L-05) mudando a função de parágrafos; a ligação não entra no IR. **Passa** no texto e no FEN; as
+  marcas mudam de propósito, como na ME-04c.
+- **p95 da M-82**: 10 / 11 / 18 ms (`posicao_apos`, `diagrama_dos_lances`, `legenda_sugerida`, no
+  maior capítulo do Dvoretsky; base 11 / 11 / 14). **Passa.**
+- **O termo "Ligação de diagrama"** no `CONTEXT.md`.
+
+**Falta**: só o L-16 (0,5 a 0,9 s; acima). O que sobra no `estruturar` é o custo de cada lance
+(resolver o texto, o SAN, o `push`) e a tokenização do livro; cortar trabalho por lance foi medido e
+não rende sem mudar a saída: só ~500 dos 42.794 lances caem num nó que já existe, o empate jogado em
+passo poupa 20% dos passos dele (~0,1 s), e o empate com 4 ou 3 meios-lances em vez de 8 derruba a L-05
+para 367.
 

@@ -354,3 +354,23 @@ def test_sinais_impressos_so_sugerem():
     estrutura, _ligs = _ligacao("t:Exercicio", _diagrama(fen, origem="convencao"), "Um texto qualquer.",
                                 "Schwarz am Zug, diz outro livro.")
     assert not [s for s in estrutura.suspeitas if s.codigo == "lado_sugerido"]
+
+
+def test_paridade_de_lado_pelo_conjunto():
+    """O script da paridade (M-24, ME-05b) casa a figura do conjunto pela página e pela ordem dela na
+    página, e conta o lado da legenda mantido também quando o primeiro lance é do outro lado ("Black
+    is planning 1...Kd7"), sem `lado_sugerido` e sem mudar a figura."""
+    from scripts.medidas.paridade_de_lado import paridade
+
+    from core.pagina import Paragrafo
+
+    fen = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"
+    outra = Figura(b"", 1, 1, fen="8/8/8/8/8/8/8/K6k w - - 0 1")
+    figura = Figura(b"", 1, 1, fen=fen, lado_a_jogar="w", lado_origem="legenda")
+    paginas = [PaginaExtraida(4, blocos=[Paragrafo("Diagram 1"), outra, figura,
+                                         Paragrafo("Black is planning 1...Kd7."), Paragrafo("1.e4 Kd7 2.Kf2 Ke6")])]
+    conjunto = {"figuras": [{"pagina": 5, "figura": 2, "legenda": "w", "primeiro_lance": "b"}]}
+    contagem = paridade(paginas, conjunto)["contagem"]
+    assert contagem["legendas"] == contagem["ligadas"] == contagem["lado_igual_a_legenda"] == 1
+    assert contagem["discordantes_com_o_lado_da_legenda"] == 1
+    assert contagem["lado_sugerido_contra_a_legenda"] == contagem["figuras_mudadas_pelo_motor"] == 0

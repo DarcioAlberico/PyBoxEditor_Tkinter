@@ -115,6 +115,12 @@ de implementação pertencem às specs e aos ADRs.
   `comentario`, `titulo`…), com sinal e confiança (`MarcaDeEstrutura`, no IR em
   `metadata["estrutura"]` e projetada em `style["chess_role"]`); distinta do `papel` do IR
   (cabeçalho, rodapé, legenda), que tem precedência; nunca muda o texto.
+- **Ligação de diagrama**: o veredito de uma figura de tabuleiro contra a árvore — `confere` (a
+  posição é a de um nó, com o caminho até ele em SAN), `difere` (até duas casas diferentes da posição
+  do texto, com a peça do replay entre as duas leituras da casa), `difere_por_marca`, `posicao_nova`,
+  `indeciso`, `sem_lance` — e a orientação e o lado que o replay escolhe (`LigacaoDeDiagrama`,
+  `core/estrutura/ligacao.py`). Só sugere: a figura nunca muda por ela; o lado da legenda vence o do
+  lance, e o conflito vira `lado_sugerido` (M-24).
 
 ## Invariantes do domínio
 
