@@ -331,6 +331,11 @@ def pagina_extraida_para_pagina(pagina, *, document_id: str = "document") -> Edi
             # A junção entre páginas (M-19) também só quando há.
             if getattr(legado, "juncoes", None):
                 style["junctions"] = [list(item) for item in legado.juncoes]
+            # A tipografia da camada (ME-06, M-14) também: é o sinal de função da M-15, e sem ela o
+            # documento reaberto o perderia.
+            tipografia = tipografia_do_paragrafo(legado)
+            if tipografia:
+                style["typography"] = tipografia
             metadata = {"legacy_type": tipo, "top": legado.topo, "bottom": legado.pe,
                         # As linhas impressas de que este parágrafo saiu: o
                         # começo de cada uma no texto e o registro de
@@ -667,7 +672,32 @@ def _bloco_de_volta(block: EditorialBlock, *, estado_da_revisao: bool = False) -
         # O cabeçalho voltava parágrafo comum, e entrava no corpo do livro (RG-17, R-36).
         papel=block.kind if block.kind in PAPEIS_DO_PARAGRAFO else "",
         juncoes=[(int(d), int(n), int(c)) for d, n, c in estilo.get("junctions") or []],
+        **_tipografia_de_volta(estilo.get("typography")),
     )
+
+
+def tipografia_do_paragrafo(paragrafo: Any) -> dict:
+    """O `style["typography"]` de um parágrafo do leitor (ME-06 do motor de estrutura, M-14): o
+    corpo, o recuo e a fonte que a camada leu; vazio quando ela não leu nenhum (o OCR, a legenda, o
+    parágrafo montado à mão), e então o IR não leva a chave."""
+    saida: dict = {}
+    corpo, recuo = getattr(paragrafo, "corpo", None), getattr(paragrafo, "recuo", None)
+    if corpo is not None:
+        saida["size"] = float(corpo)
+    if recuo is not None:
+        saida["indent"] = float(recuo)
+    if getattr(paragrafo, "fonte", ""):
+        saida["font"] = str(paragrafo.fonte)
+    return saida
+
+
+def _tipografia_de_volta(tipografia: Any) -> dict:
+    """Os campos do `Paragrafo` a partir do `style["typography"]`; nada quando o IR não o tem."""
+    if not isinstance(tipografia, Mapping):
+        return {}
+    corpo, recuo = tipografia.get("size"), tipografia.get("indent")
+    return {"corpo": None if corpo is None else float(corpo), "recuo": None if recuo is None else float(recuo),
+            "fonte": str(tipografia.get("font") or "")}
 
 
 def _inteiro_ou_nada(valor: Any) -> int | None:

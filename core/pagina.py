@@ -107,6 +107,15 @@ class Paragrafo:
     #: comprimento do texto já não é o gravado (o texto mudou depois dela). Último campo de
     #: propósito: o `ParagrafoExportado` do AbbyChessCraft herda deste.
     juncoes: List[Tuple[int, int, int]] = field(default_factory=list)
+    #: A tipografia da primeira linha impressa, que a camada do PDF sabe e o OCR não (ME-06 do motor
+    #: de estrutura, M-14): o corpo da letra em pontos; o recuo **em corpos**, relativo à margem da
+    #: coluna (`_Metricas.margem`: o recuo absoluto não se compara entre páginas pares e ímpares); e
+    #: o nome da fonte. `None`/`""` no que não veio de `_paragrafos` — o OCR, a legenda, o cabeçalho
+    #: e o que se monta à mão. São sinal de função de parágrafo (M-15), nunca de texto. Últimos e com
+    #: padrão, depois da junção: o `ParagrafoExportado` do AbbyChessCraft monta por palavra-chave.
+    corpo: Optional[float] = None
+    recuo: Optional[float] = None
+    fonte: str = ""
 
     @property
     def linhas_impressas(self) -> int:

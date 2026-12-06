@@ -95,3 +95,99 @@ def test_continuacao_sem_rotulo():
     ramos = _ramos(partida.principal)["Nf6"]
     assert (["a6", "Ba4", "Nf6", "O-O"], "a", False) in ramos
     assert (["d6", "d4"], "b", False) in ramos
+
+
+# ----------------------------------------------------------------------
+# ME-06, M-14: a tipografia da camada no `Paragrafo` e no IR
+# ----------------------------------------------------------------------
+
+def test_paragrafo_montado_a_mao():
+    """Os campos novos (corpo, recuo, fonte) vêm por último e com padrão: o parágrafo montado à mão,
+    por posição ou por palavra-chave, e a subclasse com campos próprios (o `ParagrafoExportado` do
+    AbbyChessCraft) continuam montando, sem tipografia."""
+    from dataclasses import dataclass, field, fields
+
+    from core.pagina import Paragrafo
+
+    simples = Paragrafo("texto", False, 2)
+    assert (simples.corpo, simples.recuo, simples.fonte) == (None, None, "")
+    assert [f.name for f in fields(Paragrafo)][-3:] == ["corpo", "recuo", "fonte"]
+
+    @dataclass
+    class Exportado(Paragrafo):
+        duvidosos: list = field(default_factory=list)
+
+    exportado = Exportado(texto="x", negrito=[(0, 1)], duvidosos=[(0, 1)], corpo=9.5)
+    assert (exportado.corpo, exportado.recuo, exportado.fonte, exportado.duvidosos) == (9.5, None, "", [(0, 1)])
+
+
+def _linha_impressa(texto, x0, y0, corpo=10.0, fonte="ABCDEF+Minion-Regular"):
+    from core import pdf_nativo
+
+    glifos = [pdf_nativo._Glifo(c, x0 + 5.0 * k, y0, x0 + 5.0 * (k + 1), y0 + corpo, y0 + 0.8 * corpo, corpo,
+                                fonte, False, (0, 0)) for k, c in enumerate(texto)]
+    return pdf_nativo._Linha(glifos, texto, [False] * len(texto), 0, x0, y0, x0 + 5.0 * len(texto), y0 + corpo,
+                             y0 + 0.8 * corpo, corpo, [False] * len(texto))
+
+
+def _pagina_de_linhas(margem):
+    """Uma coluna com a margem em `margem`: um parágrafo recuado de 10,9 pt, outro na margem."""
+    from core import pdf_nativo
+
+    recuo = 10.9
+    textos = [(recuo, "Recuada abre o primeiro paragrafo da coluna"), (0, "e segue na margem da coluna toda"),
+              (0, "e acaba aqui."), (recuo, "Outra recuada abre o segundo paragrafo daqui"),
+              (0, "com mais uma linha na margem."), (0, "e a ultima.")]
+    linhas = [_linha_impressa(t, margem + dx, 100.0 + 12.0 * k) for k, (dx, t) in enumerate(textos)]
+    return pdf_nativo._paragrafos(linhas, pdf_nativo._metricas(linhas), 1.0, None)
+
+
+def test_recuo_relativo_a_margem():
+    """O recuo vai em corpos a partir da margem da coluna: a página par e a ímpar, com margens
+    diferentes, dão o mesmo recuo; o corpo vai em pontos, e a fonte sem o prefixo de subconjunto."""
+    par, impar = _pagina_de_linhas(50.0), _pagina_de_linhas(72.0)
+    assert [p.recuo for p in par] == [p.recuo for p in impar] == [1.09, 1.09]
+    assert {p.corpo for p in par + impar} == {10.0}
+    assert {p.fonte for p in par + impar} == {"Minion-Regular"}
+
+
+def test_tipografia_ida_e_volta_no_ir():
+    """O IR leva `style["typography"]` só quando a camada leu a tipografia, e a volta a repõe (senão
+    o documento reaberto perde o sinal da M-15); a junção conserva a primeira linha de antes."""
+    from core import pdf_nativo
+    from core.editorial_adapters import blocos_de_volta, pagina_extraida_para_pagina
+    from core.pagina import PaginaExtraida, Paragrafo
+
+    antes = Paragrafo("the game went 12.Qc3 Re6+", corpo=9.5, recuo=1.09, fonte="Minion-Regular")
+    depois = Paragrafo("and then 13.Kf7 won.", corpo=9.0, recuo=0.0, fonte="Minion-Italic")
+    paginas = [PaginaExtraida(numero=10, blocos=[Paragrafo("Title.", titulo=True), antes]),
+               PaginaExtraida(numero=11, blocos=[depois, Paragrafo("Next.")])]
+    assert pdf_nativo.juntar_entre_paginas(paginas) == 1
+    assert (antes.corpo, antes.recuo, antes.fonte) == (9.5, 1.09, "Minion-Regular")
+    ir = pagina_extraida_para_pagina(paginas[0])
+    assert [b.style.get("typography") for b in ir.blocks] == [
+        None, {"size": 9.5, "indent": 1.09, "font": "Minion-Regular"}]
+    _bloco, volta = blocos_de_volta(ir)[1]
+    assert (volta.corpo, volta.recuo, volta.fonte) == (9.5, 1.09, "Minion-Regular")
+    _bloco, titulo = blocos_de_volta(ir)[0]
+    assert (titulo.corpo, titulo.recuo, titulo.fonte) == (None, None, "")
+
+
+def test_papel_tem_precedencia():
+    """M-45: o parágrafo com `papel` do IR (cabeçalho, rodapé, legenda) não entra no motor nem recebe
+    função; o mesmo texto sem `papel` recebe a dele."""
+    from core.estrutura import da_pagina
+    from core.estrutura.motor import estruturar
+    from core.pagina import PaginaExtraida, Paragrafo
+
+    def marcas(papel):
+        pagina = PaginaExtraida(numero=3, blocos=[Paragrafo("Game 1", titulo=True),
+                                                  Paragrafo("1.e4 e5 2.Nf3 Nc6", papel=papel),
+                                                  Paragrafo("3.Bb5 a6")])
+        itens, chaves = da_pagina.itens_e_chaves([pagina])
+        estrutura = estruturar(itens, idioma="en", modo="marcar")
+        return {chaves[k]: m.funcao for k, m in estrutura.marcas.items()}
+
+    assert (3, 1) not in marcas("caption")
+    assert marcas("caption")[(3, 2)] == "comentario"
+    assert marcas("")[(3, 1)] == "principal"

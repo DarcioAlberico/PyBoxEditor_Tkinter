@@ -1992,8 +1992,26 @@ def _paragrafos(linhas: Sequence[_Linha], m: _Metricas, escala: float, lex
             italico=[] if titulo else _trechos_negritos(texto, italico),
             topo=int(min(linha.y0 for linha in grupo) * escala),
             pe=int(round(max(linha.y1 for linha in grupo) * escala)),
-            inicios=inicios, registros=[]))
+            inicios=inicios, registros=[], **_tipografia(grupo[0], m)))
     return saida
+
+
+def _tipografia(linha: _Linha, m: _Metricas) -> Dict[str, object]:
+    """
+    O corpo, o recuo e a fonte da primeira linha de um parágrafo (ME-06 do
+    motor de estrutura, M-14): o corpo em pontos; o recuo em corpos da própria
+    linha, a partir da margem da coluna (`_Metricas.margem`), para que a página
+    par e a ímpar se comparem; a fonte que escreve mais caracteres da linha,
+    sem o prefixo de subconjunto (`ABCDEF+`). Arredondados, para o IR sair
+    igual em duas leituras do mesmo PDF.
+    """
+    corpo = float(linha.tamanho) if linha.tamanho > 0 else None
+    margem = m.margem.get(linha.coluna, linha.x0)
+    recuo = round((linha.x0 - margem) / corpo, 2) if corpo else None
+    fontes = collections.Counter(g.fonte.split("+", 1)[-1] for g in linha.glifos
+                                 if g.fonte and not g.c.isspace())
+    fonte = max(fontes, key=lambda f: (fontes[f], f)) if fontes else ""
+    return {"corpo": round(corpo, 2) if corpo else None, "recuo": recuo, "fonte": fonte}
 
 
 # ----------------------------------------------------------------------
