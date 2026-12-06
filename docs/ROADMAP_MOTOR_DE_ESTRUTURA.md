@@ -722,7 +722,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
 | ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
-| ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a regra da parcial no PGN, o limiar 3; a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
+| ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
 
 ### Registro da ME-00a
 
@@ -1880,6 +1880,10 @@ pareados). O PGN de hoje só existe por capítulo, no editor.
    a decisão:** escrever a árvore inteira da parcial (com o aviso, sem parar) dá 10 de 10, e leva ao
    PGN 42.296 lances do Dvoretsky (91,7% de A) e 4.892 do Yusupov (40,5%), contra 21.300 (46,2%) e
    3.072 (25,5%) da regra da spec. A escolha entre as duas é do usuário: ela muda a M-41.
+   **Decisão do usuário (2026-12-06): "Mantenha o que diz a spec"** — a M-41 fica como está (a
+   parcial para na quebra, variante só de `integra`), e o limiar 3 fica **não passa, aceito**: a
+   perda é a da regra, medida e registrada, e não um defeito da escrita (pela árvore inteira, a
+   escrita dá 10 de 10).
 4. **Os lances da árvore no PGN**, no Dvoretsky: **21.300**, exatamente o que a regra leva (todos os
    das 476 `integra` e os da linha principal das 350 `parcial` até a parada); **÷ A = 46,2%**
    (Yusupov 3.072, 25,5%). Abaixo do teto de 59,0% da base porque o lance ilegal da linha principal
@@ -1905,5 +1909,5 @@ pareados). O PGN de hoje só existe por capítulo, no editor.
 12. **AbbyChessCraft**: as mesmas 6 falhas (2.914 passed). **Passa.**
 13. **A invariante 23** inteira no `CONTEXT.md`, e o termo "PGN do livro". **Feito.**
 
-**Falta** para fechar: a decisão do usuário sobre a regra da parcial (o limiar 3), os exemplos
-conferidos da M-07 (ME-01) e a amostra da M-73.
+**Falta** para fechar: a amostra da M-73 (usuário). Os exemplos conferidos da M-07 ficam
+"pendente de" ME-01; a regra da parcial está decidida (limiar 3 aceito pelo usuário).
