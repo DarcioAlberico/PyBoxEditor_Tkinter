@@ -1258,7 +1258,10 @@ A série os aceita conscientemente; cada um está mitigado onde dá, e o resto f
 - **D-3.** Se o modo `aplicar` (correção automática) entra em algum caso, mesmo passando o L-06.
   Espera: ME-10; com "não", a ME-10 fecha "recusada pelo usuário" e o modo fica em `propor`.
 - **D-4.** Se o motor sai ligado (`propor`) por padrão na janela, perguntada no fecho da ME-08b com o
-  L-18 (código a código). Sem resposta, fica `desligado` e a pergunta vai a uma PD.
+  L-18 (código a código). Sem resposta, fica `desligado` e a pergunta vai a uma PD. **Decidida em
+  2026-12-07** (fecho da ME-08b): `propor` por padrão, com só o `lado_sugerido` das páginas lidas pelo OCR
+  na fila (`CODIGOS_NA_FILA`); os outros códigos ficam no relatório. O `lado_sugerido` não passou o L-18:
+  é decisão do usuário contra a medida, registrada no roadmap.
 - **D-6.** Se o projeto pode baixar PGN público das partidas que os livros comentam, como gabarito
   da linha principal (só cabeçalho e lances; nada do texto do livro). Sem ela, a árvore só se mede
   no gabarito da D-1. Espera: nenhuma fase; amplia a ME-01.

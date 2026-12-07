@@ -724,7 +724,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
 | ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
-| ME-08b | em andamento | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a D-4, com o L-18) |
+| ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
 
 ### Registro da ME-00a
 
@@ -2027,7 +2027,7 @@ pela amostra da M-73 (decisão do usuário de seguir, como a ME-04b fechou com a
 
 ### Registro da ME-08b
 
-**Em andamento** (começou em 2026-12-07, a pedido do usuário — "Push e ME-08b" —, logo depois da
+**Fechada** (começou em 2026-12-07, a pedido do usuário — "Push e ME-08b" —, logo depois da
 ME-08a fechada; a ME-09 segue `em andamento` só pela amostra da M-73).
 
 **As entradas novas da fila e do relatório** (escritas antes, como a seção da fase pede):
@@ -2170,5 +2170,19 @@ de hoje tem 1 item (na camada a fila nasce do zero); as suspeitas do motor: `lan
 9. **p95 da M-82**: 16 / 15 / 29 ms. **Passa.**
 10. **AbbyChessCraft**: as mesmas 6 falhas (2.914 passed). **Passa.**
 
-**Falta** para fechar: a D-4 (a resposta do usuário). Com "nenhum código", o limiar 4 deixa de valer
-para o padrão da janela (a fila de hoje segue igual); com códigos ligados, ele se refaz só com eles.
+**A D-4 do usuário (2026-12-07)**: "Ligar algum" e, perguntado qual, "Só o lado_sugerido pelo OCR".
+Fica assim: a janela sai em **`propor` por padrão** (`config.settings.PADRAO_DO_MOTOR`; sem a chave nas
+preferências, `propor`; o valor desconhecido segue `desligado`), e a fila recebe **só o
+`lado_sugerido` das páginas lidas pelo OCR** (`core.editorial_review.CODIGOS_NA_FILA`); todos os
+outros códigos, nos dois caminhos, ficam só no relatório. **O `lado_sugerido` não passou o L-18** (11
+de 13 concordes, 17 divergências; o limite de Wilson fica abaixo de 0,80 mesmo com todas a favor): é
+decisão do usuário contra a medida, registrada como a da regra da parcial na ME-09. O custo dele é 0,095
+item por página pelo OCR (59 nas 618 páginas do Yusupov e da Nunn). O livro exportado não muda (o EPUB e
+o DOCX saem iguais aos do `desligado`); o IR ganha as marcas, e cada leitura da janela paga o motor (na
+camada, os 11% do Dvoretsky da L-16; no OCR, menos de 0,1%).
+
+**O limiar 4 refeito com a D-4**: nas 4 páginas, nenhum item do motor entra (nenhuma delas tem
+`lado_sugerido`), e a frente da fila volta a **17/17** com o primeiro erro real na posição 1. **Passa**
+na configuração que sai.
+
+**Fechada em 2026-12-07**, com a D-4 decidida.

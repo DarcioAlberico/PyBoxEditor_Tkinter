@@ -345,6 +345,23 @@ def build_review_queue(document: EditorialDocument, *,
     return ReviewQueue(result)
 
 
+#: Os códigos do motor que vão à fila em `propor`, por caminho de leitura da página — a D-4 do usuário
+#: (2026-12-07), código a código: só o `lado_sugerido` das páginas lidas pelo OCR. O L-18 não o aprovou
+#: (11 de 13 concordes no julgamento cego, com 17 divergências: o limite de Wilson fica abaixo de 0,80
+#: mesmo com todas elas a favor); o usuário o ligou sabendo disso. Os outros códigos ficam só no relatório.
+CODIGOS_NA_FILA: dict[str, frozenset] = {"ocr": frozenset({"lado_sugerido"}), "camada": frozenset()}
+
+
+def caminho_da_leitura(leitura: str) -> str:
+    """`camada` para a página lida do texto do PDF; `ocr` para o resto (a imagem)."""
+    return "camada" if leitura == "camada" else "ocr"
+
+
+def vai_a_fila(codigo: str, leitura: str) -> bool:
+    """A suspeita deste código, numa página desta leitura, vai à fila em `propor` (a D-4)?"""
+    return codigo in CODIGOS_NA_FILA.get(caminho_da_leitura(leitura), frozenset())
+
+
 #: Quantas suspeitas de um código entram na fila por capítulo (M-42): o resto vira "e mais k".
 TETO_POR_CODIGO_E_CAPITULO = 200
 #: A chave do bloco onde a revisão guarda os ids das suspeitas dispensadas (M-42): a fila as filtra.
@@ -390,6 +407,9 @@ def itens_do_motor(document: EditorialDocument) -> list[ReviewItem]:
         page, block = alvos[suspeita.ancora.item]
         if block is None:
             continue
+        leitura = str(((page.observations or {}).get("legacy_page") or {}).get("leitura") or "imagem")
+        if not vai_a_fila(suspeita.codigo, leitura):
+            continue                                # a D-4: este código fica só no relatório
         contagem[suspeita.codigo] = contagem.get(suspeita.codigo, 0) + 1
         grupo = (suspeita.codigo, capitulos.get(page.page_index, 0))
         lista = por_grupo.setdefault(grupo, [])

@@ -282,6 +282,36 @@ def test_volta_descartada_se_o_projeto_mudou():
 COM_ILEGAL = [("Kasparov – Karpov", {}), ("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4", {}),
               ("White is better.", {})]
 
+#: A D-4 do usuário (2026-12-07): o que vai à fila em `propor`, guardado antes do fixture.
+from core.editorial_review import CODIGOS_NA_FILA as _D4  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _todos_os_codigos(monkeypatch):
+    """O mecanismo da fila se testa com todos os códigos ligados nos dois caminhos; a D-4, que liga só o
+    `lado_sugerido` pelo OCR, tem o teste dela (`test_d4_so_o_lado_sugerido_pelo_ocr`)."""
+    from core import editorial_review
+    from core.estrutura.modelo import CODIGOS
+
+    todos = frozenset(CODIGOS)
+    monkeypatch.setattr(editorial_review, "CODIGOS_NA_FILA", {"ocr": todos, "camada": todos})
+
+
+def test_d4_so_o_lado_sugerido_pelo_ocr(monkeypatch):
+    """A D-4 (o usuário, 2026-12-07): em `propor`, a fila recebe só o `lado_sugerido` das páginas lidas
+    pelo OCR; o `lance_ilegal` não vai à fila em caminho nenhum, e na camada nada vai. A janela sai em
+    `propor` quando as preferências não dizem."""
+    from config.settings import PADRAO_DO_MOTOR, modo_do_motor
+    from core import editorial_review
+    from core.editorial_review import build_review_queue, vai_a_fila
+
+    monkeypatch.setattr(editorial_review, "CODIGOS_NA_FILA", _D4)
+    assert vai_a_fila("lado_sugerido", "imagem") and not vai_a_fila("lado_sugerido", "camada")
+    assert not vai_a_fila("lance_ilegal", "imagem") and not vai_a_fila("lance_ilegal", "camada")
+    for leitura in ("camada", "imagem"):
+        assert not _do_motor(build_review_queue(_em_propor(COM_ILEGAL, leitura=leitura)))
+    assert PADRAO_DO_MOTOR == "propor" and modo_do_motor({}) == "propor"
+
 
 def _em_propor(paragrafos, **kw):
     doc = _documento(paragrafos, **kw)

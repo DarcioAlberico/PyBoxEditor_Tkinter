@@ -64,7 +64,12 @@ def conferir_estrutura(paginas, modo: str, idioma: str, handle) -> dict | None:
         return {"falhou": True}
     na_fila = None
     if modo == "propor":
-        na_fila = sum(1 for s in estrutura.suspeitas if classe_do_codigo(s.codigo, s.motivo) != "informa")
+        from core.editorial_review import vai_a_fila
+
+        # Só os códigos que a D-4 liga, pela leitura da página de cada suspeita.
+        leituras = {int(p.numero): str(getattr(p, "leitura", "imagem") or "imagem") for p in paginas}
+        na_fila = sum(1 for s in estrutura.suspeitas if classe_do_codigo(s.codigo, s.motivo) != "informa"
+                      and vai_a_fila(s.codigo, leituras.get(s.ancora.pagina, "imagem")))
     return {"estrutura": estrutura, "itens": itens, "tempo_s": time.perf_counter() - inicio, "na_fila": na_fila}
 
 

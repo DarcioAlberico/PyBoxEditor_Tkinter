@@ -137,7 +137,8 @@ def test_valor_mudado_apaga_derivados(tmp_path):
 def test_chave_desconhecida_vira_desligado(caplog):
     from config.settings import modo_do_motor
 
-    assert modo_do_motor({}) == "desligado" and modo_do_motor(None) == "desligado"
+    # Sem a chave, o padrão da D-4 (ME-08b): `propor`; o valor desconhecido continua `desligado`.
+    assert modo_do_motor({}) == "propor" and modo_do_motor(None) == "propor"
     assert modo_do_motor({"motor_de_estrutura": "marcar"}) == "marcar"
     with caplog.at_level(logging.WARNING):
         assert modo_do_motor({"motor_de_estrutura": "aplicar-tudo"}) == "desligado"

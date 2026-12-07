@@ -136,14 +136,19 @@ class Settings:
 
 #: A chave do modo do motor de estrutura no nível de cima das preferências (ME-04c, M-39).
 CHAVE_DO_MOTOR = "motor_de_estrutura"
-#: Os modos que existem; o padrão é o primeiro.
+#: Os modos que existem.
 MODOS_DO_MOTOR = ("desligado", "marcar", "propor")
+#: O modo quando as preferências não dizem: `propor`, pela D-4 do usuário (2026-12-07, ME-08b) — o
+#: motor confere a estrutura em toda leitura da janela, e a fila recebe só os códigos que a D-4 ligou
+#: (`core.editorial_review.CODIGOS_NA_FILA`). O livro exportado não muda (o EPUB e o DOCX saem iguais
+#: aos do `desligado`); o IR ganha as marcas. Quem quiser o de antes grava `desligado` nas preferências.
+PADRAO_DO_MOTOR = "propor"
 
 
 def modo_do_motor(settings) -> str:
-    """O modo do motor de estrutura das preferências: `desligado` quando a chave falta, e também
-    quando o valor é desconhecido — com WARNING, para quem editou o arquivo à mão saber."""
-    valor = settings.get(CHAVE_DO_MOTOR, MODOS_DO_MOTOR[0]) if settings is not None else MODOS_DO_MOTOR[0]
+    """O modo do motor de estrutura das preferências: `PADRAO_DO_MOTOR` quando a chave falta, e
+    `desligado` quando o valor é desconhecido — com WARNING, para quem editou o arquivo à mão saber."""
+    valor = settings.get(CHAVE_DO_MOTOR, PADRAO_DO_MOTOR) if settings is not None else PADRAO_DO_MOTOR
     if valor in MODOS_DO_MOTOR:
         return valor
     log.warning("modo do motor de estrutura desconhecido nas preferências (%r): fica desligado", valor)
