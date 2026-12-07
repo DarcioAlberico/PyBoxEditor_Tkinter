@@ -714,6 +714,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
+| ME-02a | em andamento | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft | o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -2435,3 +2436,88 @@ pela legalidade, nenhum perdido nem mudado); **4: o p95 do giro é 0,45°**, e a
 
 **Fechada em 2026-12-07**, com a M-59 feita e a M-38 transferida pela condição da fase, sem a ME-02b.
 Suíte da exportação limpa: 4.775 passed.
+
+### Registro da ME-02a
+
+**Em andamento** (começou em 2026-12-07, a pedido do usuário — "Push e ME-02a" —, com a ME-16 fechada e
+no origin). Corre em paralelo ao núcleo (ME-00e fechada); a ME-02b, que as próximas do núcleo (ME-11a,
+ME-12) pedem, vem depois dela.
+
+**O que muda:**
+
+- `config.paths.deposito_de_predicoes()` (`PYBOXEDITOR_DEPOSITO_DIR`, reapontada pelo `conftest`).
+- `core/por_construcao.py`: os níveis da M-03 (N0 a N3, e o N4 nos dois pontos, 150 e 134 dpi, medidos
+  à parte e juntos), em Pillow e `numpy.random.Generator(PCG64)` com a semente de
+  `sha256(semente, página, nível)`, e a mesma afim levada às caixas da verdade; a verdade da camada (as
+  linhas da `rawdict` pelo `EQUIVALENTES` antes do NFKC e da ligadura; a página com glifo fora do mapa
+  sai, contada); o casamento húngaro por IoU ≥ 0,5, com o 1:n; o depósito de predições (a chave da
+  M-69, e a medida para quando o SHA de uma imagem diverge do manifesto); a recusa fora das versões do
+  `constraints.txt`.
+- Um gancho em `livro.extrair_pagina`, do tipo do `podar`, que devolve as linhas (topo, esquerda,
+  altura, coluna, texto) antes das passadas. Sem o gancho, a leitura é a de hoje (L-02).
+- `core/coleta.py`: o `Coletor` ganha `origem_sha256`, que vai ao nome do arquivo e atravessa o
+  `promover`, e recusa as páginas dos PDFs dos dois corpora e das réguas externas pelo SHA-256 (M-26).
+- `scripts/medidas/medir_por_construcao.py` (as três medidas da M-09, separadas) e
+  `scripts/medidas/medir_simbolos.py` (M-03 e M-04: recall e precisão por classe dada a segmentação
+  certa, a confusão por par, AUROC e ECE por família); a saída em `benchmarks/por_construcao/`, só
+  números, prefixos, SHA e caixas.
+
+**A base** (`1aefa9b`):
+
+- **Nenhum corpus por construção** existe; a única régua de leitura é o real: as 4 páginas do corpus,
+  CER 0,91% (47 erros de caractere; rodadas `2026-12-07-171501` e `-171612`, predições `730dbcf656b1`).
+- **O livro**: o Dvoretsky (`87dc42e279f7cd91…`, 816 páginas, aceito inteiro pela camada, a figurina no
+  mapa). Os 15 capítulos começam nas páginas 17, 156, 175, 194, 219, 256, 284, 327, 350, 556, 580, 613,
+  642, 674 e 709 (o título "Chapter N" fora do sumário); o 1 (139 páginas) e o 9 (206) são os grandes.
+- **Os pesos do L-10**: `6b613d072843194d…` (produção) e `1a5300573d2b3c34…` (o retreino de 11-09,
+  recusado pela notação no real: 0,97% → 1,99% na medida de 11-12).
+- **As 13 páginas rotuladas**: as de `calibracao_de_pagina.paginas_rotuladas()` (14 nesta máquina)
+  menos a `Box/XADREZ_BÁSICO…pg003`, que é régua externa (L-12). Duas delas (`A Matter of Endgame
+  Technique… pg100` e `Grandmaster versus Amateur pg012`) estão só na árvore do usuário, fora do git.
+
+**O conjunto, fixado antes de medir:** 150 páginas do Dvoretsky sorteadas pela semente pública **2**
+entre as elegíveis (da página 17 em diante, com texto na camada; a que tem glifo fora do mapa sai e é
+contada, e o sorteio repõe); dividido **por capítulo**: os capítulos em ordem de
+HMAC-SHA256(sal, capítulo) vão ao `teste` até ele ter ≥ 50 das 150 páginas, e o resto é o `dev`. O sal é
+gerado uma vez (`secrets`), mora em `gabarito_trancado_dir()` e não se imprime; o git leva só as páginas
+do `dev`, a contagem do `teste` e o SHA-256 da lista dele. O contador `consultas_ao_teste` começa em 0
+com m = 6; o `--teste` grava no registro só o bit, a estimativa pontual e o SHA-256 do JSON completo,
+que fica em `pasta_das_rodadas()/selado/`. A ME-02a **não consulta** o `teste`.
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase):
+
+1. **Os testes [CI]**, em `tests/test_por_construcao.py`: `test_rotulo_vem_do_mapa` e
+   `test_niveis_reproduziveis` (M-03, PDF sintético em `tmp_path` com a `SkakNew-Figurine` e a
+   `NotoSansSymbols2` do repositório), `test_funcao_da_camada_recusada`, `test_casamento_hungaro` e
+   `test_glifo_fora_do_mapa_sai` (M-09), `test_deposito_reaproveita` e `test_sha_divergente_para`
+   (M-69), `test_coletor_recusa_corpus` e `test_promover_preserva_a_origem` (M-26). Cada um falha
+   sobre o código da base (o controle).
+2. **L-02 do gancho**: com o gancho desligado, a rodada do corpus nas duas configurações dá as
+   predições `730dbcf656b1`; com ele ligado, também (o gancho só observa).
+3. **L-11, a verdade da camada**: 20 páginas do `dev` sorteadas (semente 11), a verdade de cada uma
+   conferida contra a página renderizada por um agente pelo protocolo da M-75, e os 20 FEN à vista;
+   **≤ 1 discrepância a cada 1.000 caracteres**. Se passa disso, corrige-se o extrator antes de medir
+   qualquer outra coisa.
+4. **A fumaça do L-10** (M-69): 15 páginas do `dev` (semente 69), nos seis pontos (N0 a N3, N4 a 150 e
+   a 134 dpi), nos três braços — produção, recusado e o A/A (produção com outra semente de degradação,
+   **7**). Passa quando o recusado sai **pior na notação** que a produção na estimativa pontual e o
+   intervalo do A/A inclui o zero; senão a fase **fecha cedo**, "o por construção não decide", e as
+   melhorias da Onda 4 fecham "recusada: a régua não decide".
+5. **L-10, no `dev` inteiro**: (a) o intervalo de 95% da notação (bootstrap pareado, a página como
+   cluster com os níveis dentro dela, B = 10.000, semente 10, sobre a razão de somas de erros por
+   caractere de notação nas linhas casadas da medida (a) da M-09, o reconhecimento) **exclui o zero no
+   sentido da piora**; (b) o do A/A **inclui o zero**. Os dois,
+   ou a fase fecha "o por construção não decide".
+6. **L-09**: os níveis ficam os da M-03 (a tabela é fechada); a calibração nas 13 rotuladas diz, por
+   página, o nível que casa com ela pela taxa de acerto dada a segmentação certa (`medir_simbolos`), e
+   se alguma cai fora de [N0, N4] a fase para e vai ao usuário (mudar a M-03 é mudar a spec). A
+   conferência, **só nas 4 do corpus**: o CER do nível mais leve ≤ o CER real ≤ o do mais pesado, em
+   prosa e em notação, **e** os 10 pares de confusão mais frequentes no real entre os 20 primeiros do
+   nível que casa com ele.
+7. **O registro leva**: as três medidas da M-09 separadas (reconhecimento, ordem por τ de Kendall, fim
+   a fim) por nível; o **pareto por causa** dos erros do real e do `dev`; a tabela do `6b613d…` por
+   nível e por "fonte vista no treino" — que sem a M-26 nos recortes da base e sem a M-51 (ME-02b) sai
+   **`desconhecida`** para as fontes do Dvoretsky, e diz isso; o tempo de parede de cada braço; e, se a
+   execução em paralelo entrar, a L-02 dela contra a serial.
+8. **AbbyChessCraft**: o mesmo conjunto de falhas na suíte de sempre (ele não importa `core.coleta`, só
+   `LearningService(data_dir=…)`, que não muda).
