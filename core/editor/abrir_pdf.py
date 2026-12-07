@@ -44,6 +44,10 @@ class Pedido:
     reparar: bool = False
     dividir: str = "pagina"
     saida: str = ""
+    #: O modo do motor de estrutura (ME-08a do motor de estrutura, M-64): `desligado` ou `marcar`. O
+    #: "Abrir PDF" o lê das preferências no disco na hora do pedido; o "Reler" fica `desligado` (ele lê
+    #: uma página ou um recorte, e o motor veria um fragmento: o editor recalcula sobre o livro).
+    motor_de_estrutura: str = "desligado"
 
     def __post_init__(self) -> None:
         if not self.saida:
@@ -104,6 +108,8 @@ def comando(pedido: Pedido, python: str | None = None) -> list[str]:
         argv += ["--paginas", *[str(p) for p in pedido.paginas]]
     if pedido.reparar:
         argv.append("--reparar")
+    if pedido.motor_de_estrutura != "desligado":
+        argv += ["--motor-de-estrutura", pedido.motor_de_estrutura]
     return argv
 
 

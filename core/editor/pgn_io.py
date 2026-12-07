@@ -13,10 +13,10 @@ escreve: uma partida por partida do livro e uma por exercício, as sete tags, `R
 
 ## De onde vem o nome
 
-O nome do cabeçalho ("Kasparov – Karpov") vira `White`/`Black` quando o texto é do usuário: o bloco
-sem `Origem` (digitado ou colado no editor). O bloco importado do documento editorial tem `Origem`,
-e até a ME-08a ela não diz se veio da camada ou do OCR (`Origem.leitura`): o nome dele vai só como
-comentário (invariante 23).
+O nome do cabeçalho ("Kasparov – Karpov") vira `White`/`Black` quando o texto é do usuário (o bloco
+sem `Origem`, digitado ou colado no editor) ou foi lido da camada do PDF (`Origem.leitura`, que o
+`importar_ir` preenche desde a ME-08a). O lido pelo OCR — e o do documento que não diz a leitura —
+vai só como comentário (invariante 23).
 
 ## O NAG marcado
 
@@ -133,8 +133,11 @@ def _pgn(capitulos: Sequence[tuple[int, Capitulo]], livro: Livro | None, relator
     opcoes = OpcoesDoPgn(titulo=titulo, autor=_autor(livro), latin1=latin1)
 
     def nome_vale(k: int) -> bool:
-        # O texto do usuário vale; o importado sem `Origem.leitura` (até a ME-08a) não.
-        return 0 <= k < len(blocos) and getattr(blocos[k], "origem", None) is None
+        # O texto do usuário vale, e o lido pela camada; o do OCR (ou sem leitura dita) não.
+        if not 0 <= k < len(blocos):
+            return False
+        origem = getattr(blocos[k], "origem", None)
+        return origem is None or origem.leitura == "camada"
 
     def capitulo(k: int) -> int:
         return numeros[k] if 0 <= k < len(numeros) else 1

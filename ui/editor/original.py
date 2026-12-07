@@ -766,7 +766,7 @@ class Original:
         prefs = j._preferencia("abrir_pdf", {}) or {}
         pasta = tempfile.mkdtemp(prefix="pbe-reler-")
         pedido = ap.Pedido(pdf=pdf, paginas=[origem.pagina + 1], idioma=str(prefs.get("idioma") or "en"),
-                           camada=camada, dividir="pagina",
+                           camada=camada, dividir="pagina", motor_de_estrutura="desligado",
                            saida=os.path.join(pasta, f"pagina-{origem.pagina + 1}.json"))
         pagina = origem.pagina
         return j.leitura_de_pdf.iniciar(pedido, ao_fim=lambda json_: self._trocar(pagina, json_, confirmar))
@@ -818,8 +818,9 @@ class Original:
         pasta = tempfile.mkdtemp(prefix="pbe-trecho-")
         recorte = os.path.join(pasta, f"trecho-da-pagina-{pagina + 1}.pdf")
         usado = co.recortar_pagina(pdf, pagina, trecho, recorte)
+        # O motor fica desligado: ele veria só o recorte; o editor recalcula sobre o livro dele (M-64).
         pedido = ap.Pedido(pdf=recorte, paginas=[1], idioma=str(prefs.get("idioma") or "en"), camada=camada,
-                           dividir="pagina", saida=os.path.join(pasta, "trecho.json"))
+                           dividir="pagina", motor_de_estrutura="desligado", saida=os.path.join(pasta, "trecho.json"))
         dpi, page_id = painel.dpi(pagina), self._page_id(pagina)
         return j.leitura_de_pdf.iniciar(
             pedido, ao_fim=lambda json_: self._trocar_trecho(pagina, page_id, usado, dpi, json_, confirmar))

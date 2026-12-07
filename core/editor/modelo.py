@@ -191,6 +191,10 @@ class Origem:
     pagina: int
     caixa: tuple[int, int, int, int] | None = None
     fundidas: list["Origem"] = field(default_factory=list)
+    #: Como a página foi lida (ME-08a do motor de estrutura, M-40): `camada` (o texto do PDF) ou
+    #: `ocr`; vazio quando o documento não diz. O nome lido pela camada vale como tag do PGN (M-41);
+    #: o do OCR vai só como comentário até ser confirmado (invariante 23).
+    leitura: str = ""
 
     def __post_init__(self) -> None:
         if not str(self.page_id).strip() or not str(self.bloco_id).strip():

@@ -171,8 +171,15 @@ def test_ac3_ac4_diagrama_dos_lances_e_validar_notacao_na_janela(tmp_path):
         j.resultados.ativar(0)
         sel = texto.selecao()
         assert sel and texto.texto.get(*sel) == "Bb6"
-        # o livro inteiro
-        assert len(j.executar("validar_notacao_livro")) == 1
+        # o livro inteiro: numa tarefa, fora da thread do Tk (ME-08a, M-67); a volta chega pelo `after`
+        assert j.executar("validar_notacao_livro") is None
+        assert j.task.esperar(30)
+        import time
+        prazo = time.monotonic() + 30
+        while j.task.is_running() and time.monotonic() < prazo:
+            j.update()
+            time.sleep(0.01)
+        assert len(j.xadrez_controlador.ultimo_do_livro) == 1 and len(j.resultados.itens) == 1
         # diagrama a partir dos lances: corrigido o Bb6, a posição depois de 3.Bb5 a6
         texto.selecionar(len("1.e4 e5 2.Nf3 Nc6 3."), len("1.e4 e5 2.Nf3 Nc6 3.Bb6"), texto.ordem[1])
         texto.apagar_selecao()

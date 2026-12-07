@@ -44,7 +44,7 @@ ATRIBUTOS_CONHECIDOS = frozenset({
 #: Os `data-*` da origem editorial (DEC-10) e da suspeita, em qualquer bloco. O prefixo
 #: `origem-` é o que os distingue da `data-pagina` da marca de página impressa.
 ATRIBUTOS_DE_ORIGEM = ("data-origem-pagina", "data-origem-bloco", "data-origem-caixa",
-                       "data-origem-fundidas", "data-suspeito")
+                       "data-origem-fundidas", "data-origem-leitura", "data-suspeito")
 
 #: Os `data-*` do diagrama (§6.1), na ordem em que são escritos.
 ATRIBUTOS_DE_DIAGRAMA = (
@@ -242,6 +242,8 @@ def atributos_de_origem(origem: Origem | None) -> dict[str, str]:
         attrs["data-origem-caixa"] = ",".join(str(v) for v in origem.caixa)
     if origem.fundidas:
         attrs["data-origem-fundidas"] = " ".join(f"{o.page_id}|{o.bloco_id}" for o in origem.fundidas)
+    if origem.leitura:
+        attrs["data-origem-leitura"] = origem.leitura
     return attrs
 
 
@@ -260,7 +262,7 @@ def origem_de_atributos(attrs: Mapping[str, str]) -> Origem | None:
         if pagina_id and bloco_id:
             fundidas.append(Origem(page_id=pagina_id, bloco_id=bloco_id, pagina=_indice_da_pagina(pagina_id)))
     return Origem(page_id=page_id, bloco_id=attrs["data-origem-bloco"], pagina=_indice_da_pagina(page_id),
-                  caixa=caixa, fundidas=fundidas)
+                  caixa=caixa, fundidas=fundidas, leitura=attrs.get("data-origem-leitura", ""))
 
 
 def _indice_da_pagina(page_id: str) -> int:

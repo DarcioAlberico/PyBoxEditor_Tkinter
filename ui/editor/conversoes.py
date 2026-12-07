@@ -382,8 +382,11 @@ class Conversoes:
             if resposta is None:
                 return None
             latin1 = bool(resposta)
-        # O motor lê o livro inteiro: numa tarefa, sobre uma cópia tirada aqui, na thread da interface.
-        livro = copy.deepcopy(projeto.livro)
+        # O motor lê o livro inteiro: numa tarefa, sobre uma foto tirada aqui, na thread da interface —
+        # só os metadados e os blocos dos capítulos (o `deepcopy` do livro copiaria os PNG, M-67).
+        livro = modelo.Livro(metadados=copy.deepcopy(projeto.livro.metadados),
+                             capitulos=copy.deepcopy(projeto.livro.capitulos))
+        geracao = j.geracao_do_projeto
 
         def trabalho(h):
             return pgn_io.escrever_livro(livro, caminho, latin1=latin1, cancelar=h.raise_if_cancelled,
@@ -399,6 +402,9 @@ class Conversoes:
 
         def concluir(relatorio: Any) -> None:
             voltar()
+            if not j.winfo_exists() or j.geracao_do_projeto != geracao:
+                j.log.info("O PGN do livro foi gravado em %s depois de o projeto mudar.", caminho)
+                return
             self._guardar_diretorio("exportar", caminho)
             for aviso in relatorio.avisos[:50]:
                 j.log.warning("%s", aviso)

@@ -45,6 +45,7 @@ from __future__ import annotations
 import functools
 import json
 import re
+import threading
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -343,19 +344,23 @@ CODIGOS_DO_VALIDAR = ("lance_ilegal", "numero_fora_de_ordem", "lance_ambiguo")
 
 def _itens_dos_blocos(blocos: Sequence[Bloco]) -> tuple[list, list[int]]:
     """Os itens neutros do capítulo, para a árvore do núcleo, e o índice do bloco de cada item.
-    Entram os títulos, os diagramas e os parágrafos de notação — os mesmos que o editor sempre
-    percorreu (o resto do texto é comentário)."""
+    Entram os títulos, os diagramas e **todos** os parágrafos, como no motor (ME-08a, M-40): a prosa
+    entre os lances diz à árvore onde a partida começa (o cabeçalho, o rótulo do exercício) e o que é
+    hipótese — só com os parágrafos de notação, o "Validar" do Dvoretsky importado jogava 72,6% do
+    que o motor joga no mesmo livro. O parágrafo de notação entra pelo texto de notação (no `corpo`
+    com trechos `lance` marcados, só os lances); o resto, pelo texto inteiro."""
     from core.estrutura.itens import ItemDeDiagrama, ItemDeTexto, ItemDeTitulo, Sinais
 
-    sinais = Sinais(None, None, None, None, "", "editor", "notacao")
     itens, indices = [], []
     for i, bloco in enumerate(blocos):
         if isinstance(bloco, Titulo):
             itens.append(ItemDeTitulo(modelo.texto_de(bloco), bloco.nivel, None))
         elif isinstance(bloco, Diagrama):
             itens.append(ItemDeDiagrama(bloco.fen, None, "", "", "", "", (), None))
-        elif e_notacao(bloco):
-            itens.append(ItemDeTexto(_texto_de_notacao(bloco), (0, i), sinais))
+        elif isinstance(bloco, Paragrafo):
+            sinais = Sinais(None, None, None, None, "", "editor", bloco.estilo)
+            texto = _texto_de_notacao(bloco) if e_notacao(bloco) else modelo.texto_de(bloco)
+            itens.append(ItemDeTexto(texto, (0, i), sinais))
         else:
             continue
         indices.append(i)
@@ -366,6 +371,8 @@ def _itens_dos_blocos(blocos: Sequence[Bloco]) -> tuple[list, list[int]]:
 #: "Validar", a posição do cursor e a legenda não pagam o livro inteiro a cada chamada.
 _MEMORIA_DA_ARVORE: dict = {}
 _TETO_DA_MEMORIA = 8
+#: A memória é lida e gravada também pela tarefa do livro inteiro (M-67), fora da thread do Tk.
+_TRAVA_DA_MEMORIA = threading.Lock()
 
 
 def _arvore_dos_blocos(blocos: Sequence[Bloco], notacao=None):
@@ -375,12 +382,14 @@ def _arvore_dos_blocos(blocos: Sequence[Bloco], notacao=None):
     chave = (tuple((type(item).__name__, getattr(item, "texto", None) or getattr(item, "fen", ""))
                    for item in itens), tuple(indices),
              (notacao.idioma, notacao.numero_sem_ponto) if notacao is not None else None)
-    saida = _MEMORIA_DA_ARVORE.get(chave)
+    with _TRAVA_DA_MEMORIA:
+        saida = _MEMORIA_DA_ARVORE.get(chave)
     if saida is None:
         saida = arvore.arvore_do_livro(itens, notacao=notacao, percurso=True)
-        if len(_MEMORIA_DA_ARVORE) >= _TETO_DA_MEMORIA:
-            _MEMORIA_DA_ARVORE.pop(next(iter(_MEMORIA_DA_ARVORE)))
-        _MEMORIA_DA_ARVORE[chave] = saida
+        with _TRAVA_DA_MEMORIA:
+            if len(_MEMORIA_DA_ARVORE) >= _TETO_DA_MEMORIA:
+                _MEMORIA_DA_ARVORE.pop(next(iter(_MEMORIA_DA_ARVORE)))
+            _MEMORIA_DA_ARVORE[chave] = saida
     return saida, indices
 
 
@@ -406,6 +415,10 @@ def validar(blocos: Sequence[Bloco], *, notacao=None,
         if intervalo is not None and not intervalo[0] <= i <= intervalo[1]:
             continue
         bloco = blocos[i]
+        if not e_notacao(bloco):
+            # A prosa entra na árvore (ME-08a) para dizer onde a partida começa e o que é hipótese, mas
+            # o "Validar" acusa só o parágrafo de notação — o que o livro ou o usuário disse ser lance.
+            continue
         texto = _texto_de_notacao(bloco)[suspeita.ancora.inicio:suspeita.ancora.fim]
         sugestao = saida.propostas.get(suspeita.id, "")
         mensagem = suspeita.mensagem + (f"; talvez {sugestao}" if sugestao else "")
@@ -413,6 +426,18 @@ def validar(blocos: Sequence[Bloco], *, notacao=None,
                                   sugestao, mensagem))
     problemas.sort(key=lambda p: (p.i_bloco, p.inicio))
     return problemas
+
+
+def problemas_do_livro(foto: Sequence[tuple[str, Sequence[Bloco]]], *,
+                       notacao=None) -> list[tuple[str, Problema]]:
+    """O "Validar notação do livro" sem Tk (ME-08a do motor de estrutura, M-67): a `foto` são
+    `(arquivo, blocos)` de cada capítulo — só os blocos, que a tarefa recebe copiados na thread da
+    interface —, e a volta, `(arquivo, problema)` na ordem do livro. O idioma da notação é do livro
+    inteiro (M-12)."""
+    foto = [(arquivo, list(blocos)) for arquivo, blocos in foto]
+    if notacao is None:
+        notacao = inventario_dos_blocos([b for _arquivo, blocos in foto for b in blocos])
+    return [(arquivo, p) for arquivo, blocos in foto for p in validar(blocos, notacao=notacao)]
 
 
 # ----------------------------------------------------------------------

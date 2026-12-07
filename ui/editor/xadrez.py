@@ -29,6 +29,7 @@ Toda mudança passa por `substituir_objeto`, que redesenha e registra o ponto de
 from __future__ import annotations
 
 import copy
+import tkinter as tk
 from typing import Any, Callable, Sequence
 
 from core.editor import modelo, xadrez as xadrez_mod, xhtml
@@ -46,6 +47,8 @@ IDIOMAS_DE_LETRAS = (("en", "inglês (KQRBN)"), ("pt", "português (RDTBC)"), ("
 class Xadrez:
     def __init__(self, janela: Any):
         self.j = janela
+        #: Os Resultados da última validação do livro, que volta da tarefa (M-67).
+        self.ultimo_do_livro: list = []
         x = self
         self.comandos: dict[str, Callable[..., Any]] = {
             "inserir_diagrama": x.inserir_diagrama, "editar_posicao": x.editar_posicao,
@@ -329,6 +332,8 @@ class Xadrez:
         projeto = j._exigir_projeto()
         if escopo not in ("selecao", "capitulo", "livro"):
             raise ValueError(f"escopo inválido: {escopo!r}")
+        if escopo == "livro":
+            return self._validar_o_livro()
         resultados: list[Resultado] = []
         problemas_do_capitulo: list[xadrez_mod.Problema] = []
         capitulos = projeto.livro.capitulos if escopo == "livro" else [None]
@@ -375,6 +380,63 @@ class Xadrez:
             j._focar_inferior(j.resultados)
         j.status(f"Validação da notação {rotulo}: {len(resultados)} problema(s)")
         j.log.info("Validação da notação %s: %d problema(s).", rotulo, len(resultados))
+        return resultados
+
+    def _validar_o_livro(self) -> None:
+        """Validar notação do livro (M-67): o livro inteiro numa tarefa (`j.task`), sobre uma foto só
+        dos blocos dos capítulos, tirada aqui, na thread da interface, depois de sincronizar os widgets.
+        A volta só se mostra se a janela existe e o projeto é o mesmo; outra tarefa em curso recusa."""
+        import copy
+
+        j = self.j
+        projeto = j._exigir_projeto()
+        j._sincronizar_tudo()
+        foto = [(cap.arquivo, copy.deepcopy(list(cap.blocos))) for cap in projeto.livro.capitulos]
+        geracao = j.geracao_do_projeto
+
+        def trabalho(_h):
+            return xadrez_mod.problemas_do_livro(foto)
+
+        def voltar(*_a) -> None:
+            try:
+                j.configure(cursor="")
+            except tk.TclError:
+                j.log.debug("o cursor não voltou: a janela do editor já fechou")
+
+        def concluir(pares: Any) -> None:
+            voltar()
+            if not j.winfo_exists() or j.geracao_do_projeto != geracao:
+                j.log.info("A validação do livro voltou depois de o projeto mudar: o resultado foi descartado.")
+                return
+            self._mostrar_o_livro(pares)
+
+        def falhou(erro: BaseException) -> None:
+            voltar()
+            j.log.error("A validação da notação do livro não rodou: %s", erro)
+            j.status(f"A validação da notação do livro não rodou: {erro}")
+
+        j.status("Validando a notação do livro…")
+        j.configure(cursor="watch")
+        if not j.task.start(trabalho, on_done=concluir, on_error=falhou, on_cancel=voltar):
+            voltar()
+            j.status("Aguarde: há outra operação em andamento.")
+        return None
+
+    def _mostrar_o_livro(self, pares: Sequence[tuple[str, xadrez_mod.Problema]]) -> list[Resultado]:
+        """Os problemas do livro nos Resultados, e a tag e o `✗` no capítulo aberto."""
+        j = self.j
+        resultados = [Resultado(arquivo, f"bloco {p_.i_bloco + 1}", p_.mensagem,
+                                {"bloco": p_.bloco_id, "deslocamento": p_.inicio, "comprimento": p_.fim - p_.inicio,
+                                 "sugestao": p_.sugestao}) for arquivo, p_ in pares]
+        aba = j.aba_ativa()
+        if aba is not None and aba.modo == "texto" and aba.tipo == "capitulo":
+            self.marcar_no_widget(aba.widget, [p_ for arquivo, p_ in pares if arquivo == aba.arquivo])
+        j.resultados.definir(resultados, f"Notação no livro: {len(resultados)} lance(s) ilegal(is)")
+        if resultados:
+            j._focar_inferior(j.resultados)
+        j.status(f"Validação da notação no livro: {len(resultados)} problema(s)")
+        j.log.info("Validação da notação no livro: %d problema(s).", len(resultados))
+        self.ultimo_do_livro = resultados
         return resultados
 
     @staticmethod

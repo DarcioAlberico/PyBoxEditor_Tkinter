@@ -68,9 +68,19 @@ class LeituraDePdf:
             pedido = self.pedir_pedido(caminho)
             if pedido is None:
                 return None
+            pedido.motor_de_estrutura = self._modo_do_motor()
         self._guardar(pedido)
         self.iniciar(pedido)
         return pedido
+
+    def _modo_do_motor(self) -> str:
+        """O modo do motor de estrutura das preferências **no disco, agora** (M-64): o editor aberto pela
+        janela principal tem o próprio `Settings`, lido quando abriu, e a janela principal pode ter
+        mudado o modo depois."""
+        from config.settings import Settings, modo_do_motor
+
+        caminho = getattr(getattr(self.j, "settings", None), "path", None)
+        return modo_do_motor(Settings(caminho))
 
     def _guardar(self, pedido: ap.Pedido) -> None:
         prefs = self._preferencias()

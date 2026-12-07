@@ -230,6 +230,9 @@ class JanelaDoEditor(tk.Toplevel):
         self._lexicos_cache: tuple[str | None, Any] | None = None
 
         self.task = task_controller if task_controller is not None else _task_controller(self)
+        #: Muda a cada projeto aberto ou fechado: a volta de uma tarefa sobre o livro (M-67) confere que
+        #: o projeto ainda é o dela antes de mostrar o resultado.
+        self.geracao_do_projeto = 0
         self._construir()
         self._registrar_comandos_da_ed02()
         self._registrar_comandos_da_ed04()
@@ -869,6 +872,7 @@ class JanelaDoEditor(tk.Toplevel):
     def _instalar_projeto(self, projeto: Projeto) -> None:
         self._fechar_projeto(descartar=True)
         self.projeto = projeto
+        self.geracao_do_projeto += 1
         self.rascunho = Rascunho(projeto, relogio=self.relogio,
                                  intervalo_s=float(self._preferencia("intervalo_rascunho", INTERVALO_DO_RASCUNHO_S)))
         if self._preferencia("idioma_ortografia", "") == "":
@@ -894,6 +898,7 @@ class JanelaDoEditor(tk.Toplevel):
             self.projeto.fechar()
         self.abas.fechar_todas()
         self.projeto = None
+        self.geracao_do_projeto += 1
         self.rascunho = None
         self.navegador.delete(*self.navegador.get_children())
         self.arvore_do_sumario.delete(*self.arvore_do_sumario.get_children())

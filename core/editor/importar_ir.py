@@ -18,6 +18,15 @@ com os códigos dos motivos. Um capítulo por título de nível 1 (`dividir="tit
 um por página (`dividir="pagina"`). `de_paginas` passa as `PaginaExtraida` do leitor
 pelo adapter e cai aqui; `ler` abre o JSON gravado.
 
+## A estrutura do motor (ME-08a do motor de estrutura, M-40)
+
+O parágrafo que o motor marcou (`metadata["estrutura"]`, da versão de regras de agora; a de outra
+versão se ignora) ganha o estilo e a classe da função pela `ESTILO_DA_FUNCAO`: a notação vira
+`notacao` sem "Marcar lances", a solução `notacao` com classe `solucao`, o enunciado e a regra `corpo`
+com classe, o cabeçalho `cabecalho-diagrama`, o comentário de partida `comentario` e o sem partida
+`corpo`; o título fica título. A `Origem` leva a `leitura` da página (`camada` ou `ocr`), que diz ao
+PGN do livro se o nome lido vale como tag.
+
 ## Volta: o que mudou vira evento
 
 `eventos_de(livro, documento)` compara o **valor** de cada bloco com origem com a decisão
@@ -63,6 +72,16 @@ log = logger(__name__)
 PROCEDENCIA = frozenset({"legacy_adapter", "page_result_region", "page_result_text"})
 TIPOS_DE_TEXTO = ("paragraph", "heading", "caption", "chess_sequence", "unknown")
 ESTILO_DO_TIPO = {"paragraph": "corpo", "caption": "legenda", "chess_sequence": "notacao", "unknown": "corpo"}
+#: A função de estrutura do parágrafo (a marca do motor no IR, `metadata["estrutura"]`) vira o estilo e
+#: a classe do editor (ME-08a do motor de estrutura, M-40) — só estilos que já existem: a notação fica
+#: no "Validar", no PGN e na figurina ao digitar; o comentário sem partida (a introdução, o índice) é
+#: corpo, porque o estilo `comentario` também é de notação. O título fica título (o sumário e o
+#: capítulo saem dele), mesmo com campos de cabeçalho.
+ESTILO_DA_FUNCAO: dict[str, tuple[str, str]] = {
+    "principal": ("notacao", ""), "variante": ("notacao", ""), "misto": ("notacao", ""),
+    "solucao": ("notacao", "solucao"), "enunciado": ("corpo", "enunciado"), "regra": ("corpo", "regra"),
+    "cabecalho_partida": ("cabecalho-diagrama", ""), "": ("corpo", ""),
+}
 #: O que não vira bloco do livro — e por isso não dá evento quando "falta".
 TIPOS_FORA_DO_LIVRO = ("header", "footer", "page_break")
 SUFIXO_DO_DIARIO = ".review.jsonl"
@@ -123,6 +142,35 @@ def _nome_de_arquivo(texto: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", plano)
 
 
+def _marca_de(block: EditorialBlock) -> dict | None:
+    """A marca de estrutura do bloco, se é da versão das regras de agora (a de outra versão se
+    ignora: as regras mudaram, e ela se recalcula)."""
+    from core.estrutura.modelo import VERSAO_DA_ESTRUTURA
+
+    marca = block.metadata.get("estrutura") if isinstance(block.metadata, dict) else None
+    if not isinstance(marca, dict) or marca.get("versao") != VERSAO_DA_ESTRUTURA:
+        return None
+    return marca
+
+
+def estilo_da_marca(marca: dict, estilo: str) -> tuple[str, str]:
+    """O estilo e a classe que a marca dá ao parágrafo de `estilo` (M-40); o comentário depende de ter
+    partida."""
+    funcao = str(marca.get("funcao") or "")
+    if funcao == "comentario":
+        return ("comentario", "") if marca.get("partida") else ("corpo", "")
+    return ESTILO_DA_FUNCAO.get(funcao, (estilo, ""))
+
+
+def _leitura_da_pagina(page: EditorialPage) -> str:
+    """`camada` ou `ocr`, pelo que o adaptador gravou da página; vazio se o documento não diz."""
+    legado = (page.observations or {}).get("legacy_page") if isinstance(page.observations, dict) else None
+    leitura = legado.get("leitura") if isinstance(legado, dict) else None
+    if not leitura:
+        return ""
+    return "camada" if leitura == "camada" else "ocr"
+
+
 def _caixa_de(block: EditorialBlock) -> tuple[int, int, int, int] | None:
     valor = block.decision.value
     if isinstance(valor, dict) and valor.get("bbox") and len(valor["bbox"]) == 4:
@@ -166,7 +214,8 @@ class _Construtor:
     # -- os blocos ----------------------------------------------------------
 
     def _origem(self, page: EditorialPage, block: EditorialBlock) -> Origem:
-        return Origem(page_id=page.page_id, bloco_id=block.id, pagina=page.page_index, caixa=_caixa_de(block))
+        return Origem(page_id=page.page_id, bloco_id=block.id, pagina=page.page_index, caixa=_caixa_de(block),
+                      leitura=_leitura_da_pagina(page))
 
     def _marcar(self, bloco: Bloco, page: EditorialPage, block: EditorialBlock) -> Bloco:
         bloco.origem = self._origem(page, block)
@@ -199,6 +248,16 @@ class _Construtor:
             bloco: Paragrafo = Titulo(trechos=[Trecho(texto=texto)], nivel=max(1, min(6, nivel)))
         else:
             bloco = Paragrafo(trechos=[Trecho(texto=texto)], estilo=ESTILO_DO_TIPO.get(block.kind, "corpo"))
+            marca = _marca_de(block)
+            if marca is not None:
+                if marca.get("funcao") == "titulo":
+                    # O título que o motor reconheceu num parágrafo: título do nível lido, sem dividir
+                    # o capítulo (o `montar` só divide no `heading`).
+                    nivel = block.style.get("heading_level")
+                    nivel = int(nivel) if str(nivel or "").isdigit() else 2
+                    bloco = Titulo(trechos=[Trecho(texto=texto)], nivel=max(1, min(6, nivel)))
+                else:
+                    bloco.estilo, bloco.classe = estilo_da_marca(marca, bloco.estilo)
             if block.kind == "unknown":
                 self.relatorio.aviso(f"página {page.page_index + 1}, bloco {block.id}: tipo desconhecido "
                                      f"({block.metadata.get('legacy_type', '?')}) virou parágrafo")
