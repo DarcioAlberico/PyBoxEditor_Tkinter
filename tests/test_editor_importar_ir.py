@@ -7,6 +7,9 @@ todo bloco (`data-origem-*`, sem colidir com `data-pagina`) e o `data-suspeito`
 editar de volta/salvar dá dois, e o bloco já editado na fila tem `before` igual ao `after`
 da fila (AC-ED11-3); a fusão dá `edit` no primeiro e `reject` no segundo (AC-ED11-4). Desde
 2026-11-07 o negrito e o itálico viajam em `ReviewEvent.metadata["style"]` (ED-pré).
+O `page_id` traz o nome do PDF, e o recurso que sai dele tem nome seguro (sem espaço,
+apóstrofo nem `ª`), único e o mesmo a cada importação; o EPUB passa no `epubcheck` sem
+o PKG-010 (`slow`).
 
 Rodar sem pytest:      .venv/Scripts/python.exe tests/test_editor_importar_ir.py
 """
@@ -15,6 +18,8 @@ import base64
 import io
 import json
 import os
+import re
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -244,6 +249,71 @@ def test_o_lado_lido_chega_ao_diagrama_e_o_assumido_nao():
     doc.pages[0].blocks[2].decision.value["side_to_move_source"] = "assumed"
     livro, _rel = importar_ir.de_documento(doc)
     assert _bloco_de(livro, "block-doc-p0001-b0002").lado == ""
+
+
+# ----------------------------------------------------------------------
+# O nome do recurso: o `page_id` traz o nome do PDF
+# ----------------------------------------------------------------------
+
+NOME_DO_PDF = "Dvoretsky - Dvoretsky's Endgame Manual 6ª Edição (2025)"
+
+
+def _livro_do_pdf():
+    """Pelo adapter, com o nome do PDF de `document_id`: um diagrama lido (recorte) e uma foto (figura)."""
+    from core import livro as livro_mod
+
+    png = base64.b64decode(png_cinza())
+    paginas = [livro_mod.PaginaExtraida(numero=4, blocos=[livro_mod.Paragrafo("Capítulo", titulo=True, nivel=1),
+                                                          livro_mod.Figura(png, 24, 24, fen=FEN_E4 + " w - - 0 1")],
+                                        largura=800, altura=1000),
+               livro_mod.PaginaExtraida(numero=5, blocos=[livro_mod.Figura(png, 24, 24, origem="pagina")],
+                                        largura=800, altura=1000)]
+    livro, _rel = importar_ir.de_paginas(paginas, document_id=NOME_DO_PDF, titulo="Manual", idioma="en")
+    return livro
+
+
+def test_o_nome_do_pdf_no_page_id_vira_nome_de_recurso_seguro():
+    livro = _livro_do_pdf()
+    d = next(b for c in livro.capitulos for b in c.blocos if isinstance(b, m.Diagrama))
+    fig = next(b for c in livro.capitulos for b in c.blocos if isinstance(b, m.Figura))
+    seguro = "Dvoretsky_-_Dvoretsky_s_Endgame_Manual_6a_Edicao_2025_"
+    assert d.recorte == f"Images/recorte-{seguro}-p0005-0001.png"
+    assert fig.recurso == f"Images/figura-{seguro}-p0006-0000.png"
+    assert set(livro.recursos) == {d.recorte, fig.recurso, "Styles/estilo.css"}
+    assert all(re.fullmatch(r"[A-Za-z]+/[A-Za-z0-9._-]+", caminho) for caminho in livro.recursos)
+    assert livro.recursos[d.recorte].dados.startswith(b"\x89PNG")
+    # só o nome do arquivo muda: a origem continua com o page_id do documento
+    assert d.origem.page_id == f"{NOME_DO_PDF}-p0005" and fig.origem.page_id == f"{NOME_DO_PDF}-p0006"
+    # o mesmo documento, os mesmos nomes
+    assert sorted(_livro_do_pdf().recursos) == sorted(livro.recursos)
+
+
+def test_dois_page_id_com_o_mesmo_nome_seguro_nao_dividem_o_recurso():
+    paginas = [EditorialPage(page_id, indice, [_ref(indice)], [
+        _bloco(page_id, indice, "diagram", 0, {"fen": FEN_E4, "origin": "recorte", "png_base64": png_cinza(24, tom)})],
+        []) for indice, (page_id, tom) in enumerate([("livro 1-p0001", 200), ("livro_1-p0001", 120)])]
+    doc = EditorialDocument("livro", "Dois recortes", "pt", paginas)
+    doc.validate()
+    livro, _rel = importar_ir.de_documento(doc)
+    d1, d2 = [b for c in livro.capitulos for b in c.blocos if isinstance(b, m.Diagrama)]
+    assert d1.recorte == "Images/recorte-livro_1-p0001-0000.png"
+    assert d2.recorte == "Images/recorte-livro_1-p0001-0000-1.png"
+    assert livro.recursos[d1.recorte].dados != livro.recursos[d2.recorte].dados
+
+
+@pytest.mark.slow
+def test_o_livro_com_o_nome_do_pdf_passa_no_epubcheck_sem_pkg_010(tmp_path):
+    pytest.importorskip("epubcheck")
+    if shutil.which("java") is None:
+        pytest.skip("sem Java")
+    from epubcheck import EpubCheck
+
+    caminho = str(tmp_path / "manual.epub")
+    epub.escrever(_livro_do_pdf(), caminho)
+    resultado = EpubCheck(caminho)
+    mensagens = [f"{msg.id} {msg.level}: {msg.message}" for msg in resultado.messages]
+    assert resultado.valid, mensagens
+    assert not any(msg.id == "PKG-010" for msg in resultado.messages), mensagens
 
 
 # ----------------------------------------------------------------------

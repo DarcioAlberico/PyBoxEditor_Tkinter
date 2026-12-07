@@ -43,6 +43,9 @@ from __future__ import annotations
 import base64
 import copy
 import os
+import posixpath
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Iterable, NamedTuple
 
@@ -110,6 +113,16 @@ def _codigos_de_suspeita(block: EditorialBlock) -> str:
     return " ".join(dict.fromkeys(codigos))
 
 
+def _nome_de_arquivo(texto: str) -> str:
+    """
+    `texto` num nome de arquivo que todo leitor abre: a letra perde o acento (`ª` → `a`,
+    `ç` → `c`) e cada trecho fora de `A-Za-z0-9._-` vira um `_`. O `page_id` traz o nome do
+    PDF, e o espaço no nome do recurso é o PKG-010 do epubcheck. O que já era seguro não muda.
+    """
+    plano = "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c))
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", plano)
+
+
 def _caixa_de(block: EditorialBlock) -> tuple[int, int, int, int] | None:
     valor = block.decision.value
     if isinstance(valor, dict) and valor.get("bbox") and len(valor["bbox"]) == 4:
@@ -164,6 +177,13 @@ class _Construtor:
 
     def _recurso(self, nome: str, dados: bytes) -> str:
         caminho = f"Images/{nome}"
+        # Dois `page_id` que só diferem no que `_nome_de_arquivo` troca dão o mesmo nome:
+        # o segundo vira `-1`, `-2`… (como em `livro_ops.nome_livre`), e não sobrescreve o primeiro.
+        raiz, ext = posixpath.splitext(caminho)
+        n = 1
+        while caminho in self.recursos:
+            caminho = f"{raiz}-{n}{ext}"
+            n += 1
         self.recursos[caminho] = Recurso(caminho=caminho, tipo_mime="image/png", dados=dados)
         return caminho
 
@@ -211,7 +231,7 @@ class _Construtor:
                 png = base64.b64decode(valor["png_base64"])
             except (ValueError, TypeError):
                 png = b""
-        nome = f"{page.page_id}-{block.order:04d}"
+        nome = f"{_nome_de_arquivo(page.page_id)}-{block.order:04d}"
         if fen and origin != "faixa" and modelo.fen_valido(_fen_completo(fen)):
             recorte = self._recurso(f"recorte-{nome}.png", png) if png and origin != "render" else ""
             fonte = str(valor.get("font") or "") or modelo.FONTE_PADRAO
