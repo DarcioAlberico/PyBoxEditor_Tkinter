@@ -2226,3 +2226,63 @@ cor trocada 6/1.272 (0,5%), peça sumida 0/1.272, peão fantasma 4/1.272 (0,3%),
    mais, e o total no máximo 2 a mais; a L-02 fora do que a fase toca (o texto das páginas igual).
 6. **AbbyChessCraft**, com `ABBY_PORTAO=1 -m livro_real` além da suíte de sempre: o mesmo conjunto de
    falhas; se o golden dele mudar, a D-7 vai ao usuário antes do fecho.
+
+**O que entrou** (M-37): `diagrama_modelo.capturas_minimas` (o mínimo de capturas que o deslocamento dos
+peões de um lado exige, cada peão casado a uma coluna de origem distinta, custo |coluna − origem|),
+`capturas_cabem` (por lado, as capturas ≤ 16 − as peças do adversário) e `veto_legal` (o `status()` do
+python-chess com os defeitos de xeque — `OPPOSITE_CHECK`, `TOO_MANY_CHECKERS`, `IMPOSSIBLE_CHECK` —
+para o lado da legenda, ou para os dois quando ela não diz; sem os dois reis não veta, que é da M-70);
+no `diagrama.ler`, o parâmetro `arbitro` (`"hoje"`, o padrão; `"legal"`), o `_arbitrar` com
+`so_top2` (a alternativa e o rei promovido só entre as duas leituras mais prováveis da casa) e o
+`_veto_legal` depois do `_ilustrativo` (`AVISO_CAPTURAS`, ilustrativo; `AVISO_XEQUE_IMPOSSIVEL`); o
+`confiavel` recusa os dois. O `livro` (as três chamadas) e o `pdf_nativo.extrair` passam
+`arbitro="legal"`; a janela principal e o AbbyChessCraft, que chamam o `diagrama.ler` direto, ficam no
+de hoje.
+
+**O depois** (a árvore com a M-37; os mesmos instrumentos da base):
+
+- **Os 346** (`me15_346.py`, o porteiro com `arbitro="legal"`): **322 certos** (igual), o porteiro deixa
+  passar **315** (era 316), **escapam 2** (igual), **perde 9 certos** (era 8). A diferença é um
+  tabuleiro só, `board_20260301_172810_256350.png`, cujo rótulo é
+  `rnbqkbnr/p2ppppp/1p2P3/2p5/8/2P2N2/PPP2PPP/R1BQKB1R`: a leitura acerta as 64 casas, mas a posição
+  **impressa é impossível** — os peões brancos em c2 e c3 exigem uma captura, e as pretas têm as 16
+  peças —, e a contagem de capturas a faz ilustrativa, como a M-37 manda. Os 9 tabuleiros com casa
+  arbitrada eram todos errados e já recusados; com o árbitro legal, 8 deles deixam de ganhar um rei
+  fora das duas leituras mais prováveis e ficam ilustrativos (sem os dois reis), e 1 segue arbitrado
+  (outra casa); nenhum passa, antes ou depois.
+- **Os 1.273 FEN do Dvoretsky**: o veto novo (o de hoje + capturas + xeque) recusa o mesmo 1 de hoje (o
+  ilustrativo sem reis); **0 falso positivo nos 1.272 com os dois reis**.
+- **A injeção de 1 casa errada** (pega / n, hoje → legal), no Dvoretsky: P↔B 19 → 74/1.256 (1,5% →
+  5,9%), K↔Q 1.272 → 1.272/1.272, cor trocada 6 → 66/1.272 (0,5% → 5,2%), peça sumida 0 → 10/1.272
+  (0,8%), peão fantasma 4 → 30/1.272 (0,3% → 2,4%), Q↔R 0 → 35/729 (4,8%), B↔N 0 → 55/549 (10,0%).
+  **Sem a regra das capturas** (só o xeque e o top-2) os números do Dvoretsky são **os mesmos**: nos
+  finais o adversário já perdeu peças, e a contagem nunca aperta. Nos rótulos dos 346 (posições de
+  abertura e meio-jogo, `me15_fens_346.py`), com e sem a regra: peão fantasma 5 → 26 e 5 → 6/346, cor
+  trocada 7 → 12 e 7 → 10/346, P↔B 14 → 15 e 14 → 14/344, B↔N 2 → 3 e 2 → 2/237, Q↔R 6 → 6/253 nos
+  dois; o tabuleiro impossível conta como "pego" em cada tipo em que foi sorteado. O ganho da regra
+  das capturas está no peão fantasma em posições com os exércitos inteiros (~20 de 346), e **nenhum
+  erro real** dos 346 nem do Dvoretsky é pego só por ela.
+- **L-01 (conserto)**, nas duas configurações (`rodada_do_corpus.py`, rodadas `2026-12-07-154441` e
+  `-154524` na base, `-154833` e `-154921` com a M-37): as predições são **idênticas** às da base
+  (sha256 `730dbcf656b1`), CER 0,91% nas quatro; a L-02 fora do que a fase toca segue (o texto igual).
+- **AbbyChessCraft**: a suíte de sempre contra a exportação limpa (commit 91a4576 dele) dá as **mesmas 6 falhas** da linha de base. O `ABBY_PORTAO=1 -m livro_real` dá **5 falhas, as mesmas na base (`9edd243`) e com a M-37**: o tempo do índice com o servidor, um `IndexError` no "Enter ensina" e três por ambiente (a exportação não tem o `custom_model.pth` nem a base de treino). Com os pesos copiados, a ordem das colunas do Yusupov e o `test_diagramas` (o que passa por `diagrama.ler`/`confiavel` numa página real) passam nas duas pontas. A catraca das 7 páginas, que precisa da base de treino, rodou pela árvore principal com a M-37: a chave dela mudou só pelo commit do core (a referência é do `70e6a86`), e a medida (`catraca.py --medir-para`) **não viola a referência** — 0 casas erradas e 7 diagramas casados (iguais), 320 erros de texto (eram 331), 0 linhas perdidas (era 1). O golden dele não muda: o `diagrama.ler` que ele chama segue no árbitro de hoje. **Passa**; a D-7 não é chamada.
+
+**Os limiares:**
+
+1. **Os testes** — `tests/test_arbitro_legal.py` ganhou a seção da M-37 (`test_lado_desconhecido`,
+   `test_xeque_impossivel`, `test_capturas_dos_peoes`, `test_arbitra_so_no_top2`,
+   `test_o_padrao_e_o_arbitro_de_hoje`); os 15 passam [CI].
+2. **Zero falso positivo** — no Dvoretsky **passa** (0 dos 1.272); **nos 346, falha por um**: a regra
+   das capturas recusa 1 dos 322 certos, a posição impossível que o livro imprimiu.
+3. **Nenhum certo perdido além dos 8** — **falha por um** (9), o mesmo tabuleiro; os errados que
+   escapam não sobem (2). Sem a regra das capturas daria 316, 8 e 2: o único `AVISO_CAPTURAS` dos 346
+   é esse tabuleiro, e o veto de xeque não o recusa.
+4. **A injeção** — registrada; o veto novo pega pelo menos o que o de hoje pega em todos os tipos.
+   **Passa.**
+5. **L-01 (conserto)** — predições idênticas nas duas configurações. **Passa.**
+6. **AbbyChessCraft** — o mesmo conjunto de falhas nas duas pontas, a catraca sem violação. **Passa.**
+
+O que falha é a regra das capturas, e só ela; o xeque e o top-2 passam todos os limiares. Pelo que a
+fase é — veto que não recusa posição certa —, a decisão vai ao usuário: manter a regra como a M-37 a
+escreve (e o desvio do limiar 2/3 declarado), ou tirar a contagem de capturas do veto (a M-37 fecha
+parcial, com estes números). Suíte da exportação limpa com a M-37: 4.771 passed.

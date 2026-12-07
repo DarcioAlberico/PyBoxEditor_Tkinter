@@ -2404,7 +2404,7 @@ def _figura_da_imagem(page: fitz.Page, caixa: fitz.Rect, o: _Opcoes) -> "Figura"
         leitura, passa, aviso, candidata = None, False, None, None
         if o.diagramas == "render" or o.leitura_candidata:
             try:
-                leitura = diagrama.ler(cinza, tab, candidatas=o.leitura_candidata)
+                leitura = diagrama.ler(cinza, tab, candidatas=o.leitura_candidata, arbitro="legal")
                 passa, motivo = diagrama.confiavel(leitura)
                 if o.leitura_candidata:
                     candidata = diagrama.candidata(leitura, motivo)

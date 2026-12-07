@@ -3720,7 +3720,7 @@ def _leitura_estavel_do_diagrama(img: np.ndarray, d: Diagrama,
         caixa = (max(0, x1 + margem), max(0, y1 + margem),
                  min(forma[1], x2 - margem), min(forma[0], y2 - margem))
         alternativa = diagrama.ler(
-            img, caixa, orientacao=d.rotulos.orientacao or "branca")
+            img, caixa, orientacao=d.rotulos.orientacao or "branca", arbitro="legal")
         if alternativa.plausivel:
             candidatos.append(alternativa)
 
@@ -3813,7 +3813,7 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
         try:
             leitura = diagrama.ler(img, d.tabuleiro,
                                    orientacao=d.rotulos.orientacao or "branca",
-                                   candidatas=leitura_candidata)
+                                   candidatas=leitura_candidata, arbitro="legal")
             passa, aviso = diagrama.confiavel(leitura)
             if leitura_candidata:
                 candidata = diagrama.candidata(leitura, aviso)
@@ -3872,7 +3872,7 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
         # para a candidata (a figura continua o recorte).
         try:
             leitura = diagrama.ler(img, d.tabuleiro, orientacao=d.rotulos.orientacao or "branca",
-                                   candidatas=True)
+                                   candidatas=True, arbitro="legal")
             candidata = diagrama.candidata(leitura, diagrama.confiavel(leitura)[1])
         except diagrama.ModeloAusente as erro:
             log.info("sem o modelo de diagramas, a figura sai sem a leitura candidata: %s", erro)

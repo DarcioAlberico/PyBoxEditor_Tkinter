@@ -9,6 +9,11 @@ ficam como a rede as leu, `AVISO_SEM_REI`, o porteiro o barra); e a conta de pro
 lado, substitui as duas regras (`AVISO_FORA_DA_CONTA`).
 
 O `ler` roda inteiro, com as redes trocadas por dublês que dão a leitura pedida.
+
+**A legalidade como veto** (ME-15, M-37), no fim do arquivo: a posição vale se o `status()` do
+python-chess a aceita para algum lado (ou para o lado lido); o xeque impossível só veta; o árbitro só
+troca uma casa entre as duas leituras mais prováveis dela; e a contagem de capturas dos peões faz
+ilustrativa a posição que a viola. Pela D-7 (b), o `ler` tem o parâmetro `arbitro` com o padrão de hoje.
 """
 
 from __future__ import annotations
@@ -18,7 +23,7 @@ import numpy as np
 import pytest
 
 from core import diagrama
-from core.diagrama_modelo import _cabe_na_conta, _plausivel
+from core.diagrama_modelo import _cabe_na_conta, _plausivel, capturas_cabem, capturas_minimas, veto_legal
 
 
 def _ler(monkeypatch, colocacao: str, *, quase_rei=None):
@@ -138,3 +143,83 @@ def test_plausivel_usa_a_conta():
 def test_posicao_de_jogo_nao_e_ilustrativa(monkeypatch, colocacao):
     leitura = _ler(monkeypatch, colocacao)
     assert not ({diagrama.AVISO_SEM_REI, diagrama.AVISO_FORA_DA_CONTA} & set(leitura.avisos))
+
+
+# ----------------------------------------------------------------------
+# ME-15, M-37: a legalidade como veto
+# ----------------------------------------------------------------------
+
+def _tabuleiro(fen: str):
+    """`(símbolos, casas)` das peças do FEN, com a linha 0 na 8ª fila, como a `Casa`."""
+    simbolos, casas = [], []
+    for linha, fila in enumerate(fen.split()[0].split("/")):
+        coluna = 0
+        for c in fila:
+            if c.isdigit():
+                coluna += int(c)
+            else:
+                simbolos.append(c)
+                casas.append((linha, coluna))
+                coluna += 1
+    return simbolos, casas
+
+
+def test_lado_desconhecido():
+    """A posição que só vale com um lado a jogar (o rei branco em xeque: as brancas jogam) passa sem lado
+    lido — vale para algum — e é vetada quando a legenda diz o outro lado."""
+    simbolos, casas = _tabuleiro("4k3/8/8/8/8/8/4r3/4K3")
+    assert veto_legal(simbolos, casas) == (False, "")
+    assert veto_legal(simbolos, casas, "w") == (False, "")
+    vetada, motivo = veto_legal(simbolos, casas, "b")
+    assert vetada and "opposite_check" in motivo
+    # Sem os dois reis, não é o veto que diz: é a M-70 (ilustrativo).
+    assert veto_legal(*_tabuleiro("8/8/p1P5/P7/8/8/8/8")) == (False, "")
+
+
+def test_xeque_impossivel():
+    """O xeque que nenhum lado a jogar conserta veta: os reis encostados (cada um em xeque do outro) e o
+    xeque duplo de duas torres na mesma fila (`STATUS_IMPOSSIBLE_CHECK`)."""
+    vetada, motivo = veto_legal(*_tabuleiro("8/8/8/3kK3/8/8/8/8"))
+    assert vetada and "opposite_check" in motivo
+    vetada, motivo = veto_legal(*_tabuleiro("4k3/8/8/8/8/8/8/r3K2r"))
+    assert vetada and "impossible_check" in motivo
+
+
+def test_capturas_dos_peoes():
+    """O mínimo de capturas que os peões exigem (cada um de uma coluna de origem distinta) não passa das
+    peças que faltam ao adversário: os peões dobrados sem captura nenhuma são ilustrativos; a posição
+    inicial e a de partida com as trocas que explicam os peões passam."""
+    assert capturas_minimas([0, 1, 2, 3, 4, 5, 6, 7]) == 0
+    assert capturas_minimas([2, 2, 2, 2]) == 4
+    assert capturas_minimas([0, 0]) == 1
+    inicial = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+    assert capturas_cabem(*_tabuleiro(inicial))
+    # Peões c2 e c3 (o d tomou em c3) com as pretas inteiras: impossível.
+    impossivel = "rnbqkbnr/p2ppppp/1p2P3/2p5/8/2P2N2/PPP2PPP/R1BQKB1R"
+    assert not capturas_cabem(*_tabuleiro(impossivel))
+    # O mesmo, com o cavalo preto de b8 tomado: uma captura que explica o c3.
+    assert capturas_cabem(*_tabuleiro("r1bqkbnr/p2ppppp/1p2P3/2p5/8/2P2N2/PPP2PPP/R1BQKB1R"))
+
+
+def test_arbitra_so_no_top2():
+    """O árbitro da M-37 só promove a rei a casa em que o rei é uma das duas leituras mais prováveis; o de
+    hoje promove a mais barata, onde quer que o rei esteja na ordem."""
+    simbolos = diagrama.SIMBOLOS
+    pontos = np.full((3, len(simbolos)), 1e-6)
+    pontos[0, simbolos.index("K")] = 0.99                      # o rei branco
+    pontos[1, simbolos.index("q")] = 0.70                      # uma dama preta…
+    pontos[1, simbolos.index("r")] = 0.20                      # …depois uma torre…
+    pontos[1, simbolos.index("k")] = 0.09                      # …e só em 3º o rei preto
+    pontos[2, simbolos.index("p")] = 0.99
+    casas = [(7, 4), (0, 4), (3, 3)]
+    hoje, _ = diagrama._arbitrar(pontos, casas)
+    legal, _ = diagrama._arbitrar(pontos, casas, so_top2=True)
+    assert hoje[1] == "k" and legal[1] == "q"
+    pontos[1, simbolos.index("k")] = 0.25                      # agora o rei é a 2ª leitura
+    assert diagrama._arbitrar(pontos, casas, so_top2=True)[0][1] == "k"
+
+
+def test_o_padrao_e_o_arbitro_de_hoje():
+    """D-7 (b): o `ler` aceita `arbitro="hoje"` (o padrão) e `"legal"`; outro valor é erro."""
+    with pytest.raises(ValueError):
+        diagrama.ler(np.zeros((80, 80), dtype=np.uint8), arbitro="outro")
