@@ -288,11 +288,10 @@ AVISO_FORA_DA_CONTA = ("Diagrama ilustrativo: as peças passam da conta de promo
                        "(peões e peças além das iniciais, por lado, mais de 8); as casas "
                        "ficam como foram lidas.")
 
-#: A posição que viola a contagem de capturas dos peões (ME-15 do motor de estrutura, M-37): ilustrativa,
-#: como a sem reis da M-70 — o porteiro não a deixa virar FEN, e as casas ficam como foram lidas.
-AVISO_CAPTURAS = ("Diagrama ilustrativo: os peões exigem mais capturas do que as peças que faltam ao "
-                  "adversário; as casas ficam como foram lidas.")
-#: O veto de legalidade (M-37): a posição com um defeito de xeque que nenhum lado a jogar conserta.
+#: O veto de legalidade (ME-15 do motor de estrutura, M-37): a posição com um defeito de xeque que
+#: nenhum lado a jogar conserta. A contagem de capturas dos peões, que a M-37 também pedia, ficou de
+#: fora no fecho da fase, por decisão do usuário: nos 346 da F8.4 ela recusou o único diagrama que o
+#: livro imprimiu impossível, lido certo, e não pegou nenhum erro real.
 AVISO_XEQUE_IMPOSSIVEL = "A posição lida é impossível pelo xeque ({motivo}); a leitura está errada em algum lugar."
 #: Os valores do parâmetro `arbitro` do `ler` (D-7 (b)): `hoje`, o padrão (quem chama de fora do leitor —
 #: o AbbyChessCraft, a janela principal — vê a leitura de antes), e `legal`, o da M-37, que o leitor
@@ -1528,9 +1527,9 @@ def ler(imagem, caixa: Optional[Tuple[int, int, int, int]] = None, *,
     peça que talvez esteja ali. A leitura (as casas, o FEN, o árbitro) não muda.
 
     **`arbitro`** (ME-15 do motor de estrutura, M-37; D-7 (b)): `"hoje"`, o padrão, é o árbitro de
-    antes; `"legal"`, o que o leitor passa, só troca uma casa entre as duas leituras mais prováveis dela,
-    veta a posição com defeito de xeque (`diagrama_modelo.veto_legal`) e faz ilustrativa a que viola a
-    contagem de capturas dos peões. É veto, nunca arbitragem nova: o porteiro recusa o que ele recusa.
+    antes; `"legal"`, o que o leitor passa, só troca uma casa entre as duas leituras mais prováveis dela
+    e veta a posição com defeito de xeque (`diagrama_modelo.veto_legal`). É veto, nunca arbitragem nova:
+    o porteiro recusa o que ele recusa.
     """
     if orientacao not in ("branca", "preta"):
         raise ValueError(f"orientação inválida: {orientacao!r}")
@@ -1672,14 +1671,12 @@ def candidata(leitura: Leitura, motivo: str = ""):
 
 
 def _veto_legal(leitura: Leitura) -> str:
-    """O aviso do árbitro da M-37, ou `""`: a contagem de capturas (ilustrativo) e o defeito de xeque
-    (posição impossível), para o lado da legenda quando ela o diz."""
-    from core.diagrama_modelo import capturas_cabem, veto_legal
+    """O aviso do árbitro da M-37, ou `""`: o defeito de xeque (posição impossível), para o lado da
+    legenda quando ela o diz."""
+    from core.diagrama_modelo import veto_legal
 
     simbolos = [c.simbolo for c in leitura.ocupadas]
     casas = [(c.linha, c.coluna) for c in leitura.ocupadas]
-    if not capturas_cabem(simbolos, casas):
-        return AVISO_CAPTURAS
     vetada, motivo = veto_legal(simbolos, casas, leitura.lado_a_jogar)
     return AVISO_XEQUE_IMPOSSIVEL.format(motivo=motivo) if vetada else ""
 
@@ -1766,8 +1763,6 @@ def confiavel(leitura: Leitura, *, piso: float = PISO_DO_PORTEIRO
         return False, "diagrama ilustrativo: sem os dois reis"
     if AVISO_FORA_DA_CONTA in leitura.avisos:
         return False, "diagrama ilustrativo: fora da conta de promoção"
-    if AVISO_CAPTURAS in leitura.avisos:
-        return False, "diagrama ilustrativo: os peões pedem capturas que não houve"
     if any(a.startswith(AVISO_XEQUE_IMPOSSIVEL.split("(")[0]) for a in leitura.avisos):
         return False, "a posição lida é impossível pelo xeque"
     if not leitura.plausivel:

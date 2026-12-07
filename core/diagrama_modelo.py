@@ -213,41 +213,6 @@ def _cabe_na_conta(simbolos: Sequence[str], casas: Sequence[Tuple[int, int]]) ->
     return True
 
 
-def capturas_minimas(colunas_dos_peoes: Sequence[int]) -> int:
-    """O mínimo de capturas que os peões de um lado fizeram para estar nestas colunas (ME-15 do motor de
-    estrutura, M-37): cada peão vem de uma coluna de origem **distinta**, e chegar da coluna `o` à `f`
-    custa `|f − o|` capturas. É o emparelhamento de menor custo, por programação dinâmica sobre as
-    colunas de origem já usadas (oito peões no máximo)."""
-    peoes = sorted(int(c) for c in colunas_dos_peoes)
-    if len(peoes) > 8:
-        return 1 << 10
-    melhor = {0: 0}
-    for coluna in peoes:
-        proximo: dict[int, int] = {}
-        for usadas, custo in melhor.items():
-            for origem in range(8):
-                if usadas & (1 << origem):
-                    continue
-                chave = usadas | (1 << origem)
-                valor = custo + abs(coluna - origem)
-                if valor < proximo.get(chave, 1 << 10):
-                    proximo[chave] = valor
-        melhor = proximo
-    return min(melhor.values()) if melhor else 0
-
-
-def capturas_cabem(simbolos: Sequence[str], casas: Sequence[Tuple[int, int]]) -> bool:
-    """A contagem de capturas dos peões (M-37): para cada lado, o mínimo de capturas que o deslocamento
-    dos peões exige não passa das peças do adversário que faltam no tabuleiro (16 menos as que ele tem).
-    É condição necessária: não pega estudo nem problema ortodoxo."""
-    for cor, outra in ((str.upper, str.lower), (str.lower, str.upper)):
-        colunas = [col for s, (_linha, col) in zip(simbolos, casas) if s == cor("P")]
-        do_outro = sum(1 for s in simbolos if s and s == outra(s) and s.isalpha())
-        if capturas_minimas(colunas) > 16 - do_outro:
-            return False
-    return True
-
-
 #: Os defeitos de xeque que o python-chess acusa e que só **vetam** (M-37): o lado que não joga em
 #: xeque, xeque de três ou mais peças, e o xeque duplo que nenhum lance deixaria.
 DEFEITOS_DE_XEQUE = ("STATUS_OPPOSITE_CHECK", "STATUS_TOO_MANY_CHECKERS", "STATUS_IMPOSSIBLE_CHECK")

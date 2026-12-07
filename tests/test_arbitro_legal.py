@@ -12,8 +12,9 @@ O `ler` roda inteiro, com as redes trocadas por dublês que dão a leitura pedid
 
 **A legalidade como veto** (ME-15, M-37), no fim do arquivo: a posição vale se o `status()` do
 python-chess a aceita para algum lado (ou para o lado lido); o xeque impossível só veta; o árbitro só
-troca uma casa entre as duas leituras mais prováveis dela; e a contagem de capturas dos peões faz
-ilustrativa a posição que a viola. Pela D-7 (b), o `ler` tem o parâmetro `arbitro` com o padrão de hoje.
+troca uma casa entre as duas leituras mais prováveis dela. A contagem de capturas dos peões saiu no
+fecho da fase, por decisão do usuário. Pela D-7 (b), o `ler` tem o parâmetro `arbitro` com o padrão de
+hoje.
 """
 
 from __future__ import annotations
@@ -23,10 +24,10 @@ import numpy as np
 import pytest
 
 from core import diagrama
-from core.diagrama_modelo import _cabe_na_conta, _plausivel, capturas_cabem, capturas_minimas, veto_legal
+from core.diagrama_modelo import _cabe_na_conta, _plausivel, veto_legal
 
 
-def _ler(monkeypatch, colocacao: str, *, quase_rei=None):
+def _ler(monkeypatch, colocacao: str, *, quase_rei=None, arbitro: str = "hoje"):
     """`diagrama.ler` sobre uma imagem qualquer, com a rede dizendo `colocacao` (a parte
     de peças do FEN) a 0,95; `quase_rei = (casa, simbolo, p)` dá a uma casa vazia uma
     peça com o rei em segundo lugar."""
@@ -59,7 +60,7 @@ def _ler(monkeypatch, colocacao: str, *, quase_rei=None):
             linhas.append(linha)
         return np.array(linhas)
     monkeypatch.setattr(diagrama, "_pontuar", pontuar)
-    return diagrama.ler(np.full((400, 400), 255, dtype=np.uint8))
+    return diagrama.ler(np.full((400, 400), 255, dtype=np.uint8), arbitro=arbitro)
 
 
 def test_sem_rei_e_ilustrativo(monkeypatch):
@@ -185,20 +186,24 @@ def test_xeque_impossivel():
     assert vetada and "impossible_check" in motivo
 
 
-def test_capturas_dos_peoes():
-    """O mínimo de capturas que os peões exigem (cada um de uma coluna de origem distinta) não passa das
-    peças que faltam ao adversário: os peões dobrados sem captura nenhuma são ilustrativos; a posição
-    inicial e a de partida com as trocas que explicam os peões passam."""
-    assert capturas_minimas([0, 1, 2, 3, 4, 5, 6, 7]) == 0
-    assert capturas_minimas([2, 2, 2, 2]) == 4
-    assert capturas_minimas([0, 0]) == 1
-    inicial = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
-    assert capturas_cabem(*_tabuleiro(inicial))
-    # Peões c2 e c3 (o d tomou em c3) com as pretas inteiras: impossível.
+def test_capturas_dos_peoes(monkeypatch):
+    """A contagem de capturas dos peões **não** veta (decisão do usuário no fecho da ME-15): nos 346 da
+    F8.4 ela recusou o único diagrama que o livro imprimiu impossível — os peões brancos em c2 e c3 pedem
+    uma captura, e as pretas têm as 16 peças —, lido certo nas 64 casas, e não pegou nenhum erro real.
+    Com o árbitro legal, esse diagrama sai com o FEN que o livro imprimiu, como com o de hoje; o xeque
+    impossível segue vetando."""
     impossivel = "rnbqkbnr/p2ppppp/1p2P3/2p5/8/2P2N2/PPP2PPP/R1BQKB1R"
-    assert not capturas_cabem(*_tabuleiro(impossivel))
-    # O mesmo, com o cavalo preto de b8 tomado: uma captura que explica o c3.
-    assert capturas_cabem(*_tabuleiro("r1bqkbnr/p2ppppp/1p2P3/2p5/8/2P2N2/PPP2PPP/R1BQKB1R"))
+    motivos = {}
+    for arbitro in diagrama.ARBITROS:
+        leitura = _ler(monkeypatch, impossivel, arbitro=arbitro)
+        assert leitura.fen().split()[0] == impossivel
+        assert not any(a.startswith("Diagrama ilustrativo") for a in leitura.avisos), arbitro
+        motivos[arbitro] = diagrama.confiavel(leitura)
+    # O porteiro diz o mesmo com os dois árbitros (o dublê lê a 95%, e é a confiança que ele pesa).
+    assert motivos["legal"] == motivos["hoje"]
+    assert "ilustrativo" not in motivos["legal"][1] and "impossível" not in motivos["legal"][1]
+    vetada = _ler(monkeypatch, "4k3/8/8/8/8/8/8/r3K2r", arbitro="legal")
+    assert diagrama.confiavel(vetada) == (False, "a posição lida é impossível pelo xeque")
 
 
 def test_arbitra_so_no_top2():

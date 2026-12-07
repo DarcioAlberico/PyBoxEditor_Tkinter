@@ -725,7 +725,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
-| ME-15 | em andamento | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | o deste registro | — | — |
+| ME-15 | fechada | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | `9edd243`, `f0f3f38`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a contagem de capturas da M-37 saiu, pela decisão do usuário) |
 
 ### Registro da ME-00a
 
@@ -2286,3 +2286,33 @@ O que falha é a regra das capturas, e só ela; o xeque e o top-2 passam todos o
 fase é — veto que não recusa posição certa —, a decisão vai ao usuário: manter a regra como a M-37 a
 escreve (e o desvio do limiar 2/3 declarado), ou tirar a contagem de capturas do veto (a M-37 fecha
 parcial, com estes números). Suíte da exportação limpa com a M-37: 4.771 passed.
+
+**A decisão** (2026-12-07): o usuário escolheu **"Tirar a regra"**. A contagem de capturas dos peões sai
+do veto, e a M-37 fecha **parcial**: o xeque impossível e a troca só entre as duas leituras mais
+prováveis ficam; a contagem, não. Saem `capturas_minimas`, `capturas_cabem` e o `AVISO_CAPTURAS`
+(ficam no `f0f3f38`, se um dia voltarem medidos de novo). O `test_capturas_dos_peoes` passa a dizer a
+decisão: o diagrama do livro impossível pelas capturas sai com o FEN impresso nos dois árbitros, e o
+porteiro diz o mesmo dos dois; o xeque impossível segue vetado. Controle: o teste novo **falha** sobre o
+código do `f0f3f38` (o aviso de ilustrativo aparece com o árbitro legal) e passa sem a regra.
+
+**A remedida** (o código do fecho; os mesmos instrumentos, `me15_346.py final legal`,
+`me15_fens_final.py`, `me15_fens_346_final.py`):
+
+- **Os 346**: 322 certos, o porteiro deixa passar **316**, escapam **2**, perde **8** — os números da
+  base. Nenhum tabuleiro muda de "passa" ou de "certo" em relação à base; mudam as casas lidas de 9,
+  os 9 que o árbitro de hoje arbitrava, todos errados e recusados antes e depois (8 ficam ilustrativos,
+  sem o rei inventado fora das duas leituras mais prováveis; 1 é arbitrado noutra casa).
+- **O Dvoretsky**: 0 falso positivo nos 1.272 FEN com os dois reis; a injeção igual à do `f0f3f38`
+  (P↔B 5,9%, cor trocada 5,2%, peça sumida 0,8%, peão fantasma 2,4%, Q↔R 4,8%, B↔N 10,0%, K↔Q 100%).
+- **Os rótulos dos 346**: 0 falso positivo; a injeção, hoje → fecho: cor trocada 7 → 10/346, peão
+  fantasma 5 → 6/346, os outros tipos iguais (Q↔R 6/253, P↔B 14/344, B↔N 2/237, K↔Q 346/346, peça
+  sumida 0/346).
+- **L-01**: as rodadas `2026-12-07-162604` (sem léxico) e `-162640` (com léxico) têm as predições **idênticas** às da base (sha256 `730dbcf656b1`), CER 0,91%. Passa.
+- **AbbyChessCraft**: contra a exportação limpa do fecho, as **mesmas 6 falhas** da suíte de sempre; com os pesos copiados, a ordem das colunas do Yusupov e o `test_diagramas` do `livro_real` passam (3 de 3); a catraca das 7 páginas, pela árvore principal com o código do fecho, **sem violação** da referência (0 casas erradas, 7 diagramas casados, 320 erros de texto). Passa.
+
+**Os limiares, no fecho:** 1 (os testes) passa [CI]; **2 passa** (0 falso positivo no Dvoretsky e nos
+346); **3 passa** (316 passam, 8 perdidos, 2 escapam); 4 passa (o veto do fecho pega pelo menos o de
+hoje em todo tipo, nos dois conjuntos); 5 passa; 6 passa.
+
+**Fechada em 2026-12-07**, com a M-37 parcial pela decisão do usuário. Suíte da exportação limpa do
+fecho: 4.771 passed.
