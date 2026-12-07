@@ -726,6 +726,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
 | ME-15 | fechada | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | `9edd243`, `f0f3f38`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a contagem de capturas da M-37 saiu, pela decisão do usuário) |
+| ME-16 | em andamento | `13f5150`: as figuras do caminho do livro em 73 páginas de seis livros digitalizados (sem e com a leitura candidata); as do Khenkin pelo `pdf_nativo` | os testes da M-59; a paridade do caminho do livro (L-02) e a rodada; o Khenkin descritivo; o giro real (a condição da M-38); AbbyChessCraft com o portão | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -2316,3 +2317,57 @@ hoje em todo tipo, nos dois conjuntos); 5 passa; 6 passa.
 
 **Fechada em 2026-12-07**, com a M-37 parcial pela decisão do usuário. Suíte da exportação limpa do
 fecho: 4.771 passed.
+
+**Nota** (2026-12-07, no começo da ME-16): a tabela das dependências pede a **ME-02b (M-60) fechada**
+antes da ME-15, e ela começou e fechou sem ela — não foi visto na hora. Nenhum limiar da ME-15 usa o
+M-60 (os 346, os FEN do Dvoretsky, a injeção, a L-01 e o AbbyChessCraft); o registro fica como está.
+
+### Registro da ME-16
+
+**Em andamento** (começou em 2026-12-07, a pedido do usuário — "Push e ME-16" e, depois, "M-59 e giro
+real" —, com a ME-15 fechada e no origin). **Começa sem a ME-02b**, que a tabela das dependências pede
+(duro: o `teste` do M-60 é onde a métrica primária da M-38 se decide). Pela decisão do usuário, a fase
+faz primeiro o que não precisa dele: a **M-59** (identidade no caminho do livro, pela paridade) e o
+**giro real dos livros**, que decide se a M-38 se implementa. Com o p95 do giro abaixo de 3°, a M-38
+fecha `transferida` sem implementar e a ME-16 fecha sem o M-60; com 3° ou mais, a fase para ali e
+espera a ME-02b.
+
+**O que muda** (M-59): `core/figura_do_tabuleiro.py`, com `decidir(cinza, tab, *, orientacao, legenda,
+cabecalho, …) -> DecisaoDaFigura` — a leitura (`diagrama.ler` com o árbitro legal), o porteiro, a
+leitura estável da borda, o lado da legenda e o lado pela legalidade —, extraída de
+`livro._figura_do_diagrama`; importa `diagrama`, `lado_a_jogar` e `render_diagrama`, nunca `livro` nem
+`pdf_nativo`. O desenho fica em cada caminho. O `livro` passa a decidir por ela (paridade); o
+`pdf_nativo._figura_da_imagem` também, e ganha o que não tinha (T-9): a leitura estável e o lado pela
+legalidade, com `lado_origem="legalidade"`. Os rótulos e a legenda da imagem, que o `pdf_nativo` não
+junta, entram vazios: a orientação segue "branca", com o aviso de hoje.
+
+**A base** (`13f5150`; `me16_figuras.py` e `me16_giro.py` no scratchpad da sessão):
+
+- **O caminho do livro**: 73 páginas de seis livros digitalizados (Yusupov, Chess Evolution 1, p. 30–45 e 47; Nunn p. 230–240; Aagaard, Calculation, p. 28–40; Razuvaev p. 50–60; Seirawan p. 30–40; Darcy Lima p. 40–50), com as opções da régua e o diagrama desenhado: **131 figuras** — 93 desenhadas (o lado: 59 pela convenção, 33 pela legenda, 1 pelo lance), 13 recortadas pelo porteiro e 25 faixas. Com a leitura candidata ligada, as mesmas 131, iguais campo a campo fora a candidata.
+- **O Khenkin pelo `pdf_nativo`** (a camada forçada, 457 páginas): **1.399 figuras** — 93 desenhadas, todas com o lado pela convenção; 1.173 tabuleiros recortados pelo porteiro (a peça mais fraca entre 49% e 57% na maioria: a hachura do livro); 133 imagens que não são tabuleiro.
+- **A rodada do corpus**: as predições do `13f5150` (sha `730dbcf656b1`, CER 0,91%).
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase):
+
+1. **Os testes** da M-59 passam [CI]: `tests/test_homografia.py::test_mesma_figura_pelos_dois_caminhos`
+   (a mesma imagem de tabuleiro, decidida pelo caminho do livro e pelo do `pdf_nativo`, dá o mesmo FEN, o
+   mesmo lado e a mesma procedência) e a varredura que recusa `livro` e `pdf_nativo` entre os imports de
+   `core/figura_do_tabuleiro.py` (o ciclo desfeito na PD-22 não volta).
+2. **A paridade no caminho do livro** (L-02): as figuras das 73 páginas iguais campo a campo (origem,
+   FEN, lado, procedência, aviso, orientação, coordenadas, caixa, o SHA do PNG e a candidata) nas duas
+   configurações, sem e com a leitura candidata; e a rodada do corpus com as predições idênticas (sha
+   `730dbcf656b1`).
+3. **O Khenkin** (descritivo, pelo `pdf_nativo`): as figuras da imagem antes e depois, campo a campo —
+   quantas ganham o lado pela legalidade e quantas passam a desenhar pela leitura estável. Nenhuma que
+   desenhava deixa de desenhar, e nenhuma muda a colocação das peças (o FEN até o lado).
+4. **O giro real** (a condição da M-38): o p95 do |giro| dos tabuleiros que o detector acha (o
+   `deteccao_de_tabuleiro.detectar` com o piso de produção) em até 120 páginas espaçadas de cada um dos
+   oito livros do `PDF/` lidos pelo OCR (todos menos o Dvoretsky, nascido digital) e nas páginas de
+   `Box/`, a 300 dpi, sem endireitar, como o `livro` lê. O instrumento foi calibrado antes: a página 21
+   do Aagaard (Calculation) girada de 0,5° a 10° é lida com o giro pedido mais o dela (0,21°), com erro
+   ≤ 0,25°. **p95 < 3° → a M-38 fecha `transferida`**, sem implementar; **≥ 3° → a fase para** e espera
+   a ME-02b. O p95 de cada livro vai junto, e os 346 da F8.4 (recortes) à parte; se algum livro passar
+   de 3° com o conjunto abaixo, a decisão vai ao usuário.
+5. **AbbyChessCraft**: o mesmo conjunto de falhas na suíte de sempre e no `ABBY_PORTAO=1 -m livro_real`
+   (as 5 da exportação limpa), e a catraca das 7 páginas sem violação. O `pdf_nativo.extrair` que ele
+   chama passa a dar o lado pela legalidade: se o golden dele mudar, a D-7 vai ao usuário.
