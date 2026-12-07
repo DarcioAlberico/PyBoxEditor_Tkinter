@@ -140,6 +140,11 @@ class SuspeitaDeEstrutura:
     ancora: Ancora
     mensagem: str
     alternativas: tuple[str, ...] = ()
+    #: A evidência de xadrez que a fila desenha (ME-08b, M-42): `fen_antes` (a posição antes do lance),
+    #: `lado`, `numero`, `lido`, `alternativas`, `caminho` (os SAN da raiz até ali) e `onde` ("linha
+    #: principal" ou "variante de 14...Bd6"); no `diagrama_difere`, `fen_do_diagrama`, `fen_do_replay` e
+    #: `casas`. Não entra no `id`: a mesma suspeita tem o mesmo id com e sem evidência.
+    evidencia: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

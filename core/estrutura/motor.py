@@ -31,8 +31,9 @@ from core.estrutura.modelo import CampoDoCabecalho, EstruturaDoLivro, MarcaDeEst
 from core.estrutura.replay import ancorados
 from core.estrutura.tokens import tokens
 
-#: Os modos que existem nesta fase; outro valor nas preferências vira `desligado` (M-39).
-MODOS = ("desligado", "marcar")
+#: Os modos que existem; outro valor nas preferências vira `desligado` (M-39). O `propor` (ME-08b) é
+#: o `marcar` mais as suspeitas na fila: o motor faz o mesmo trabalho, e quem monta a fila as lê.
+MODOS = ("desligado", "marcar", "propor")
 #: De onde a marca veio (o `sinal` da §4.5): a árvore do replay.
 SINAL_DA_ARVORE = "arvore"
 _RE_PALAVRA = re.compile(r"[^\W\d_]+")

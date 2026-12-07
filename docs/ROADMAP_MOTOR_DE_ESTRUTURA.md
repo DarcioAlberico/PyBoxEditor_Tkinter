@@ -724,7 +724,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
 | ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
-| ME-08b | em andamento | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | o deste registro | — | usuário (a D-4, com o L-18) |
+| ME-08b | em andamento | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a D-4, com o L-18) |
 
 ### Registro da ME-00a
 
@@ -2090,3 +2090,85 @@ de hoje tem 1 item (na camada a fila nasce do zero); as suspeitas do motor: `lan
    ligados em `propor`; os que não passam ficam só no relatório. Sem resposta, `desligado` e uma PD.
 9. **p95 da M-82** ≤ 200 ms (base da ME-08a: 14 / 14 / 16 ms).
 10. **AbbyChessCraft**: o mesmo conjunto de 6 falhas.
+
+**Progresso** (o commit da implementação; a fase segue `em andamento` até a D-4):
+
+- **O modo `propor`** (`MODOS` do motor, das preferências, das opções do pipeline e dos scripts): o
+  pipeline grava `metadata["motor_de_estrutura"] = "propor"` no documento (só nele: em `marcar` o IR
+  fica o de antes), e a fila **recalcula** as suspeitas do texto do IR (invariante 24), pela
+  `estrutura_e_alvos` nova do `editorial_adapters` (a mesma memória da `estrutura_do_documento`, com o
+  bloco de cada item).
+- **M-42, o núcleo**: `SuspeitaDeEstrutura.evidencia` (fora do `id`): no lance, `fen_antes`, `lado`,
+  `numero`, `lido`, `alternativas`, `caminho` e `onde` ("linha principal" ou "variante de 14...Bd6");
+  no `diagrama_difere`, os dois FEN e as casas. `PESOS_DO_MOTOR` e `MOTIVOS_DO_MOTOR` no
+  `editorial_suspeitas` (pré-registrados aqui, antes de medir: `lance_ilegal` 0,60, `diagrama_difere`
+  0,80, `glifo_de_figurina_sem_mapa` 0,60, `numero_fora_de_ordem`, `orientacao_sugerida` e
+  `lado_sugerido` 0,55, `lance_ambiguo`, `letra_em_livro_de_figurina` e `resultado_contradiz_posicao`
+  0,50, `xeque_nao_confere` 0,45, `partida_parcial` e `diagrama_confirmado` 0,40, os de decisão 0,30 e
+  0,20, os de `informa` 0); uma frase por código e por motivo da `partida_parcial`. Na fila
+  (`itens_do_motor`): um item por suspeita, no bloco dela; fora da assinatura e do lote; o teto de 200
+  por código e capítulo com "e mais k"; um INFO por código e por livro. `ReviewSession.dispensar`
+  grava o id em `metadata["estrutura_dispensadas"]` do bloco pelo diário, sem mudar valor, status
+  nem motivos. O gate de release não lê suspeita do motor (ela nunca entra nos motivos do bloco).
+- **M-71**: num livro de figurinas (o inventário), a minúscula colada a um lance ("♘f3f") é
+  `glifo_de_figurina_sem_mapa` — o tokenizador perdia o lance inteiro, calado.
+- **M-43**: `core/estrutura/relatorio.py` (`frases_do_motor`, `numeros_do_motor`): as frases no topo
+  do relatório do "Exportar → Livro", do documento editorial (da estrutura que o pipeline já montou:
+  `ultima_estrutura`, sem rodar o motor de novo) e do `RelatorioDeConversao` do editor (o PGN). **Os
+  "lances perdidos por truncamento"** são os da árvore de uma partida parcial que o PGN deixa de fora
+  depois da parada (M-41) — a spec não os define; esta é a leitura registrada.
+- **M-48**: `conferir_estrutura` no `trabalho` do "Exportar → Livro", depois do `exportar.exportar` e do
+  `gravar_indice`; o Cancelar ali é "motor cancelado"; a falha, "motor falhou"; o livro não muda.
+- **A janela da fila**: a coluna "Código" (a última, para não mudar a ordem das de hoje), o "Dispensar"
+  (botão e tecla `X`, letra solta: a mesma no X11), os tabuleiros pelo `render_diagrama` (a posição
+  antes do lance; no `diagrama_difere`, o diagrama e a posição dos lances lado a lado, com as casas
+  marcadas) e a linha de cada suspeita com id próprio (várias no mesmo bloco).
+- **M-83**: `fila_de_suspeitas.py --motor` lê em `propor` e dá a cada suspeita o veredito dela
+  (`veredito_por_suspeita`, pelo `alinhar_tokens` da página inteira contra a referência; o
+  `diagrama_difere`, por IoU com o gabarito da página, `--gabarito`).
+
+**As medidas** (com o código desta fase; `me08b_populacao.py`, `fila_metricas.py`, `l18_pacotes.py`,
+`l18_lado.py`, `l18_resultado.py` no scratchpad da sessão):
+
+1. **Os testes** da M-42, M-43, M-48, M-71 e M-83 passam (`tests/test_estrutura_entrega.py`, 29, e
+   `tests/test_fila_de_suspeitas.py::test_veredito_por_suspeita`). **Passa.**
+2. **EPUB e DOCX**: idênticos byte a byte em `desligado`, `marcar` e `propor` no teste; o do Dvoretsky
+   inteiro em `propor` igual ao da ME-09, fora a data de gravação. **Passa.**
+3. **A ordem de hoje** com o motor em `propor`: igual nas 4 páginas (τ = 1). **Passa.**
+4. **A frente da fila** nas 4 páginas em `propor`, com todos os códigos: o primeiro erro real na
+   posição 1 em todas, mas a **precisão@20 cai de 17/17 para 17/26**: as 9 suspeitas da p34 (a página
+   de soluções do Yusupov, lida sozinha) são todas falsas pelo veredito da M-83 — 3 `lance_ilegal` de
+   soluções cujos exercícios (e diagramas) estão em páginas que não se leram, e 6
+   `solucao_sem_exercicio` pelo mesmo motivo. **Não passa**, com todos os códigos ligados. O corte do
+   intervalo (M-44) não está ligado ao `estruturar` nem ao pipeline, e mesmo ligado não as tiraria: a
+   solução abre a partida depois de um delimitador.
+5. **Os códigos do motor fora do gate** e da assinatura [CI]. **Passa.**
+6. **Sem inundação** [CI]. **Passa.**
+7. **L-18, por caminho e por código** — a população inteira em `propor` (Dvoretsky pela camada, 815
+   páginas; Yusupov, 264, e Nunn, 354, pelo OCR):
+   - **(c) custo**: o livro inteiro passa do teto nos três (camada 0,67 por página, teto 0,2; OCR 1,89 e
+     5,72 por página, p95 7 e 18, teto 1 e 3), e quem passa é o `lance_ilegal` (camada 0,58 por página;
+     OCR 3,59, p95 14): **ele não passa o custo** nos dois caminhos. Todos os outros códigos passam.
+   - **(a) precisão**, julgamento cego pelo protocolo da M-75 (duas anotações de agente por grupo, 30
+     suspeitas sorteadas com a semente 20261207, o recorte da página impressa; no OCR, acerto é o lido
+     diferente do impresso, como na M-83; na camada, o próprio livro com o erro que a suspeita diz):
+     `numero_fora_de_ordem` na camada **0/30** (κ 1,0; todas são o motor lendo mal a estrutura — "with
+     the idea 2.g5", a referência a um lance de antes); `numero_fora_de_ordem` no OCR **1/30** (κ 1,0);
+     `xeque_nao_confere` no OCR **6/30** (κ 1,0; o "+" quase sempre está impresso, e o replay é que
+     está noutra posição); `lado_sugerido` no OCR **11 de 13 concordes**, com **17 divergências** (κ
+     0,19: um dos juízes não achou o lado em 17) — mesmo se as 17 forem todas acertos, 28/30 dá o
+     limite de Wilson 0,787, abaixo de 0,80. **Nenhum código passa** o (a). Os outros (`xeque` e
+     `lado_sugerido` na camada, 18 e 10; os de OCR com menos de 30) saem "não medidos".
+   - **(b) recall incremental**: o teto recontado na ME-00a é no máximo 1 (o `♕c1` da p30), abaixo de 3:
+     descritivo. O motor não o apontou.
+   - **(d) execução**: zero "motor falhou" nos três; a L-16 no Dvoretsky segue 11,0% (o teto de 10% é da
+     ME-05b, aberta por ele); no OCR, o motor é menos de 0,1% da leitura.
+8. **A D-4** vai ao usuário com este L-18: a recomendação é **nenhum código ligado em `propor`** por
+   padrão (o (a) não passa em nenhum, e o `lance_ilegal` não passa nem o custo); o modo `propor` fica
+   disponível nas preferências, e os códigos ficam no relatório. As 17 divergências do `lado_sugerido`
+   estão em `l18/resultado.json` (do scratchpad); elas não mudam a recomendação.
+9. **p95 da M-82**: 16 / 15 / 29 ms. **Passa.**
+10. **AbbyChessCraft**: as mesmas 6 falhas (2.914 passed). **Passa.**
+
+**Falta** para fechar: a D-4 (a resposta do usuário). Com "nenhum código", o limiar 4 deixa de valer
+para o padrão da janela (a fila de hoje segue igual); com códigos ligados, ele se refaz só com eles.

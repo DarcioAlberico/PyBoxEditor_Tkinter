@@ -55,7 +55,7 @@ def construir_parser() -> argparse.ArgumentParser:
     parser.add_argument("--idioma", default="en")
     parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--camada", choices=("auto", "nunca", "sempre"), default="auto")
-    parser.add_argument("--motor-de-estrutura", choices=("desligado", "marcar"), default="desligado",
+    parser.add_argument("--motor-de-estrutura", choices=("desligado", "marcar", "propor"), default="desligado",
                         help="o motor de estrutura (ME-08a, M-64): em marcar, o IR leva a função de cada parágrafo")
     parser.add_argument("--reparar", action="store_true",
                         help="a prova visual do reparo de colagem (mais lenta; a mesma opção da exportação)")

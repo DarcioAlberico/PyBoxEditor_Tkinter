@@ -125,7 +125,9 @@ def _ligar_um(itens, k: int, item: ItemDeDiagrama, janela: Optional[dict], texto
             veredito = "difere"
             proposta = tuple(f"{c}={_simbolo(replay_board, c)}" for c in diferentes)
             suspeitas.append(_suspeita("diagrama_difere", k, item, ",".join(proposta),
-                                       f"o diagrama difere do replay em {', '.join(diferentes)}", proposta))
+                                       f"o diagrama difere do replay em {', '.join(diferentes)}", proposta,
+                                       evidencia={"fen_do_diagrama": board.fen(), "fen_do_replay": replay_board.fen(),
+                                                  "casas": list(diferentes), "caminho": list(caminho or ())}))
     orientacao, lado, deste = _orientacao_e_lado(itens, k, item, board, seguintes, lado_do_replay, mapa)
     suspeitas.extend(deste)
     return LigacaoDeDiagrama(k, partida, caminho, meio_lance, veredito, casas, orientacao, lado), suspeitas
@@ -305,9 +307,9 @@ def _numero_continua(ponto: tuple, seguintes: list) -> bool:
 # ----------------------------------------------------------------------
 
 def _suspeita(codigo: str, k: int, item: ItemDeDiagrama, lido: str, mensagem: str,
-              alternativas: tuple) -> SuspeitaDeEstrutura:
+              alternativas: tuple, evidencia: dict | None = None) -> SuspeitaDeEstrutura:
     contexto = hashlib.sha1(str(item.fen or "").encode("utf-8")).hexdigest()[:12]
     ancora = item.ancora or Ancora(-1, k, 0, 0, contexto)
     ident = hashlib.sha1("|".join((codigo, str(ancora.pagina), ancora.contexto, lido,
                                    alternativas[0] if alternativas else "")).encode("utf-8")).hexdigest()[:12]
-    return SuspeitaDeEstrutura(ident, codigo, "", ancora, mensagem, tuple(alternativas))
+    return SuspeitaDeEstrutura(ident, codigo, "", ancora, mensagem, tuple(alternativas), dict(evidencia or {}))

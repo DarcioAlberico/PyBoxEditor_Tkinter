@@ -23,7 +23,8 @@ import copy
 import json
 import os
 import re
-from dataclasses import dataclass, field
+import logging
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -35,11 +36,12 @@ from core.editorial_model import (
     DECISION_STATUSES,
     EditorialDocument,
     EditorialBlock,
+    EditorialPage,
     Evidence,
     ReviewEvent,
     SourceRef,
 )
-from core.editorial_suspeitas import PESOS, PROCEDENCIA, descrever_codigos
+from core.editorial_suspeitas import CODIGOS_DO_MOTOR, MOTIVOS, PESOS, PROCEDENCIA, descrever_codigos
 from core.log import logger
 
 log = logger(__name__)
@@ -223,8 +225,14 @@ class ReviewItem:
 
     @property
     def assinatura(self) -> tuple[str, tuple[str, ...]]:
-        """O que faz dois itens serem "semelhantes": o tipo e os motivos."""
-        return self.kind, tuple(sorted(set(self.reason_codes) - PROCEDENCIA))
+        """O que faz dois itens serem "semelhantes": o tipo e os motivos — sem a procedência e sem os
+        códigos do motor de estrutura (ME-08b, M-42)."""
+        return self.kind, tuple(sorted(set(self.reason_codes) - PROCEDENCIA - CODIGOS_DO_MOTOR))
+
+    @property
+    def suspeita_do_motor(self) -> Mapping[str, Any] | None:
+        """A suspeita do motor de estrutura que este item é (ME-08b), ou `None` no item de hoje."""
+        return self.metadata.get("suspeita_do_motor")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -295,7 +303,7 @@ def _severity(block: EditorialBlock, confidence: float,
 
 
 def build_review_queue(document: EditorialDocument, *,
-                       limite_por_pagina: int | None = None) -> ReviewQueue:
+                       limite_por_pagina: int | None = None, motor: bool = True) -> ReviewQueue:
     """Constrói a fila global, com diagramas e conflitos de maior impacto primeiro.
 
     `limite_por_pagina` deixa na fila só os `N` blocos de maior impacto de
@@ -328,9 +336,101 @@ def build_review_queue(document: EditorialDocument, *,
             da_pagina.sort(key=lambda item: (-item.severity, item.target_id))
             da_pagina = da_pagina[:max(0, int(limite_por_pagina))]
         result.extend(da_pagina)
-    result.sort(key=lambda item: (-item.severity, item.page_index,
-                                  _KIND_PRIORITY.get(item.kind, 5), item.target_id))
+    if motor:
+        result.extend(itens_do_motor(document))
+    # A suspeita do motor desempata pelo id dela, depois do item de hoje do mesmo bloco: os itens de
+    # hoje guardam a ordem relativa entre si (τ = 1).
+    result.sort(key=lambda item: (-item.severity, item.page_index, _KIND_PRIORITY.get(item.kind, 5),
+                                  item.target_id, (item.suspeita_do_motor or {}).get("id", "")))
     return ReviewQueue(result)
+
+
+#: Quantas suspeitas de um código entram na fila por capítulo (M-42): o resto vira "e mais k".
+TETO_POR_CODIGO_E_CAPITULO = 200
+#: A chave do bloco onde a revisão guarda os ids das suspeitas dispensadas (M-42): a fila as filtra.
+CHAVE_DAS_DISPENSADAS = "estrutura_dispensadas"
+
+
+def _capitulo_de_cada_pagina(document: EditorialDocument) -> dict[int, int]:
+    """O capítulo de cada página: conta os títulos de nível 1 aceitos, em ordem."""
+    capitulo, saida = 0, {}
+    for page in sorted(document.pages, key=lambda p: p.page_index):
+        for block in sorted(page.blocks, key=lambda b: b.order):
+            if block.kind == "heading" and str(block.style.get("heading_level") or 2) == "1" \
+                    and block.decision.status != "rejected":
+                capitulo += 1
+        saida[page.page_index] = capitulo
+    return saida
+
+
+def itens_do_motor(document: EditorialDocument) -> list[ReviewItem]:
+    """As suspeitas do motor de estrutura como itens próprios da fila (ME-08b, M-42), quando o documento
+    foi lido em `propor`: as das classes `aponta_erro` e `pede_decisao`, cada uma no bloco dela, com a
+    frase, o peso, a evidência de xadrez e o id estável; sem as dispensadas; no máximo
+    `TETO_POR_CODIGO_E_CAPITULO` por código e capítulo (a última diz quantas sobraram). Nenhum log por
+    suspeita: um INFO por código e por livro."""
+    if document.metadata.get("motor_de_estrutura") != "propor":
+        return []
+    from core.editorial_adapters import estrutura_e_alvos
+    from core.estrutura.modelo import classe_do_codigo
+    from core.log import uma_vez
+
+    estrutura, alvos = estrutura_e_alvos(document)
+    dispensadas = {str(i) for page in document.pages for block in page.blocks
+                   for i in block.metadata.get(CHAVE_DAS_DISPENSADAS) or ()}
+    capitulos = _capitulo_de_cada_pagina(document)
+    por_grupo: dict[tuple[str, int], list[ReviewItem]] = {}
+    sobras: dict[tuple[str, int], int] = {}
+    contagem: dict[str, int] = {}
+    for suspeita in estrutura.suspeitas:
+        if classe_do_codigo(suspeita.codigo, suspeita.motivo) == "informa" or suspeita.id in dispensadas:
+            continue
+        if not 0 <= suspeita.ancora.item < len(alvos):
+            continue
+        page, block = alvos[suspeita.ancora.item]
+        if block is None:
+            continue
+        contagem[suspeita.codigo] = contagem.get(suspeita.codigo, 0) + 1
+        grupo = (suspeita.codigo, capitulos.get(page.page_index, 0))
+        lista = por_grupo.setdefault(grupo, [])
+        if len(lista) >= TETO_POR_CODIGO_E_CAPITULO:
+            sobras[grupo] = sobras.get(grupo, 0) + 1
+            continue
+        lista.append(_item_do_motor(document, page, block, suspeita))
+    saida: list[ReviewItem] = []
+    for grupo, lista in por_grupo.items():
+        if grupo in sobras:
+            ultimo = lista[-1]
+            lista[-1] = replace(ultimo, motivos=ultimo.motivos + (
+                f"e mais {sobras[grupo]} suspeita(s) deste código neste capítulo, fora da fila",))
+        saida.extend(lista)
+    for codigo, n in sorted(contagem.items()):
+        uma_vez(log, f"motor-na-fila|{document.source_sha256 or document.document_id}|{codigo}", logging.INFO,
+                "motor de estrutura: %d suspeita(s) %s na fila de %s", n, codigo, document.document_id)
+    return saida
+
+
+def _item_do_motor(document: EditorialDocument, page: EditorialPage, block: EditorialBlock, suspeita: Any) \
+        -> ReviewItem:
+    from core.editorial_suspeitas import descrever
+
+    texto = block.decision.value if isinstance(block.decision.value, str) else ""
+    trecho = texto[suspeita.ancora.inicio:suspeita.ancora.fim] if texto else ""
+    chave_da_frase = f"{suspeita.codigo}:{suspeita.motivo}" if suspeita.motivo else suspeita.codigo
+    frase = descrever(chave_da_frase if chave_da_frase in MOTIVOS else suspeita.codigo, mensagem=suspeita.mensagem)
+    peso = PESOS.get(suspeita.codigo, 0.0)
+    impacto = _KIND_PRIORITY.get(block.kind, 5)
+    dados = {"id": suspeita.id, "codigo": suspeita.codigo, "motivo": suspeita.motivo,
+             "mensagem": suspeita.mensagem, "trecho": trecho, "inicio": suspeita.ancora.inicio,
+             "fim": suspeita.ancora.fim, "alternativas": list(suspeita.alternativas),
+             "evidencia": dict(suspeita.evidencia)}
+    return ReviewItem(
+        target_id=block.id, document_id=document.document_id, page_id=page.page_id,
+        page_index=page.page_index, kind=block.kind, value=copy.deepcopy(block.decision.value),
+        original_value=copy.deepcopy(block.decision.original_value), status=block.decision.status,
+        confidence=1.0, severity=(100 - impacto * 10) + int(50 * peso), reason_codes=(suspeita.codigo,),
+        source_refs=tuple(block.source_refs), alternatives=tuple(suspeita.alternativas),
+        metadata={"suspeita_do_motor": dados}, motivos=(frase,), linhas=())
 
 
 class ReviewJournal:
@@ -701,6 +801,19 @@ class ReviewSession:
         _, block = self._block(target_id)
         return self._apply(target_id, block.decision.value, "unresolved", ("deferred",))
 
+    def dispensar(self, target_id: str, suspeita_id: str) -> EditorialDocument:
+        """Dispensa uma suspeita do motor de estrutura no bloco (ME-08b, M-42): o id dela vai a
+        `metadata["estrutura_dispensadas"]` do bloco, pelo diário, e a fila deixa de mostrá-la — também
+        depois de o motor recalcular (o id é estável). O bloco não muda: nem o valor, nem o status,
+        nem os motivos (dispensar nunca é rejeitar)."""
+        _, block = self._block(target_id)
+        atuais = [str(i) for i in block.metadata.get(CHAVE_DAS_DISPENSADAS) or ()]
+        if suspeita_id in atuais:
+            return self.document
+        return self._apply(target_id, block.decision.value, block.decision.status,
+                           tuple(block.decision.reason_codes),
+                           {CHAVE_DAS_DISPENSADAS: sorted({*atuais, str(suspeita_id)})}, interno=True)
+
     # ------------------------------------------------------------------
     # As linhas de um bloco
     # ------------------------------------------------------------------
@@ -758,11 +871,13 @@ class ReviewSession:
         """Os alvos da fila com o mesmo tipo e os mesmos motivos deste —
         o que "aceitar semelhantes" aceita, com este incluído."""
         fila = self.queue
-        alvo = next((item for item in fila.items if item.target_id == target_id), None)
+        alvo = next((item for item in fila.items if item.target_id == target_id
+                     and item.suspeita_do_motor is None), None)
         if alvo is None:
             return []
+        # A suspeita do motor nunca entra no lote (ME-08b, M-42): cada uma se confere à vista.
         return [item.target_id for item in fila.items
-                if item.assinatura == alvo.assinatura]
+                if item.suspeita_do_motor is None and item.assinatura == alvo.assinatura]
 
     def apply_batch(self, target_ids: Iterable[str], *, status: str = "reviewed",
                     confirm: bool = False, sample_size: int | None = None) -> EditorialDocument:

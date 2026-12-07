@@ -114,7 +114,10 @@ class Conversoes:
         j._gravar_preferencia("diretorios", {**j._preferencia("diretorios", {}), chave: os.path.dirname(caminho)})
 
     def _linhas_do_relatorio(self, relatorio: Any) -> list[str]:
-        linhas = [f"Capítulos: {relatorio.capitulos}", f"Blocos: {relatorio.blocos}",
+        # As frases do motor de estrutura no topo, quando a conversão o rodou (ME-08b, M-43).
+        frases = list(relatorio.metadados.get("frases_do_motor") or ())
+        linhas = (frases + [""] if frases else []) + [
+                  f"Capítulos: {relatorio.capitulos}", f"Blocos: {relatorio.blocos}",
                   f"Diagramas: {relatorio.diagramas_png} em imagem, {relatorio.diagramas_fonte} em fonte",
                   f"Figuras: {relatorio.figuras} · Notas: {relatorio.notas} · Ilhas: {relatorio.ilhas}"]
         if relatorio.fontes_embutidas:

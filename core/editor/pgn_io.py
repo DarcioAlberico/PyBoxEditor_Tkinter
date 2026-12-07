@@ -151,6 +151,11 @@ def _pgn(capitulos: Sequence[tuple[int, Capitulo]], livro: Livro | None, relator
                             f" {suspeita.mensagem}")
     relatorio.metadados["partidas"] = saida.contagens["partidas"]
     relatorio.metadados["contagens"] = dict(saida.contagens)
+    # As frases do motor para o topo do relatório (ME-08b, M-43).
+    from core.estrutura.relatorio import frases_do_motor, numeros_do_motor
+
+    relatorio.metadados["frases_do_motor"] = frases_do_motor(estrutura, itens=itens)
+    relatorio.metadados["numeros_do_motor"] = numeros_do_motor(estrutura)
     return saida.texto
 
 

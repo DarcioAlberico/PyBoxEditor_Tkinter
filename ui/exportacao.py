@@ -38,6 +38,49 @@ from ui.dialogo_de_exportacao import FORMATOS_DE_LIVRO, FORMATOS_EDITORIAIS
 log = logger(__name__)
 
 
+def conferir_estrutura(paginas, modo: str, idioma: str, handle) -> dict | None:
+    """O motor de estrutura no "Exportar → Livro" (ME-08b, M-48), **no trabalho**, depois de o livro e
+    o índice da coleta estarem gravados: o que ele acha vai só ao relatório (o EPUB e o DOCX não
+    mudam). `None` no `desligado`; o Cancelar aqui vira "motor cancelado", e a falha, "motor falhou"
+    (M-65: o livro já está gravado)."""
+    if modo == "desligado":
+        return None
+    import time
+
+    from core.estrutura import da_pagina
+    from core.estrutura.modelo import classe_do_codigo
+    from core.estrutura.motor import estruturar
+    from core.services.task_service import Cancelled
+
+    handle.log("Conferindo a estrutura…")
+    inicio = time.perf_counter()
+    try:
+        itens, _chaves = da_pagina.itens_e_chaves(paginas)
+        estrutura = estruturar(itens, idioma=idioma, modo=modo, cancelar=handle.raise_if_cancelled)
+    except Cancelled:
+        return {"cancelado": True}
+    except Exception:
+        log.warning("o motor de estrutura falhou no Exportar → Livro; o livro já estava gravado", exc_info=True)
+        return {"falhou": True}
+    na_fila = None
+    if modo == "propor":
+        na_fila = sum(1 for s in estrutura.suspeitas if classe_do_codigo(s.codigo, s.motivo) != "informa")
+    return {"estrutura": estrutura, "itens": itens, "tempo_s": time.perf_counter() - inicio, "na_fila": na_fila}
+
+
+def frases_do_resumo(resumo: dict | None, *, abrir_no_editor: bool = False) -> list[str]:
+    """As frases do motor para o topo do relatório (M-43), com uma linha em branco depois."""
+    if not resumo:
+        return []
+    from core.estrutura.relatorio import frases_do_motor
+
+    frases = frases_do_motor(resumo.get("estrutura"), itens=resumo.get("itens") or (),
+                             na_fila=resumo.get("na_fila"), tempo_s=resumo.get("tempo_s"),
+                             falhou=bool(resumo.get("falhou")), cancelado=bool(resumo.get("cancelado")),
+                             abrir_no_editor=abrir_no_editor)
+    return frases + [""] if frases else []
+
+
 def _linhas_das_falhas(paginas) -> list[str]:
     """As páginas que não se leram, para a caixa de conclusão (RG-14, R-20): o livro saiu
     sem o texto delas, e quem exporta precisa saber quais são."""
@@ -211,10 +254,20 @@ class Exportacao:
                 pipeline, documento, extrator.ultimas_paginas, opcoes, origem)
             if coletor is not None:
                 coletor.gravar_indice()
-            return arquivos, documento, extrator, pipeline
+            # As frases do motor (M-43), da estrutura que o pipeline já montou; no `propor`, a fila se
+            # monta aqui, fora da thread do Tk, e a memória dela serve à janela depois.
+            resumo = getattr(pipeline, "ultima_estrutura", None)
+            if resumo is not None:
+                resumo = dict(resumo)
+                if resumo.get("modo") == "propor":
+                    from core.editorial_review import itens_do_motor
+                    resumo["na_fila"] = len(itens_do_motor(documento))
+            elif getattr(pipeline, "motor_falhou", False):
+                resumo = {"falhou": True}
+            return arquivos, documento, extrator, pipeline, resumo
 
         def concluir(resultado):
-            arquivos, documento, extrator, pipeline = resultado
+            arquivos, documento, extrator, pipeline, resumo_do_motor = resultado
             # O diário leva a identidade do documento no nome (RG-07, R-10): reexportar
             # outro livro para o mesmo destino não reabre o diário do primeiro.
             from core.editorial_review import caminhos_do_diario
@@ -231,7 +284,8 @@ class Exportacao:
             caracteres = sum(p.caracteres for p in extrator.ultimas_paginas)
             sem_motor = sum(1 for p in extrator.ultimas_paginas
                             if p.motor_indisponivel)
-            linhas = [f"Arquivo salvo em:\n{arquivos[0]}", "",
+            linhas = frases_do_resumo(resumo_do_motor, abrir_no_editor=True) + [
+                      f"Arquivo salvo em:\n{arquivos[0]}", "",
                       f"Páginas: {len(documento.pages)}",
                       f"Blocos: {blocos}",
                       f"Caracteres lidos: {caracteres}",
@@ -457,6 +511,9 @@ class Exportacao:
         # (ROADMAP_OCR). A caixa já mostrou o estado; aqui é a última palavra.
         if not motor_disponivel and not self.janela._confirmar_motor_de_prosa(idioma):
             return
+        # O modo do motor de estrutura, lido aqui, na thread da interface (M-48).
+        from config.settings import modo_do_motor
+        modo_da_estrutura = modo_do_motor(getattr(self.janela, "_configuracoes", lambda: None)())
 
         def trabalho(h):
             h.log("Carregando modelo neural...")
@@ -523,10 +580,12 @@ class Exportacao:
                               cantos=cantos, idioma=idioma)
             if coletor is not None:
                 coletor.gravar_indice()
-            return paginas_extraidas, coletor
+            # Depois do livro e do índice gravados: um Cancelar no motor não perde nada (M-48).
+            resumo_do_motor = conferir_estrutura(paginas_extraidas, modo_da_estrutura, idioma, h)
+            return paginas_extraidas, coletor, resumo_do_motor
 
         def concluir(resultado):
-            paginas, coletor = resultado
+            paginas, coletor, resumo_do_motor = resultado
             figuras = sum(1 for p in paginas for b in p.blocos
                           if isinstance(b, livro.Figura) and b.origem != "faixa")
             faixas = sum(1 for p in paginas for b in p.blocos
@@ -534,7 +593,7 @@ class Exportacao:
             de_imagem = sum(1 for p in paginas if p.pagina_de_imagem)
             diagramas = sum(p.diagramas for p in paginas)
             desenhados = sum(p.diagramas_desenhados for p in paginas)
-            linhas = [
+            linhas = frases_do_resumo(resumo_do_motor, abrir_no_editor=formato == "epub") + [
                 f"Páginas: {len(paginas)}",
                 f"Caracteres lidos: {sum(p.caracteres for p in paginas)}",
                 f"Figuras: {figuras}",

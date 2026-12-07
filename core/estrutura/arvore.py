@@ -242,6 +242,34 @@ def _ancestrais(no: Optional[_No]):
         no = no.pai
 
 
+def _onde(no: _No) -> str:
+    """Onde o nó está na árvore, para a fila: "linha principal" ou "variante de 14...Bd6" (o primeiro
+    lance da variante mais funda que o contém)."""
+    atual = no
+    while atual.pai is not None:
+        if atual.pai.filhos and atual.pai.filhos[0] is not atual and atual.lance is not None:
+            antes = atual.pai.board
+            numero = f"{antes.fullmove_number}{'.' if antes.turn else '...'}"
+            return f"variante de {numero}{atual.lance.san}"
+        atual = atual.pai
+    return "linha principal"
+
+
+def _evidencia(no: Optional[_No], lido: str, alternativas: Sequence[str] = ()) -> dict:
+    """A evidência de xadrez de uma suspeita de lance (M-42): a posição antes dele, o lado, o número,
+    o que se leu, as alternativas legais mais próximas e onde ele está na árvore."""
+    if no is None:
+        return {"lido": lido, "alternativas": list(alternativas)}
+    board = no.board
+    return {"fen_antes": board.fen(), "lado": "w" if board.turn else "b", "numero": board.fullmove_number,
+            "lido": lido, "alternativas": list(alternativas), "caminho": list(_caminho(no)), "onde": _onde(no)}
+
+
+#: A minúscula colada a um lance de figurina (M-71): o glifo da fonte de figurinas que nenhum mapa
+#: traduziu ("♘f3f", "♗b5c") — o tokenizador perde o lance inteiro, e a fila o mostra.
+_RE_GLIFO_SEM_MAPA = re.compile(r"(?<![\w])[♔♕♖♗♘♚♛♜♝♞]x?[a-h][1-8](?P<glifo>[a-z])(?![\w])")
+
+
 def _proximo_numero(toks, k: int) -> Optional[int]:
     """O número do primeiro lance numerado depois do token `k`."""
     for token in toks[k + 1:]:
@@ -361,16 +389,20 @@ class _Arvore:
         self._depois_do_resultado: Optional[_No] = None
         #: Os parênteses abertos antes do primeiro lance da partida (ME-09).
         self._parenteses_soltos = 0
+        #: O livro escreve as peças em figurina (o inventário, M-12): a letra colada a um lance é glifo
+        #: sem mapa (M-71).
+        self.figurina = False
 
     # ---------------------------------------------------------------- contagens e suspeitas
     def contar(self, balde: str, n: int = 1) -> None:
         self.contagens[balde] = self.contagens.get(balde, 0) + n
 
     def suspeitar(self, codigo: str, ancora: Ancora, lido: str, mensagem: str,
-                  alternativas: tuple[str, ...] = (), motivo: str = "") -> None:
+                  alternativas: tuple[str, ...] = (), motivo: str = "", evidencia: Optional[dict] = None) -> None:
         ident = _sha12("|".join((codigo, str(ancora.pagina), ancora.contexto, lido,
                                  alternativas[0] if alternativas else "")))
-        self.suspeitas.append(SuspeitaDeEstrutura(ident, codigo, motivo, ancora, mensagem, alternativas))
+        self.suspeitas.append(SuspeitaDeEstrutura(ident, codigo, motivo, ancora, mensagem, alternativas,
+                                                  dict(evidencia or {})))
         self.contar(codigo)
 
     # ---------------------------------------------------------------- partidas
@@ -474,6 +506,8 @@ class _Arvore:
             return                                  # a tabela de teoria não entra no replay (M-20 (h))
         self.item_atual = indice
         self._ancora_do_item = ancora
+        if self.figurina:
+            self._glifos_sem_mapa(texto, ancora)
         if indice in self.rotulos_de_solucao:
             self.delimitar()                        # o rótulo da solução pareada delimita (M-17)
         rotulos = list(_RE_ROTULO.finditer(texto))
@@ -698,6 +732,16 @@ class _Arvore:
         if guardado and guardado != "(":
             self._guardar_prosa(guardado)
         return hipotese, temporal
+
+    def _glifos_sem_mapa(self, texto: str, ancora: Ancora) -> None:
+        """M-71: num livro de figurinas, a minúscula colada a um lance é um glifo que o mapa da fonte
+        não traduziu; o lance some do replay, e a suspeita o diz."""
+        for m in _RE_GLIFO_SEM_MAPA.finditer(texto):
+            trecho = self._trecho(ancora, texto, m.start(), m.end())
+            self.suspeitar("glifo_de_figurina_sem_mapa", trecho, m.group(0),
+                           f"«{m.group('glifo')}» colado a {m.group(0)[:-1]} parece um glifo da fonte de figurinas "
+                           "que o leitor não traduziu: o lance ficou fora da partida",
+                           evidencia={"lido": m.group(0)})
 
     def _guardar_prosa(self, texto: str) -> None:
         """O lugar da prosa (ME-09): depois de um delimitador, a introdução da partida que vem; entre
@@ -1162,7 +1206,8 @@ class _Arvore:
         if not isinstance(self._movimento(atual.board, token), str):
             esperado = f"{atual.board.fullmove_number}{'.' if atual.board.turn else '...'}"
             self.suspeitar("numero_fora_de_ordem", ancora, token.texto,
-                           f"{n}{'...' if lado == 'b' else '.'}{token.texto} é legal como {esperado}")
+                           f"{n}{'...' if lado == 'b' else '.'}{token.texto} é legal como {esperado}",
+                           evidencia=_evidencia(atual, token.texto))
 
     def _movimento(self, board: Any, token: Token):
         """O movimento do lance na posição, ou o motivo de não jogar (`ilegal`, `ambiguo`). Guardado
@@ -1181,12 +1226,14 @@ class _Arvore:
         """M-21: `lance_ilegal` com até 3 alternativas legais; em `marcar`/`propor` o replay não
         segue sobre a proposta, e a linha fica abandonada."""
         if motivo == "ambiguo":
-            self.suspeitar("lance_ambiguo", ancora, token.texto, f"{token.texto} é ambíguo nesta posição")
+            self.suspeitar("lance_ambiguo", ancora, token.texto, f"{token.texto} é ambíguo nesta posição",
+                           evidencia=_evidencia(base, token.texto))
             return
         lido = lance_em_san(token.texto, self.mapa)
         custos = _alternativas_com_custo(base.board, lido)
         alternativas = tuple(san for _custo, san in custos[:3])
-        self.suspeitar("lance_ilegal", ancora, token.texto, f"{token.texto} não é legal aqui", alternativas)
+        self.suspeitar("lance_ilegal", ancora, token.texto, f"{token.texto} não é legal aqui", alternativas,
+                       evidencia=_evidencia(base, token.texto, alternativas))
         proposta = self._proposta(base.board, custos)
         if proposta:
             self.propostas[self.suspeitas[-1].id] = proposta
@@ -1225,7 +1272,8 @@ class _Arvore:
     def _conferir_xeque(self, token: Token, no: _No, ancora: Ancora) -> None:
         texto = token.texto
         if texto.endswith(("+", "#")) and not no.board.is_check():
-            self.suspeitar("xeque_nao_confere", ancora, texto, f"{texto} não dá xeque no replay")
+            self.suspeitar("xeque_nao_confere", ancora, texto, f"{texto} não dá xeque no replay",
+                           evidencia=_evidencia(no.pai, texto) if no.pai is not None else None)
 
     # ---------------------------------------------------------------- a raiz da partida
     def _do_outro_lado(self, lado: str) -> bool:
@@ -1616,7 +1664,8 @@ def arvore_do_livro(itens: Sequence[Any], *, idioma: str = "en", modo: str = "ma
         arvore.contar("idioma_indeciso")
         return arvore.saida()
     arvore = _percorrer(itens, inv.idioma if inv.idioma not in ("", "figurina") else "en", inv.mapa,
-                        inv.numero_sem_ponto, modo, percurso, intervalo_cortado, cancelar, tokenizados)
+                        inv.numero_sem_ponto, modo, percurso, intervalo_cortado, cancelar, tokenizados,
+                        figurina=inv.idioma == "figurina")
     if inv.indeciso:
         arvore.contar("idioma_indeciso")
     return arvore.saida()
@@ -1630,11 +1679,12 @@ def _percorrer(itens: Sequence[Any], idioma: str, mapa: Mapping[str, str], numer
                modo: str, percurso: bool = False,
                intervalo_cortado: tuple[bool, bool] = (False, False),
                cancelar: Optional[Callable[[], None]] = None,
-               tokenizados: Optional[dict] = None) -> "_Arvore":
+               tokenizados: Optional[dict] = None, figurina: bool = False) -> "_Arvore":
     from core.estrutura.tokens import Inventario
 
     inv = Inventario(idioma, mapa, (), 0, 0, False, numero_sem_ponto)
     arvore = _Arvore(idioma, mapa, numero_sem_ponto, modo)
+    arvore.figurina = figurina
     arvore._cortado_no_comeco = bool(intervalo_cortado[0])
     if percurso:
         arvore.percurso = []

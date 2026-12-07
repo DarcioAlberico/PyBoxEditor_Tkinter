@@ -62,6 +62,32 @@ PESOS = {
     "stray_mark": 0.30,
     "engine_garbage": 0.25,
 }
+#: Os pesos das suspeitas do motor de estrutura (ME-08b, M-42), pré-registrados antes de medir: o
+#: `lance_ilegal` pesa como o `malformed_move` (0,60), o `diagrama_difere` como o `diagram_uncertain`
+#: (0,80); o que aponta erro num lance ou numa casa vem antes do que pede uma decisão; o que só
+#: informa não vai à fila (peso 0).
+PESOS_DO_MOTOR = {
+    "diagrama_difere": 0.80,
+    "lance_ilegal": 0.60,
+    "glifo_de_figurina_sem_mapa": 0.60,
+    "numero_fora_de_ordem": 0.55,
+    "orientacao_sugerida": 0.55,
+    "lado_sugerido": 0.55,
+    "lance_ambiguo": 0.50,
+    "letra_em_livro_de_figurina": 0.50,
+    "resultado_contradiz_posicao": 0.50,
+    "xeque_nao_confere": 0.45,
+    "partida_parcial": 0.40,
+    "diagrama_confirmado": 0.40,
+    "solucao_sem_exercicio": 0.30,
+    "estipulacao_nao_confere": 0.30,
+    "diagrama_sem_par": 0.30,
+    "idioma_local": 0.30,
+    "cabecalho_sugerido": 0.20,
+    "ancora_desatualizada": 0.0,
+    "idioma_indeciso": 0.0,
+}
+PESOS.update(PESOS_DO_MOTOR)
 
 #: Os motivos em linguagem humana — os desta régua e os que chegam de outros
 #: lugares (a Fase 4 dos diagramas, a própria sessão de revisão). Quem não
@@ -112,6 +138,41 @@ MOTIVOS.update({
 })
 
 PROCEDENCIA = frozenset({"legacy_adapter", "page_result_region", "page_result_text"})
+
+#: As frases das suspeitas do motor de estrutura (ME-08b, M-42) — uma por código, e uma por motivo da
+#: `partida_parcial` (`partida_parcial:<motivo>`). `{mensagem}` é a frase da própria suspeita, com o
+#: lance e as casas dela.
+MOTIVOS_DO_MOTOR = {
+    "lance_ilegal": "o lance não joga na posição a que o texto chegou: {mensagem}",
+    "numero_fora_de_ordem": "o número do lance não casa com a partida: {mensagem}",
+    "xeque_nao_confere": "o sinal de xeque não confere com o replay: {mensagem}",
+    "resultado_contradiz_posicao": "o resultado impresso contradiz a posição final: {mensagem}",
+    "diagrama_difere": "o diagrama não é a posição a que os lances chegam: {mensagem}",
+    "glifo_de_figurina_sem_mapa": "um glifo da fonte de figurinas ficou sem tradução: {mensagem}",
+    "letra_em_livro_de_figurina": "uma letra de peça num livro de figurinas: {mensagem}",
+    "orientacao_sugerida": "o diagrama parece impresso do outro lado: {mensagem}",
+    "lado_sugerido": "o lado a jogar do diagrama parece outro: {mensagem}",
+    "lance_ambiguo": "o lance serve a mais de uma peça: {mensagem}",
+    "cabecalho_sugerido": "um cabeçalho de partida a confirmar: {mensagem}",
+    "solucao_sem_exercicio": "uma solução sem o exercício de mesmo número: {mensagem}",
+    "idioma_local": "a notação deste trecho parece de outro idioma: {mensagem}",
+    "diagrama_confirmado": "o replay confirma uma leitura do diagrama que o porteiro recusou: {mensagem}",
+    "estipulacao_nao_confere": "a solução não cumpre a estipulação: {mensagem}",
+    "diagrama_sem_par": "um (D) sem figura, ou uma figura sem (D): {mensagem}",
+    "ancora_desatualizada": "o trecho da suspeita mudou: {mensagem}",
+    "idioma_indeciso": "o idioma da notação ficou indeciso: {mensagem}",
+    "partida_parcial": "a partida não se lê inteira: {mensagem}",
+    "partida_parcial:dessincronia": "o texto deixa de seguir a partida: {mensagem}",
+    "partida_parcial:fora_do_intervalo": "a partida atravessa a borda das páginas pedidas: {mensagem}",
+    "partida_parcial:ruido": "o trecho não se lê como lances: {mensagem}",
+    "partida_parcial:parentese_sem_par": "um parêntese ficou sem par (um «)» perdido?): {mensagem}",
+    "partida_parcial:profundidade": "as variantes passam do limite de profundidade: {mensagem}",
+    "partida_parcial:erro_interno": "o motor falhou neste trecho: {mensagem}",
+    "partida_parcial:lacuna": "o livro omite lances: {mensagem}",
+}
+MOTIVOS.update(MOTIVOS_DO_MOTOR)
+#: Os códigos do motor: fora da assinatura do agrupamento, do lote e do gate de release (até a D-4).
+CODIGOS_DO_MOTOR = frozenset(PESOS_DO_MOTOR)
 
 _FIGURINAS = notacao.GLIFOS_DE_XADREZ
 #: A célula da tabela do Nunn: `B♖h2`, `W♔d1` — cor, peça e casa, sem número

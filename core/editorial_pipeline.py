@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -429,8 +430,8 @@ class ProcessOptions:
                            else tuple(int(i) for i in self.page_indices))
         if self.preprocess_method not in {"auto", "otsu", "adaptive", "fixed"}:
             raise ValueError("preprocess_method inválido")
-        if self.motor_de_estrutura not in {"desligado", "marcar"}:
-            raise ValueError("motor_de_estrutura deve ser desligado ou marcar")
+        if self.motor_de_estrutura not in {"desligado", "marcar", "propor"}:
+            raise ValueError("motor_de_estrutura deve ser desligado, marcar ou propor")
 
     def cache_key(self, pipeline_version: str) -> dict[str, Any]:
         """A identidade do que produziu um resultado — inclusive os pesos.
@@ -783,6 +784,9 @@ class EditorialPipeline:
         self.pipeline_version = str(pipeline_version)
         self.router = OCRRouter()
         self.profiler = profiler or Profiler(enabled=False)
+        #: A estrutura do último `process` pelo leitor (ME-08b, M-43), para as frases do relatório.
+        self.ultima_estrutura: dict | None = None
+        self.motor_falhou = False
 
     @classmethod
     def from_ocr_service(cls, service: Any | None = None, *,
@@ -1073,7 +1077,14 @@ class EditorialPipeline:
                 max_bytes=options.cache_prune_max_bytes,
             )
         paginas = self.legacy_extractor(source.path, options, token)
+        inicio_do_motor = time.perf_counter()
         estrutura = _estrutura_ou_nada(paginas, options, token)
+        # O que o relatório diz ao usuário (ME-08b, M-43): a estrutura, os itens dela e o tempo, sem rodar
+        # o motor de novo; `None` no desligado e quando o motor falhou.
+        self.ultima_estrutura = None if estrutura is None else {
+            "estrutura": estrutura[0], "itens": estrutura[2], "tempo_s": time.perf_counter() - inicio_do_motor,
+            "modo": options.motor_de_estrutura}
+        self.motor_falhou = options.motor_de_estrutura != "desligado" and estrutura is None
         paginas_editoriais = []
         for pagina in paginas:
             token.raise_if_cancelled()
@@ -1097,6 +1108,9 @@ class EditorialPipeline:
                       "engine": "livro.extrair"},
         )
         documento.metadata["cache_prune"] = cache_prune_report
+        if estrutura is not None and options.motor_de_estrutura == "propor":
+            # As suspeitas do motor vão à fila (ME-08b, M-42): a fila as recalcula do texto (invariante 24).
+            documento.metadata["motor_de_estrutura"] = "propor"
         documento.validate()
         return documento
 
@@ -1122,7 +1136,7 @@ def _estrutura_ou_nada(paginas: Sequence[Any], options: ProcessOptions,
         log.warning("o motor de estrutura falhou; o documento sai sem as marcas (como no desligado)",
                     exc_info=True)
         return None
-    return estrutura, chaves
+    return estrutura, chaves, itens
 
 
 @dataclass(frozen=True)

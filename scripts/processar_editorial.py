@@ -53,7 +53,7 @@ def construir_parser() -> argparse.ArgumentParser:
                         default="clean",
                         help="estratégia de preservação editorial (HTML e PDF do documento)")
     parser.add_argument("--idioma", default="en")
-    parser.add_argument("--motor-de-estrutura", choices=("desligado", "marcar"), default="desligado",
+    parser.add_argument("--motor-de-estrutura", choices=("desligado", "marcar", "propor"), default="desligado",
                         help="o motor de estrutura (ME-04c): `marcar` grava a função de xadrez de cada "
                              "parágrafo no IR, sem mudar o texto")
     parser.add_argument("--dpi", type=int, default=300)

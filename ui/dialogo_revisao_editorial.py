@@ -18,7 +18,11 @@ janela passa a ter:
 - **desfazer em pilha**, com a contagem no botão;
 - o diagrama abre no `DialogoDiagrama` ao lado do recorte impresso, e o FEN
   que sai de lá entra no documento;
-- **exportar com as correções**, quando quem abriu a janela sabe exportar.
+- **exportar com as correções**, quando quem abriu a janela sabe exportar;
+- **as suspeitas do motor de estrutura** (ME-08b, M-42, o modo `propor`): cada uma é uma linha da
+  fila, com o código na última coluna, o tabuleiro antes do lance (e, no `diagrama_difere`, os dois
+  tabuleiros com as casas diferentes marcadas) e o "Dispensar" (`X`), que a tira da fila sem mexer no
+  bloco — a tecla é uma letra solta, a mesma no Windows e no X11.
 
 O estado mora em `core.editorial_review.ReviewSession`; aqui só se desenha e
 se despacham cliques. As teclas de atalho (`A`, `E`, `R`, `D`, `S`, `G`,
@@ -82,6 +86,48 @@ def _recortar(imagem: np.ndarray, caixa, *, ampliar: float = 1.0,
         return None
     tamanho = (max(1, int(recorte.width * escala)), max(1, int(recorte.height * escala)))
     return recorte.resize(tamanho, Image.LANCZOS)
+
+
+def _iid(item: ReviewItem) -> str:
+    """A linha da fila: o bloco, e no item do motor (vários no mesmo bloco) o id da suspeita também."""
+    suspeita = item.suspeita_do_motor
+    return f"{item.target_id}|{suspeita['id']}" if suspeita is not None else item.target_id
+
+
+def _codigo(item: ReviewItem) -> str:
+    """O código da coluna: o da suspeita do motor, ou o primeiro motivo do item que não é procedência."""
+    from core.editorial_suspeitas import PROCEDENCIA
+
+    if item.suspeita_do_motor is not None:
+        return str(item.suspeita_do_motor.get("codigo", ""))
+    return next((c for c in item.reason_codes if c not in PROCEDENCIA), "")
+
+
+def _tabuleiros(fens, casas, lado_px: int = 176):
+    """Os tabuleiros lado a lado, pelo `render_diagrama`, com as `casas` marcadas; `None` se nenhum FEN
+    desenha."""
+    import io
+
+    from core import render_diagrama
+
+    imagens = []
+    for fen in fens:
+        try:
+            png, _l, _a = render_diagrama.desenhar(fen.split(" ")[0], lado_px=lado_px, coordenadas=True,
+                                                   marcas=casas)
+        except (ValueError, OSError, KeyError):
+            continue
+        imagens.append(Image.open(io.BytesIO(png)).convert("RGB"))
+    if not imagens:
+        return None
+    largura = sum(i.width for i in imagens) + 12 * (len(imagens) - 1)
+    altura = max(i.height for i in imagens)
+    junto = Image.new("RGB", (largura, altura), "white")
+    x = 0
+    for imagem in imagens:
+        junto.paste(imagem, (x, 0))
+        x += imagem.width + 12
+    return junto
 
 
 def _texto_do_valor(item: ReviewItem) -> str:
@@ -186,12 +232,12 @@ class DialogoRevisaoEditorial(tk.Toplevel):
             widget.bind("<<ComboboxSelected>>", lambda _e: self._refresh())
         self.sp_limite.bind("<Return>", lambda _e: self._refresh())
 
-        self.tree = ttk.Treeview(self, columns=("kind", "page", "severity", "status", "resumo"),
+        self.tree = ttk.Treeview(self, columns=("kind", "page", "severity", "status", "resumo", "codigo"),
                                  show="headings", selectmode="browse")
         for column, title, width, stretch in (
                 ("kind", "Tipo", 90, False), ("page", "Pág.", 50, False),
                 ("severity", "Impacto", 60, False), ("status", "Estado", 90, False),
-                ("resumo", "Motivo", 260, True)):
+                ("resumo", "Motivo", 260, True), ("codigo", "Código", 150, False)):
             self.tree.heading(column, text=title)
             self.tree.column(column, width=width, anchor="w", stretch=stretch)
         self.tree.grid(row=1, column=0, sticky="nsew", padx=(10, 5), pady=10)
@@ -214,6 +260,9 @@ class DialogoRevisaoEditorial(tk.Toplevel):
         recorte.grid(row=2, column=0, sticky="ew")
         self.lbl_recorte = ttk.Label(recorte, text="(sem imagem da página)", anchor="center")
         self.lbl_recorte.pack(fill="x")
+        # Os tabuleiros da suspeita do motor (M-42): a posição antes do lance, ou os dois do diagrama.
+        self.lbl_tabuleiros = ttk.Label(recorte, text="", anchor="center", justify="left")
+        self.lbl_tabuleiros.pack(fill="x")
 
         linhas = ttk.LabelFrame(panel, text="Linhas do bloco — cadeia própria × motor de prosa",
                                 padding=4)
@@ -265,6 +314,7 @@ class DialogoRevisaoEditorial(tk.Toplevel):
                 (buttons, "Rejeitar", "R", self._reject),
                 (buttons, "Adiar", "D", self._defer),
                 (buttons, "Semelhantes", "S", self._batch),
+                (buttons, "Dispensar", "X", self._dispensar),
                 (navegacao, "Diagrama", "G", self._diagrama),
                 (navegacao, "Próximo", "N", self._next),
                 (navegacao, "Desfazer", "Ctrl+Z", self._undo)):
@@ -285,7 +335,7 @@ class DialogoRevisaoEditorial(tk.Toplevel):
                                                 style="Alerta.TLabel")
                 self.lbl_exportacao.pack(side="right", padx=6)
         for key, command in (("a", self._accept), ("r", self._reject),
-                             ("d", self._defer), ("s", self._batch),
+                             ("d", self._defer), ("s", self._batch), ("x", self._dispensar),
                              ("g", self._diagrama), ("n", self._next),
                              ("space", self._next)):
             self.bind(f"<{key}>", lambda _event, callback=command: self._atalho(callback))
@@ -329,13 +379,13 @@ class DialogoRevisaoEditorial(tk.Toplevel):
             self.var_pagina.set(TODAS)
         if self.var_tipo.get() not in self.cb_tipo["values"]:
             self.var_tipo.set(TODOS)
-        self._ids = [item.target_id for item in fila.items]
-        self._itens = {item.target_id: item for item in fila.items}
+        self._ids = [_iid(item) for item in fila.items]
+        self._itens = {_iid(item): item for item in fila.items}
         for item in fila.items:
-            self.tree.insert("", "end", iid=item.target_id,
+            self.tree.insert("", "end", iid=_iid(item),
                              values=(TIPOS.get(item.kind, item.kind), item.page_index + 1,
                                      item.severity, ESTADOS.get(item.status, item.status),
-                                     item.motivos[0] if item.motivos else ""))
+                                     item.motivos[0] if item.motivos else "", _codigo(item)))
         self.var_contagem.set(f"{len(fila.items)} de {len(inteira.items)} pendente(s)")
         self.botoes["Desfazer"].configure(
             text=f"Desfazer ({self.session.passos_desfaziveis()}) [Ctrl+Z]")
@@ -405,6 +455,8 @@ class DialogoRevisaoEditorial(tk.Toplevel):
             botao.state(["disabled"])
         self.botoes["Diagrama"].state(["!disabled"] if item.kind == "diagram"
                                       and self.abrir_diagrama is not None else ["disabled"])
+        self.botoes["Dispensar"].state(["!disabled"] if item.suspeita_do_motor is not None else ["disabled"])
+        self._mostrar_tabuleiros(item)
         self._set_detail(_texto_do_valor(item))
         primeira = next((linha for linha in item.linhas if linha.suspeita), None)
         if primeira is not None:
@@ -429,6 +481,47 @@ class DialogoRevisaoEditorial(tk.Toplevel):
                              else ["disabled"])
         self._mostrar_recorte(self._imagem(item), linha.caixa or item.bbox,
                               ampliar=AMPLIACAO_MAXIMA)
+
+    def _mostrar_tabuleiros(self, item: ReviewItem) -> None:
+        """Os tabuleiros da suspeita do motor (M-42): a posição antes do lance, com o lido, as
+        alternativas e onde o lance está na árvore; no `diagrama_difere`, o diagrama e a posição do
+        replay lado a lado, com as casas diferentes marcadas."""
+        self.lbl_tabuleiros.configure(image="", text="")
+        suspeita = item.suspeita_do_motor
+        if suspeita is None:
+            return
+        evidencia = suspeita.get("evidencia") or {}
+        casas = list(evidencia.get("casas") or ())
+        fens = ([evidencia.get("fen_do_diagrama"), evidencia.get("fen_do_replay")]
+                if evidencia.get("fen_do_diagrama") else [evidencia.get("fen_antes")])
+        imagem = _tabuleiros([f for f in fens if f], casas)
+        legenda = []
+        if evidencia.get("onde"):
+            legenda.append(f"{evidencia['onde']}: lido «{evidencia.get('lido', '')}»")
+        if evidencia.get("alternativas"):
+            legenda.append("alternativas legais: " + ", ".join(evidencia["alternativas"]))
+        if casas:
+            legenda.append("o diagrama (esquerda) e a posição dos lances (direita); casas: " + ", ".join(casas))
+        if imagem is None:
+            self.lbl_tabuleiros.configure(text="\n".join(legenda))
+            return
+        foto = ImageTk.PhotoImage(imagem)
+        self._fotos.append(foto)
+        self.lbl_tabuleiros.configure(image=foto, text="\n".join(legenda), compound="top")
+
+    def _dispensar(self) -> None:
+        """Dispensar [X]: tira a suspeita do motor da fila sem mexer no bloco (M-42); o item de hoje não
+        se dispensa."""
+        item = self._selecionado_ou_aviso()
+        if not item:
+            return
+        suspeita = item.suspeita_do_motor
+        if suspeita is None:
+            messagebox.showinfo("Revisão editorial", "Só a suspeita do motor de estrutura se dispensa; "
+                                "este item se aceita, edita, rejeita ou adia.", parent=self)
+            return
+        self.session.dispensar(item.target_id, str(suspeita["id"]))
+        self._refresh()
 
     def _limpar_painel(self, texto: str) -> None:
         self.summary.configure(text="")

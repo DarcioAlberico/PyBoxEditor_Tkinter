@@ -274,5 +274,371 @@ def test_volta_descartada_se_o_projeto_mudou():
             j.task = original
 
 
+
+# ----------------------------------------------------------------------
+# ME-08b, M-42 e M-71: as suspeitas do motor na fila
+# ----------------------------------------------------------------------
+
+COM_ILEGAL = [("Kasparov – Karpov", {}), ("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4", {}),
+              ("White is better.", {})]
+
+
+def _em_propor(paragrafos, **kw):
+    doc = _documento(paragrafos, **kw)
+    doc.metadata["motor_de_estrutura"] = "propor"
+    return doc
+
+
+def _do_motor(fila):
+    return [item for item in fila.items if item.suspeita_do_motor is not None]
+
+
+def test_fila_com_codigos():
+    """Em `propor`, a suspeita do motor entra na fila com o código dela, a frase do código, o peso
+    pré-registrado e a evidência de xadrez (a posição antes do lance, o lado, o número, o lido, as
+    alternativas, o caminho e onde ele está na árvore); em `marcar`, não entra."""
+    from core.editorial_review import build_review_queue
+
+    item, = _do_motor(build_review_queue(_em_propor(COM_ILEGAL)))
+    suspeita = item.suspeita_do_motor
+    assert item.reason_codes == ("lance_ilegal",) and suspeita["trecho"] == "Bb6"
+    assert item.motivos == ("o lance não joga na posição a que o texto chegou: Bb6 não é legal aqui",)
+    evidencia = suspeita["evidencia"]
+    assert evidencia["fen_antes"].startswith("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/") and evidencia["lado"] == "w"
+    assert (evidencia["numero"], evidencia["lido"], evidencia["alternativas"]) == (3, "Bb6", ["Bb5"])
+    assert evidencia["caminho"] == ["e4", "e5", "Nf3", "Nc6"] and evidencia["onde"] == "linha principal"
+    assert not _do_motor(build_review_queue(_documento(COM_ILEGAL)))
+
+
+def test_item_proprio_por_suspeita():
+    """Duas suspeitas no mesmo parágrafo são dois itens, cada um com o id dele, no mesmo bloco."""
+    from core.editorial_review import build_review_queue
+
+    doc = _em_propor([("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6", {}), ("Then 1.e4 e5 2.Qh5 Nc6 3.Qxf8 Nf6", {})])
+    itens = _do_motor(build_review_queue(doc))
+    assert len(itens) == 2 and len({i.suspeita_do_motor["id"] for i in itens}) == 2
+
+
+def test_dispensar_mantem_o_status():
+    """Dispensar tira a suspeita da fila e não muda o bloco: nem valor, nem status, nem motivos."""
+    from core.editorial_review import ReviewJournal, ReviewSession
+
+    sessao = ReviewSession(_em_propor(COM_ILEGAL), journal=ReviewJournal())
+    item, = _do_motor(sessao.queue)
+    _, antes = sessao._block(item.target_id)
+    status, motivos, valor = antes.decision.status, tuple(antes.decision.reason_codes), antes.decision.value
+    sessao.dispensar(item.target_id, item.suspeita_do_motor["id"])
+    _, depois = sessao._block(item.target_id)
+    assert (depois.decision.status, tuple(depois.decision.reason_codes), depois.decision.value) == \
+        (status, motivos, valor)
+    assert not _do_motor(sessao.queue)
+
+
+def test_dispensada_nao_volta_ao_recalcular(tmp_path):
+    """A dispensa vai ao diário: a sessão reaberta do diário, com o motor recalculado do texto, não mostra
+    a suspeita de novo (o id é estável)."""
+    from core.editorial_adapters import _MEMORIA_DA_ESTRUTURA
+    from core.editorial_review import ReviewJournal, ReviewSession
+
+    diario = tmp_path / "doc.review.jsonl"
+    sessao = ReviewSession(_em_propor(COM_ILEGAL), journal=ReviewJournal(diario))
+    item, = _do_motor(sessao.queue)
+    sessao.dispensar(item.target_id, item.suspeita_do_motor["id"])
+    _MEMORIA_DA_ESTRUTURA.clear()
+    reaberta = ReviewSession.from_journal(_em_propor(COM_ILEGAL), ReviewJournal(diario))
+    assert not _do_motor(reaberta.queue)
+
+
+def test_nunca_rejected():
+    """Dispensar nunca é rejeitar: o bloco não sai do livro, e o evento leva o status de antes."""
+    from core.editorial_review import ReviewJournal, ReviewSession
+
+    diario = ReviewJournal()
+    sessao = ReviewSession(_em_propor(COM_ILEGAL), journal=diario)
+    item, = _do_motor(sessao.queue)
+    sessao.dispensar(item.target_id, item.suspeita_do_motor["id"])
+    evento, = diario.read()
+    assert evento.status != "rejected" and evento.status == evento.before_status
+
+
+def test_duas_dispensas_no_mesmo_bloco():
+    """Duas suspeitas dispensadas no mesmo bloco ficam as duas fora da fila (a união dos ids)."""
+    from core.editorial_review import CHAVE_DAS_DISPENSADAS, ReviewJournal, ReviewSession
+
+    doc = _em_propor([("1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 (3.Qh7 Nf6) 4.Ba4", {})])
+    sessao = ReviewSession(doc, journal=ReviewJournal())
+    itens = _do_motor(sessao.queue)
+    assert len(itens) == 2 and itens[0].target_id == itens[1].target_id
+    for item in itens:
+        sessao.dispensar(item.target_id, item.suspeita_do_motor["id"])
+    assert not _do_motor(sessao.queue)
+    _, bloco = sessao._block(itens[0].target_id)
+    assert sorted(bloco.metadata[CHAVE_DAS_DISPENSADAS]) == sorted(i.suspeita_do_motor["id"] for i in itens)
+
+
+def test_lote_exclui_o_motor():
+    """"Aceitar semelhantes" não leva a suspeita do motor, e a suspeita não tem semelhantes."""
+    from core.editorial_review import ReviewJournal, ReviewSession
+
+    sessao = ReviewSession(_em_propor(COM_ILEGAL), journal=ReviewJournal())
+    item, = _do_motor(sessao.queue)
+    assert sessao.semelhantes(item.target_id) == [] or all(
+        i.suspeita_do_motor is None for i in sessao.queue.items if i.target_id in sessao.semelhantes(item.target_id))
+    assert item.assinatura == (item.kind, ())
+
+
+def test_frase_e_peso_para_cada_codigo():
+    """Cada um dos 19 códigos e cada motivo da `partida_parcial` têm frase (o `descrever` não devolve o
+    código cru) e peso pré-registrado; o `lance_ilegal` pesa 0,60 e o `diagrama_difere` 0,80."""
+    from core.editorial_suspeitas import MOTIVOS, PESOS, descrever
+    from core.estrutura.modelo import CLASSE_DO_MOTIVO, CODIGOS
+
+    for codigo in CODIGOS:
+        assert codigo in MOTIVOS and codigo in PESOS, codigo
+        assert descrever(codigo, mensagem="x") != codigo
+    for motivo in CLASSE_DO_MOTIVO:
+        assert f"partida_parcial:{motivo}" in MOTIVOS, motivo
+    assert (PESOS["lance_ilegal"], PESOS["diagrama_difere"]) == (0.60, 0.80)
+
+
+def test_ordem_relativa_de_hoje():
+    """Os itens de hoje saem na mesma ordem relativa com o motor em `propor` (τ = 1)."""
+    from core.editorial_review import build_review_queue
+    from test_editor_importar_ir import documento_sintetico
+
+    doc = documento_sintetico()
+    hoje = [i.target_id for i in build_review_queue(doc).items]
+    doc.metadata["motor_de_estrutura"] = "propor"
+    com_o_motor = [i.target_id for i in build_review_queue(doc).items if i.suspeita_do_motor is None]
+    assert com_o_motor == hoje
+    doc = _em_propor(COM_ILEGAL)
+    assert [i.target_id for i in build_review_queue(doc).items if i.suspeita_do_motor is None] == \
+        [i.target_id for i in build_review_queue(doc, motor=False).items]
+
+
+def test_gate_ignora_o_motor():
+    """O gate de release não conta a suspeita do motor (até a D-4): o mesmo resultado com e sem
+    `propor`."""
+    from core.editorial_quality_gate import validar_documento
+
+    sem = validar_documento(_documento(COM_ILEGAL), exigir_resolvido=True)
+    com = validar_documento(_em_propor(COM_ILEGAL), exigir_resolvido=True)
+    assert (sem.valid, sem.errors, sem.metrics) == (com.valid, com.errors, com.metrics)
+
+
+def test_fila_limitada(monkeypatch):
+    """No máximo `TETO_POR_CODIGO_E_CAPITULO` itens por código e capítulo; o último diz quantos
+    ficaram fora."""
+    from core import editorial_review
+    from core.editorial_review import build_review_queue
+
+    monkeypatch.setattr(editorial_review, "TETO_POR_CODIGO_E_CAPITULO", 2)
+    paragrafos = [(f"{k + 1}. Then 1.e4 e5 2.Nf3 Nc6 3.Bb6 a6", {}) for k in range(5)]
+    itens = _do_motor(build_review_queue(_em_propor(paragrafos)))
+    assert len(itens) == 2
+    assert any("e mais 3 suspeita(s)" in m for i in itens for m in i.motivos)
+
+
+def test_um_log_por_codigo(caplog):
+    """Nenhum log por suspeita: um INFO por código e por livro, por mais que a fila se monte."""
+    import logging
+
+    from core.editorial_review import build_review_queue
+    from core.log import esquecer
+
+    esquecer()
+    doc = _em_propor([(f"{k + 1}. Then 1.e4 e5 2.Nf3 Nc6 3.Bb6 a6", {}) for k in range(4)])
+    with caplog.at_level(logging.INFO, logger="pyboxeditor.core.editorial_review"):
+        build_review_queue(doc)
+        build_review_queue(doc)
+    linhas = [r.getMessage() for r in caplog.records if "motor de estrutura" in r.getMessage()]
+    assert len(linhas) == 1 and "4 suspeita(s) lance_ilegal" in linhas[0]
+
+
+def test_glifo_sem_mapa_na_fila():
+    """M-71: num livro de figurinas, a minúscula colada a um lance ("♘f3f") é um glifo que o mapa
+    não traduziu: o lance some do replay, e a fila mostra `glifo_de_figurina_sem_mapa`."""
+    from core.editorial_review import build_review_queue
+
+    doc = _em_propor([("1.e4 e5 2.♘f3f ♞c6 3.♗b5 a6", {}), ("4.♗a4 ♞f6 5.0-0 ♗e7", {})])
+    codigos = [i.reason_codes[0] for i in _do_motor(build_review_queue(doc))]
+    assert "glifo_de_figurina_sem_mapa" in codigos
+    item = next(i for i in _do_motor(build_review_queue(doc)) if i.reason_codes == ("glifo_de_figurina_sem_mapa",))
+    assert item.suspeita_do_motor["trecho"] == "♘f3f"
+
+
+
+# ----------------------------------------------------------------------
+# ME-08b, M-43 e M-48: o relatório e o motor no "Exportar → Livro"
+# ----------------------------------------------------------------------
+
+def _estrutura_de(*textos):
+    from core.estrutura.motor import estruturar
+
+    itens = _itens_de_texto(*textos)
+    return estruturar(itens, idioma="en", modo="marcar"), itens
+
+
+def _itens_de_texto(*textos):
+    from core.estrutura.itens import ItemDeTexto, ItemDeTitulo, Sinais
+
+    sinais = Sinais(None, None, None, None, "", "camada", "")
+    return [ItemDeTitulo(t[2:], 1, None) if t.startswith("t:") else ItemDeTexto(t, (46, k), sinais)
+            for k, t in enumerate(textos)]
+
+
+def test_relatorio():
+    """No topo do relatório, frases para o usuário: as partidas lidas inteiras e as que param — a
+    primeira com a página e o trecho —, os lances que o PGN deixa de fora depois da parada, os itens na
+    fila, o convite ao editor e o tempo; "motor falhou" e "motor cancelado" quando é o caso."""
+    from core.estrutura.relatorio import frases_do_motor, numeros_do_motor
+
+    estrutura, itens = _estrutura_de("t:Um", "1.e4 e5 2.Nf3 Nc6", "t:Dois", "1.d4 d5 2.c4 e6 3.Qh7 Nf6",
+                                     "3.Nc3 Nf6 4.Bg5 Be7")
+    frases = frases_do_motor(estrutura, itens=itens, na_fila=3, tempo_s=1.25, abrir_no_editor=True)
+    assert frases[0] == "1 partida(s) lida(s) inteira(s); 1 param num lance — a primeira na p. 47, em «Qh7»."
+    assert "3 item(ns) do motor na fila de revisão." in frases
+    assert any(f.startswith("Lances perdidos por truncamento") and f.endswith(": 4.") for f in frases)
+    assert "2 partida(s) estruturada(s); para vê-las, Abrir no editor." in frases
+    assert frases[-1] == "Tempo do motor de estrutura: 1.2 s."
+    assert frases_do_motor(None, falhou=True)[0].startswith("Motor de estrutura falhou")
+    assert frases_do_motor(None, cancelado=True)[0].startswith("Motor de estrutura cancelado")
+    assert frases_do_motor(None) == []
+    assert numeros_do_motor(estrutura)["partidas"] == {"integra": 1, "parcial": 1}
+
+
+def test_relatorio_sem_metrica_de_referencia():
+    """Nenhuma frase precisa de referência: nada de CER, de precisão, de acerto ou de porcentagem — o
+    motor só sabe o que o texto joga."""
+    from core.estrutura.relatorio import frases_do_motor
+
+    estrutura, itens = _estrutura_de("t:Um", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6")
+    texto = " ".join(frases_do_motor(estrutura, itens=itens, na_fila=1, tempo_s=0.5, abrir_no_editor=True)).lower()
+    for proibida in ("cer", "precis", "acerto", "%", "erro de caractere"):
+        assert proibida not in texto, proibida
+
+
+class _ComOMotor:
+    """Preferências só com o modo do motor."""
+
+    def __init__(self, modo):
+        self.modo = modo
+
+    def get(self, chave, padrao=None):
+        from config.settings import CHAVE_DO_MOTOR
+
+        return self.modo if chave == CHAVE_DO_MOTOR else padrao
+
+    def set(self, chave, valor):
+        pass
+
+    def save(self):
+        pass
+
+
+def _exportar(tmp_path, nome, modo, monkeypatch, coletar=False):
+    from test_f26_livro import _App, _pdf_de_uma_pagina
+
+    entrada = str(tmp_path / "livro.pdf")
+    if not os.path.exists(entrada):
+        _pdf_de_uma_pagina(entrada, "1.e4 e5 2.Nf3")
+    saida = str(tmp_path / nome)
+    with _App(entrada, saida, coletar=coletar) as app:
+        app.win._configuracoes = lambda: _ComOMotor(modo)
+        app.rodar()
+        assert not app.erros, app.erros
+        return saida, app.avisos
+
+
+def test_exportar_livro_chama_motor(tmp_path, monkeypatch):
+    """Com o modo `propor`, o "Exportar → Livro" chama o motor no trabalho, **depois** de o livro e o
+    índice da coleta estarem gravados, e as frases dele abrem o relatório; no `desligado`, não chama."""
+    from core import coleta
+    from ui import exportacao
+
+    ordem = []
+    original = exportacao.conferir_estrutura
+    gravar_indice = coleta.Coletor.gravar_indice
+
+    def espiao(paginas, modo, idioma, handle):
+        ordem.append(("motor", modo, os.path.exists(str(tmp_path / "a.epub"))))
+        return original(paginas, modo, idioma, handle)
+
+    def indice(self):
+        ordem.append(("indice",))
+        return gravar_indice(self)
+
+    monkeypatch.setattr(exportacao, "conferir_estrutura", espiao)
+    monkeypatch.setattr(coleta.Coletor, "gravar_indice", indice)
+    monkeypatch.setenv("PYBOXEDITOR_TRAINING_DIR", str(tmp_path / "treino"))
+    _saida, avisos = _exportar(tmp_path, "a.epub", "propor", monkeypatch, coletar=True)
+    assert ordem == [("indice",), ("motor", "propor", True)]
+    assert "partida(s) lida(s) inteira(s)" in avisos[0].splitlines()[0]
+    ordem.clear()
+    _exportar(tmp_path, "b.epub", "desligado", monkeypatch)
+    assert ordem == [("motor", "desligado", True)]
+
+
+def test_epub_docx_identicos_em_propor(tmp_path, monkeypatch):
+    """O motor não muda o livro: o EPUB e o DOCX do "Exportar → Livro" saem idênticos byte a byte em
+    `desligado`, `marcar` e `propor` (com o instante fixo)."""
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    for formato in ("epub", "docx"):
+        bytes_ = {modo: open(_exportar(tmp_path, f"{modo}.{formato}", modo, monkeypatch)[0], "rb").read()
+                  for modo in ("desligado", "marcar", "propor")}
+        assert bytes_["desligado"] == bytes_["marcar"] == bytes_["propor"], formato
+
+
+def test_cancelar_no_motor_mantem_o_livro_e_o_indice(tmp_path, monkeypatch):
+    """O Cancelar durante o motor não perde o livro nem o índice da coleta, gravados antes; o relatório
+    diz "motor cancelado"."""
+    from core.estrutura import motor
+    from core.services.task_service import Cancelled
+
+    def cancela(*_a, **_k):
+        raise Cancelled("cancelado no motor")
+
+    monkeypatch.setattr(motor, "estruturar", cancela)
+    monkeypatch.setenv("PYBOXEDITOR_TRAINING_DIR", str(tmp_path / "treino"))
+    saida, avisos = _exportar(tmp_path, "c.epub", "propor", monkeypatch, coletar=True)
+    assert os.path.getsize(saida) > 0
+    assert avisos[0].splitlines()[0].startswith("Motor de estrutura cancelado")
+
+
+
+def test_janela_da_fila_com_o_motor():
+    """Na janela da fila, a suspeita do motor é uma linha com o código na última coluna, o tabuleiro
+    antes do lance e o "Dispensar" (botão e tecla `X`, uma letra solta: a mesma no X11), que a tira da
+    fila; no item de hoje, o "Dispensar" fica desabilitado."""
+    from conftest import raiz_tk
+    from core.editorial_review import ReviewJournal, ReviewSession
+    from ui.dialogo_revisao_editorial import DialogoRevisaoEditorial
+
+    raiz = raiz_tk()
+    if raiz is None:
+        pytest.skip("sem display")
+    sessao = ReviewSession(_em_propor(COM_ILEGAL), journal=ReviewJournal())
+    janela = DialogoRevisaoEditorial(raiz, sessao)
+    try:
+        linhas = {i: janela.tree.item(i)["values"] for i in janela.tree.get_children()}
+        do_motor = [i for i, v in linhas.items() if v[5] == "lance_ilegal"]
+        assert len(do_motor) == 1 and "|" in do_motor[0]
+        janela.deiconify()
+        janela.focus_force()
+        janela.tree.selection_set(do_motor[0])
+        janela._show_selected()
+        assert str(janela.lbl_tabuleiros.cget("image")) and "lido «Bb6»" in janela.lbl_tabuleiros.cget("text")
+        assert "disabled" not in janela.botoes["Dispensar"].state()
+        # A tecla é uma letra solta, ligada na janela (a mesma no X11); a entrega pelo Tk depende do foco
+        # que os testes anteriores deixam, e o caminho dela é o `_atalho`.
+        assert "x" in janela.bind()
+        janela.tree.focus_set()
+        janela._atalho(janela._dispensar)
+        janela.update()
+        assert not [i for i in janela.tree.get_children() if janela.tree.item(i)["values"][5] == "lance_ilegal"]
+    finally:
+        janela.destroy()
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider", "-o", "addopts="]))

@@ -846,6 +846,13 @@ def estrutura_do_documento(documento: EditorialDocument, *, modo: str = "marcar"
     blocos de volta (o valor revisado, sem os rejeitados), e `estruturar` sobre a lista inteira.
     Memoizada por `(VERSAO_DA_ESTRUTURA, modo, idioma, ((block.id, sha12 do valor), ...))`: o valor
     que muda num bloco invalida a memória. Quem chama o roda num `BackgroundTask`."""
+    return estrutura_e_alvos(documento, modo=modo, idioma=idioma, cancelar=cancelar)[0]
+
+
+def estrutura_e_alvos(documento: EditorialDocument, *, modo: str = "marcar", idioma: str | None = None,
+                      cancelar: Any = None) -> tuple[Any, list]:
+    """A `estrutura_do_documento` e o alvo de cada item: `(página, bloco)` do IR de onde ele veio — o
+    que a fila precisa para pôr a suspeita do motor no bloco dela (ME-08b, M-42). A mesma memória."""
     from core.estrutura import da_pagina
     from core.estrutura.modelo import VERSAO_DA_ESTRUTURA
     from core.estrutura.motor import estruturar
@@ -859,14 +866,18 @@ def estrutura_do_documento(documento: EditorialDocument, *, modo: str = "marcar"
     if chave in _MEMORIA_DA_ESTRUTURA:
         return _MEMORIA_DA_ESTRUTURA[chave]
     itens: list = []
+    alvos: list = []
     for page, pares in pares_por_pagina:
         legado = page.observations.get("legacy_page") or {}
         numero = int(legado.get("numero", page.page_index))
         leitura = str(legado.get("leitura") or "imagem")
-        itens.extend(item for item, _chave in da_pagina.itens_dos_blocos(
-            numero, ((block.order, bloco) for block, bloco in pares if bloco is not None), leitura))
+        por_ordem = {block.order: block for block, bloco in pares if bloco is not None}
+        for item, (_numero, ordem) in da_pagina.itens_dos_blocos(
+                numero, ((block.order, bloco) for block, bloco in pares if bloco is not None), leitura):
+            itens.append(item)
+            alvos.append((page, por_ordem.get(ordem)))
     estrutura = estruturar(itens, idioma=idioma, modo=modo, cancelar=cancelar)
     if len(_MEMORIA_DA_ESTRUTURA) >= _ENTRADAS_DA_MEMORIA:
         _MEMORIA_DA_ESTRUTURA.pop(next(iter(_MEMORIA_DA_ESTRUTURA)))
-    _MEMORIA_DA_ESTRUTURA[chave] = estrutura
-    return estrutura
+    _MEMORIA_DA_ESTRUTURA[chave] = (estrutura, alvos)
+    return estrutura, alvos

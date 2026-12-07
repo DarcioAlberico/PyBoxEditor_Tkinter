@@ -327,3 +327,27 @@ def test_o_provedor_rasteriza_a_pagina_na_escala_em_que_ela_foi_lida(tmp_path):
     assert provedor.imagem(7) is None
     provedor.fechar()
     assert ProvedorDePaginas(paginas_extraidas_para_documento([primeira])).imagem(0) is None
+
+
+def test_veredito_por_suspeita():
+    """M-83 (ME-08b do motor de estrutura): o veredito é da suspeita, e não da linha. O trecho dela se
+    alinha ao token da referência: o lido que difere é acerto, e a primeira alternativa igual à
+    referência é útil; o erro de outro token da mesma linha não dá crédito à suspeita; o
+    `diagrama_difere` se casa por IoU com o gabarito da página."""
+    from scripts.fila_de_suspeitas import veredito_do_diagrama, veredito_por_suspeita
+
+    referencia = "White plays 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 and wins."
+    pagina = [("b0", "White plays"), ("b1", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4 and wins.")]
+    texto = pagina[1][1]
+    inicio = texto.index("Bb6")
+    veredito = veredito_por_suspeita(pagina, "b1", inicio, inicio + 3, referencia, ["Bb5", "Ba6"])
+    assert veredito["acerto"] is True and veredito["util"] is True and veredito["referencia"] == "3.Bb5"
+    # A suspeita num lance certo não ganha o crédito do erro do vizinho.
+    errada = [("b0", "White plays"), ("b1", "1.e4 e5 2.Nf3 Nc6 3.Bb6 a6 4.Ba4 and wins.")]
+    inicio = texto.index("Ba4")
+    veredito = veredito_por_suspeita(errada, "b1", inicio, inicio + 3, referencia, ["Bb3"])
+    assert veredito["acerto"] is False and veredito["util"] is False
+    gabarito = [{"caixa": [100, 100, 200, 200], "fen": "8/8/8/4k3/8/8/4K3/8 w - - 0 1"}]
+    assert veredito_do_diagrama("8/8/8/4k3/8/8/3K4/8", [105, 98, 200, 205], gabarito)["acerto"] is True
+    assert veredito_do_diagrama("8/8/8/4k3/8/8/4K3/8", [105, 98, 200, 205], gabarito)["acerto"] is False
+    assert veredito_do_diagrama("8/8/8/4k3/8/8/4K3/8", [600, 600, 50, 50], gabarito)["acerto"] is None

@@ -137,7 +137,7 @@ class Settings:
 #: A chave do modo do motor de estrutura no nível de cima das preferências (ME-04c, M-39).
 CHAVE_DO_MOTOR = "motor_de_estrutura"
 #: Os modos que existem; o padrão é o primeiro.
-MODOS_DO_MOTOR = ("desligado", "marcar")
+MODOS_DO_MOTOR = ("desligado", "marcar", "propor")
 
 
 def modo_do_motor(settings) -> str:
