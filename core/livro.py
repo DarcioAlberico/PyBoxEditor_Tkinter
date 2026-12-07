@@ -46,11 +46,10 @@ from typing import Callable, List, Optional, Sequence, Tuple
 
 
 import fitz
-import chess
 import numpy as np
 from PIL import Image
 
-from core import (diagrama, geometria_da_linha, lado_a_jogar as lado_jogar,
+from core import (diagrama, figura_do_tabuleiro, geometria_da_linha, lado_a_jogar as lado_jogar,
                   lexico, negrito, notacao, render_diagrama, vertical)
 from core.alfabeto import idioma_normalizado
 from core.box_model import BoxEntry
@@ -3693,78 +3692,6 @@ def _quer_coordenadas(escolha, d: Diagrama) -> bool:
     return bool(escolha)
 
 
-def _leitura_estavel_do_diagrama(img: np.ndarray, d: Diagrama,
-                                 leitura: "diagrama.Leitura"):
-    """Recupera uma leitura boa que perdeu o porteiro por uma borda de scan.
-
-    Em páginas com trama, a divisão de uma casa pode cair um ou dois pixels
-    fora do tabuleiro e derrubar a confiança de uma única peça/casa vazia.
-    Não basta baixar o porteiro: isso aceitaria tabuleiros errados. Aqui a
-    leitura original precisa ser plausível, ficar próxima do corte e produzir
-    exatamente o mesmo FEN em duas pequenas expansões da borda.
-    """
-    if not leitura.plausivel:
-        return None
-
-    pecas = [c.confianca for c in leitura.casas if c.simbolo]
-    ocupacoes = [c.confianca_ocupacao for c in leitura.casas]
-    if not pecas or min(min(pecas), min(ocupacoes)) < 0.85:
-        return None
-
-    x1, y1, x2, y2 = d.tabuleiro
-    delta = max(1, min(4, int(round(min(x2 - x1, y2 - y1) * 0.004))))
-    candidatos = [leitura]
-    forma = img.shape[:2]
-    for sinal in (-1, 1):
-        margem = sinal * delta
-        caixa = (max(0, x1 + margem), max(0, y1 + margem),
-                 min(forma[1], x2 - margem), min(forma[0], y2 - margem))
-        alternativa = diagrama.ler(
-            img, caixa, orientacao=d.rotulos.orientacao or "branca", arbitro="legal")
-        if alternativa.plausivel:
-            candidatos.append(alternativa)
-
-    mesmo_fen = [c for c in candidatos if c.fen() == leitura.fen()]
-    if len(mesmo_fen) < 3:
-        return None
-
-    def firmeza(c):
-        pecas = [p.confianca for p in c.casas if p.simbolo]
-        return min(min(pecas, default=0.0),
-                   min((p.confianca_ocupacao for p in c.casas), default=0.0))
-
-    return max(mesmo_fen, key=firmeza)
-
-
-def _ajustar_lado_por_legalidade(fen: str) -> tuple[str, str | None, str]:
-    """Corrige só a convenção de turno quando a posição o desambigua.
-
-    Um diagrama não informa o turno, então ``w`` continua sendo a convenção.
-    Há, porém, posições impressas depois de um lance das brancas nas quais
-    ``w`` torna o FEN inválido porque o rei preto fica em xeque fora do turno.
-    Nesse caso, e somente nesse caso, ``b`` pode ser inferido sem alterar as
-    peças lidas. A origem continua explícita para a revisão editorial.
-    """
-    texto = str(fen or "").strip()
-    try:
-        atual = chess.Board(texto)
-    except ValueError:
-        return texto, None, "convencao"
-    if atual.is_valid() or atual.status() != chess.STATUS_OPPOSITE_CHECK:
-        return texto, None, "convencao"
-
-    campos = texto.split()
-    lado_atual = campos[1] if len(campos) > 1 else "w"
-    lado_oposto = "b" if lado_atual == "w" else "w"
-    candidato = lado_jogar.com_lado(texto, lado_oposto)
-    try:
-        if chess.Board(candidato).is_valid():
-            return candidato, lado_oposto, "legalidade"
-    except ValueError:
-        log.debug("lado pela legalidade: o FEN %r não forma tabuleiro", candidato)
-    return texto, None, "convencao"
-
-
 def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
                         dpi_figura: int, modo: str, coordenadas, fonte: str,
                         lado: int,
@@ -3802,36 +3729,32 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
     cabeçalho de cima é lido pela `figura`, depois, porque só ela tem o texto
     dele. Sem legenda nenhuma, fica a convenção — declarada em `lado_origem`,
     e daí no `alt` e na legenda do arquivo exportado.
+
+    **A decisão é a de `figura_do_tabuleiro.decidir`** (ME-16 do motor de
+    estrutura, M-59): a leitura, o porteiro, a leitura estável da borda e o lado
+    — o mesmo que o tabuleiro em imagem de um PDF de camada usa. Aqui fica o
+    desenho, ou o recorte.
     """
     aviso = None
     quer = _quer_coordenadas(coordenadas, d)
-    cabecalho = lado_jogar.normalizar_legenda(cabecalho)
-    legenda = lado_jogar.normalizar_legenda(d.legenda.texto)
-    lido = lado_jogar.ler_varios(cabecalho, legenda)
-    candidata = None
-    if modo == "render":
-        try:
-            leitura = diagrama.ler(img, d.tabuleiro,
-                                   orientacao=d.rotulos.orientacao or "branca",
-                                   candidatas=leitura_candidata, arbitro="legal")
-            passa, aviso = diagrama.confiavel(leitura)
-            if leitura_candidata:
-                candidata = diagrama.candidata(leitura, aviso)
-            if not passa:
-                # A borda da digitalização pode deslocar a divisão de uma casa
-                # sem alterar a posição. Só aceita a recuperação se as duas
-                # expansões repetirem a mesma posição legal.
-                estavel = _leitura_estavel_do_diagrama(img, d, leitura)
-                if estavel is not None:
-                    leitura = estavel
-                    passa, aviso = True, ""
-            if passa:
-                fen = lado_jogar.com_lado(leitura.fen(), lido.lado)
-                lado_inferido = None
-                origem_do_lado = "legenda" if lido else "convencao"
-                if not lido:
-                    fen, lado_inferido, origem_do_lado = (
-                        _ajustar_lado_por_legalidade(fen))
+    decisao = figura_do_tabuleiro.decidir(
+        img, d.tabuleiro, orientacao=d.rotulos.orientacao, legenda=d.legenda.texto,
+        cabecalho=cabecalho, ler=modo == "render", candidatas=leitura_candidata)
+    candidata = decisao.candidata
+    if decisao.sem_modelo is not None:
+        # Falta de modelo não pode derrubar a exportação de um livro de 264
+        # páginas: cai para o recorte e diz por quê, uma vez por diagrama, onde
+        # quem lê o relatório vai ver.
+        if modo == "render":
+            aviso = f"não deu para desenhar: {decisao.sem_modelo}"
+        else:
+            log.info("sem o modelo de diagramas, a figura sai sem a leitura candidata: %s",
+                     decisao.sem_modelo)
+    elif modo == "render":
+        aviso = decisao.motivo
+        if decisao.passa:
+            leitura, fen = decisao.leitura, decisao.fen
+            try:
                 png, larg, alt = render_diagrama.desenhar(
                     fen, fonte=fonte, lado_px=lado, coordenadas=quer,
                     moldura=moldura, cantos=cantos,
@@ -3839,7 +3762,7 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
                     # O indicador de quem joga só é desenhado quando o livro
                     # **sabe** o lado (ED-05, DEC-06) — e agora ele às vezes
                     # sabe: é o que a legenda disse.
-                    lado_a_jogar=lido.lado)
+                    lado_a_jogar=decisao.lado_da_legenda)
                 # As linhas de texto seguem o mesmo critério do desenho (F99,
                 # F122): com moldura, e havendo os glifos dela, saem
                 # emolduradas; não havendo, saem as oito de sempre. Decidir
@@ -3858,24 +3781,15 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
                                   larg * 8.0
                                   / render_diagrama.lado_efetivo(lado)),
                               caixa=tuple(int(v) for v in d.tabuleiro),
-                              lado_a_jogar=(lido.lado or lado_inferido),
-                              lado_origem=origem_do_lado)
-        except (diagrama.ModeloAusente, render_diagrama.FonteDesconhecida,
-                render_diagrama.FonteIncompleta) as erro:
-            # Falta de modelo ou de fonte não pode derrubar a exportação de um
-            # livro de 264 páginas: cai para o recorte e diz por quê, uma vez
-            # por diagrama, onde quem lê o relatório vai ver.
-            aviso = f"não deu para desenhar: {erro}"
+                              lado_a_jogar=decisao.lado_a_jogar,
+                              lado_origem=decisao.lado_origem)
+            except (render_diagrama.FonteDesconhecida,
+                    render_diagrama.FonteIncompleta) as erro:
+                # Falta de fonte também não derruba a exportação: o recorte, e o porquê.
+                aviso = f"não deu para desenhar: {erro}"
 
-    if leitura_candidata and modo != "render":
-        # O recorte que o usuário escolheu não leu o tabuleiro: com o motor ligado, lê-se aqui só
-        # para a candidata (a figura continua o recorte).
-        try:
-            leitura = diagrama.ler(img, d.tabuleiro, orientacao=d.rotulos.orientacao or "branca",
-                                   candidatas=True, arbitro="legal")
-            candidata = diagrama.candidata(leitura, diagrama.confiavel(leitura)[1])
-        except diagrama.ModeloAusente as erro:
-            log.info("sem o modelo de diagramas, a figura sai sem a leitura candidata: %s", erro)
+    # O recorte que o usuário escolheu não leu o tabuleiro: com o motor ligado, a decisão o leu só
+    # para a candidata (a figura continua o recorte).
     rect = d.exclusao if quer else d.tabuleiro
     png, larg, alt = _png_do_recorte(img, rect, dpi, dpi_figura)
     # O recorte também sabe medir-se em casas: o tabuleiro dele está na página,
@@ -3887,8 +3801,8 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
                   coordenadas=quer,
                   casas_de_largura=8.0 * (rect[2] - rect[0]) / na_pagina,
                   caixa=tuple(int(v) for v in d.tabuleiro),
-                  lado_a_jogar=lido.lado,
-                  lado_origem=("legenda" if lido else "convencao"))
+                  lado_a_jogar=decisao.lado_da_legenda,
+                  lado_origem=("legenda" if decisao.lado_da_legenda else "convencao"))
 
 
 def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable,

@@ -726,7 +726,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
 | ME-15 | fechada | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | `9edd243`, `f0f3f38`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a contagem de capturas da M-37 saiu, pela decisão do usuário) |
-| ME-16 | em andamento | `13f5150`: as figuras do caminho do livro em 73 páginas de seis livros digitalizados (sem e com a leitura candidata); as do Khenkin pelo `pdf_nativo` | os testes da M-59; a paridade do caminho do livro (L-02) e a rodada; o Khenkin descritivo; o giro real (a condição da M-38); AbbyChessCraft com o portão | o deste registro | — | — |
+| ME-16 | fechada | `13f5150`: as figuras do caminho do livro em 73 páginas de seis livros digitalizados (sem e com a leitura candidata); as do Khenkin pelo `pdf_nativo` | os testes da M-59; a paridade do caminho do livro (L-02) e a rodada; o Khenkin descritivo; o giro real (a condição da M-38: p95 0,45°); AbbyChessCraft com o portão | `73e0f17`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a M-38 transferida: PD-30) |
 
 ### Registro da ME-00a
 
@@ -2371,3 +2371,67 @@ junta, entram vazios: a orientação segue "branca", com o aviso de hoje.
 5. **AbbyChessCraft**: o mesmo conjunto de falhas na suíte de sempre e no `ABBY_PORTAO=1 -m livro_real`
    (as 5 da exportação limpa), e a catraca das 7 páginas sem violação. O `pdf_nativo.extrair` que ele
    chama passa a dar o lado pela legalidade: se o golden dele mudar, a D-7 vai ao usuário.
+
+**O giro real, medido** (o instrumento antes: a página 21 do Aagaard, Calculation, girada de 0,5° a 10°,
+é lida com o giro pedido mais o dela, 0,21°, com erro ≤ 0,25°). O `detectar` não devolve os cantos
+sempre na mesma ordem; o giro de cada tabuleiro é a média das quatro bordas, cada uma reduzida a
+(−45°, 45°]. Nos oito livros e no `Box/`, **1.340 tabuleiros, p95 do |giro| 0,45°**, p99 0,75°, máximo
+1,35°, **nenhum com 3° ou mais**:
+
+| Livro | Tabuleiros | p95 | Máximo |
+|---|---|---|---|
+| Aagaard, Calculation | 126 | 0,40° | 0,87° |
+| Aagaard, Attacking Manual | 269 | 0,35° | 0,42° |
+| Darcy Lima | 68 | 0,77° | 1,35° |
+| Nunn, Rook Endings | 206 | 0,39° | 0,72° |
+| Razuvaev | 50 | 0,53° | 0,76° |
+| Seirawan | 102 | 0,66° | 0,74° |
+| Yusupov, Chess Evolution 1 | 256 | 0,35° | 0,85° |
+| Yusupov, Complete | 255 | 0,32° | 0,50° |
+| `Box/` | 8 | 0,46° | 0,46° |
+
+Os 346 da F8.4, à parte: o detector acha 213 tabuleiros nos 346 recortes, p95 0,27°. O máximo, 43°, é
+um falso tabuleiro de 2×2 casas dentro de um recorte que já é o tabuleiro inteiro (pontuação 0,16), não
+um giro. Com o p95 abaixo de 3° no conjunto e em cada livro, **a M-38 fecha `transferida`** sem
+implementar (PD-30 no `ROADMAP_PENDENCIAS.md`), e a ME-16 fecha sem o M-60.
+
+**A M-59, medida** (o código da fase; os mesmos instrumentos):
+
+- **O caminho do livro**: as 131 figuras das 73 páginas são **idênticas byte a byte** às da base, nas
+  duas configurações (sem e com a leitura candidata): a origem, o FEN, o lado, a procedência, o aviso, a
+  orientação, as coordenadas, a caixa, o SHA do PNG e a candidata.
+- **A rodada do corpus**: as rodadas `2026-12-07-171501` (sem léxico) e `-171612` (com léxico) têm as
+  predições **idênticas** às da base (sha256 `730dbcf656b1`), CER 0,91%.
+- **O Khenkin pelo `pdf_nativo`**: as mesmas 1.399 figuras, e **111 tabuleiros passam a desenhar** pela
+  leitura estável da borda (93 → 204 desenhados). Os 111 eram recortes que o porteiro barrava pela peça
+  mais fraca entre 85% e 98%; as duas expansões da borda repetem a mesma posição legal, e o tabuleiro
+  sai desenhado, com o aviso de hoje da orientação não confirmada. **Um ganha o lado pela legalidade**
+  (p. 93, `kq6/nb6/1N6/…`: com as brancas a jogar, o rei preto estaria em xeque), com
+  `lado_origem="legalidade"`. **Nenhum** que desenhava deixa de desenhar, e **nenhum** muda a colocação
+  das peças. Conferidos a olho, 24 dos 111 (sorteados, semente 16; o recorte da página ao lado do FEN
+  desenhado): **os 24 certos casa a casa**.
+- **Os testes**: `tests/test_homografia.py` com quatro — a mesma figura pelos dois caminhos (FEN, lado
+  e procedência), a legenda que manda no lado, o porteiro que reprova pelos dois e a varredura dos
+  imports de `core/figura_do_tabuleiro.py`. Controle: sobre o código da base (com o módulo novo ao
+  lado, sem uso), **falham** a mesma figura (o `pdf_nativo` dava `w` pela convenção onde o livro dá `b`
+  pela legalidade) e o porteiro (o `pdf_nativo` desenhava o que o livro recorta); passam com a M-59. Dos três testes que a spec dá
+  como chamando os nomes privados, só o `test_f26_livro` chamava (`_ajustar_lado_por_legalidade`, agora
+  `figura_do_tabuleiro.ajustar_lado_por_legalidade`); o `test_f97_moldura_e_corpo` e o
+  `test_lado_a_jogar` passam sem mudança.
+- **AbbyChessCraft** (commit `91a4576` dele): contra a exportação limpa, as **mesmas 6 falhas** da suíte
+  de sempre. O `ABBY_PORTAO=1 -m livro_real`, com os pesos copiados, dá **2 falhas e 25 passed, o mesmo
+  na base (`13f5150`) e com a M-59**: o tempo do índice com o servidor e a catraca, que falha pela chave
+  (a referência é do `70e6a86`). A catraca das 7 páginas, medida pela árvore principal
+  (`catraca.py --medir-para`), **não viola a referência**: 0 casas erradas, 7 diagramas casados, 319
+  erros de texto (eram 331), 0 linhas perdidas. Os 319 são os mesmos com o código da base na mesma
+  árvore, medidos logo depois: o caractere a menos que na medida da ME-15 (320) vem da base de treino
+  (o cache do k-NN foi regravado entre as duas), não da M-59. Nenhum teste dele muda de resultado, e a
+  D-7 não é chamada.
+
+**Os limiares, no fecho:** 1 (os testes) passa [CI]; **2 passa** (as 131 figuras idênticas nas duas
+configurações, a rodada com as predições idênticas); **3 passa** (111 passam a desenhar, 1 ganha o lado
+pela legalidade, nenhum perdido nem mudado); **4: o p95 do giro é 0,45°**, e a M-38 fecha `transferida`
+(PD-30); 5 passa.
+
+**Fechada em 2026-12-07**, com a M-59 feita e a M-38 transferida pela condição da fase, sem a ME-02b.
+Suíte da exportação limpa: 4.775 passed.

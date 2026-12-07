@@ -29,7 +29,7 @@ import fitz
 import numpy as np
 from PIL import Image
 
-from core import exportar, livro
+from core import exportar, figura_do_tabuleiro, livro
 from core.box_model import BoxEntry
 from core.services.box_service import BoxService
 
@@ -37,7 +37,7 @@ from core.services.box_service import BoxService
 def test_turno_assumido_e_ajustado_quando_so_o_lado_oposto_e_legal():
     fen = "5Rkr/p1p4p/1p2qp1B/8/3P4/8/PPP2PPP/6K1 w - - 0 1"
 
-    ajustado, lado, origem = livro._ajustar_lado_por_legalidade(fen)
+    ajustado, lado, origem = figura_do_tabuleiro.ajustar_lado_por_legalidade(fen)
 
     assert ajustado.endswith(" b - - 0 1")
     assert lado == "b"

@@ -2383,8 +2383,11 @@ def _figura_da_imagem(page: fitz.Page, caixa: fitz.Rect, o: _Opcoes) -> "Figura"
     Uma imagem embutida numa página de camada.
 
     **O tabuleiro em imagem é lido como o OCR lê o dele**: localizado pela
-    régua do xadrez (`deteccao_de_tabuleiro`), lido por `diagrama.ler` e
-    desenhado só se o porteiro da F58 deixar. A diferença é que o recorte sai
+    régua do xadrez (`deteccao_de_tabuleiro`) e decidido pela mesma função do
+    OCR (`figura_do_tabuleiro.decidir`, ME-16 do motor de estrutura, M-59: a
+    leitura, o porteiro da F58, a leitura estável da borda e o lado pela
+    legalidade); os rótulos e a legenda da imagem não são lidos aqui, e a
+    orientação fica a das brancas embaixo, com o aviso. A diferença é que o recorte sai
     do PDF na resolução pedida, sem a digitalização no meio. A imagem que não é
     tabuleiro — a foto do autor, o logotipo — sai inteira, em cor, como a
     página de imagem do OCR.
@@ -2394,39 +2397,40 @@ def _figura_da_imagem(page: fitz.Page, caixa: fitz.Rect, o: _Opcoes) -> "Figura"
     pix = page.get_pixmap(clip=caixa, dpi=o.dpi, colorspace=fitz.csGRAY, alpha=False)
     cinza = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width)
     try:
-        from core import deteccao_de_tabuleiro, diagrama
+        from core import deteccao_de_tabuleiro, diagrama, figura_do_tabuleiro
     except ImportError:
         diagrama = None
     achados = (deteccao_de_tabuleiro.localizar(cinza, piso_do_xadrez=diagrama.PISO_DO_XADREZ)
                if diagrama is not None else [])
     if achados:
         tab = max(achados, key=lambda c: (c[2] - c[0]) * (c[3] - c[1]))
-        leitura, passa, aviso, candidata = None, False, None, None
+        decisao, aviso, candidata = None, None, None
         if o.diagramas == "render" or o.leitura_candidata:
+            # O recorte escolhido (`diagramas="recorte"`) só lê para a candidata.
             try:
-                leitura = diagrama.ler(cinza, tab, candidatas=o.leitura_candidata, arbitro="legal")
-                passa, motivo = diagrama.confiavel(leitura)
-                if o.leitura_candidata:
-                    candidata = diagrama.candidata(leitura, motivo)
-                if o.diagramas == "render":
-                    aviso = motivo
-                else:
-                    passa = False                   # o recorte escolhido: a leitura foi só para a candidata
-            except (diagrama.ModeloAusente, ImportError) as erro:
-                passa = False
-                if o.diagramas == "render":
-                    aviso = f"sem o modelo de diagramas: {erro}"
+                decisao = figura_do_tabuleiro.decidir(cinza, tab, ler=o.diagramas == "render",
+                                                      candidatas=o.leitura_candidata)
+                erro = decisao.sem_modelo
+                candidata = decisao.candidata
+            except ImportError as falta:
+                erro = falta
+            if o.diagramas == "render":
+                aviso = f"sem o modelo de diagramas: {erro}" if erro is not None else decisao.motivo
+        passa = decisao is not None and decisao.passa
         escala_da_imagem = o.dpi / 72.0
         na_pagina = (caixa.x0 + tab[0] / escala_da_imagem, caixa.y0 + tab[1] / escala_da_imagem,
                      caixa.x0 + tab[2] / escala_da_imagem, caixa.y0 + tab[3] / escala_da_imagem)
         if passa:
             try:
                 desenhada = _desenhada(
-                    leitura.fen(), orientacao="branca", lado=None,
+                    decisao.fen, orientacao="branca", lado=None,
                     coordenadas=bool(o.coordenadas is True), marcas=(), o=o,
                     caixa=o.em_pixels(na_pagina),
                     aviso=("orientação não confirmada: o tabuleiro é imagem, e os "
                            "rótulos dela não foram lidos"))
+                # O lado da legalidade entra no FEN e na figura, e não no desenho: o indicador de quem
+                # joga só se desenha quando o livro o diz (ED-05).
+                desenhada.lado_a_jogar, desenhada.lado_origem = decisao.lado_a_jogar, decisao.lado_origem
                 desenhada.leitura_candidata = candidata
                 return desenhada
             except (render_diagrama.FonteDesconhecida,
