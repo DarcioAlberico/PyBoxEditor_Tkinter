@@ -725,6 +725,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
+| ME-15 | em andamento | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -2186,3 +2187,42 @@ camada, os 11% do Dvoretsky da L-16; no OCR, menos de 0,1%).
 na configuração que sai.
 
 **Fechada em 2026-12-07**, com a D-4 decidida.
+
+### Registro da ME-15
+
+**Em andamento** (começou em 2026-12-07, a pedido do usuário — "Push e ME-15" —, depois da ME-08b
+fechada e no origin; é a primeira fase da Onda 4, um **conserto**: veto, nunca arbitragem nova).
+
+**O que muda** (M-37): o árbitro do diagrama ganha a legalidade como **veto** — a posição vale se o
+`status()` do python-chess a aceita para **algum** lado, ou para o lado lido quando a legenda o diz; o
+xeque impossível (`STATUS_IMPOSSIBLE_CHECK`, o xeque duplo que não existe, o xeque ao lado que não
+joga) só veta; o árbitro só troca uma casa **dentro das duas leituras mais prováveis dela**; e a
+**contagem de capturas dos peões** (o mínimo de capturas que o deslocamento dos peões de um lado exige,
+com cada peão casado a uma coluna de origem distinta, ≤ as peças do outro lado que faltam) faz a
+posição que a viola virar **ilustrativa**, como a da M-70. Pela D-7 (b), o `diagrama.ler` ganha o
+parâmetro `arbitro` com o padrão de hoje (`"hoje"`), e só o leitor (`livro`, `pdf_nativo`) passa o novo
+(`"legal"`): o golden do AbbyChessCraft não muda por construção; se mudar, a D-7 vai ao usuário.
+
+**A base** é o `ce1416c` (suíte 4.766 passed na exportação limpa). **Os 346 do split `test` da F8.4**
+(`Diagramas-outro-projeto`, na máquina; `me15_346.py` no scratchpad da sessão): **322 certos** (as 64
+casas), o porteiro deixa passar 316, **escapam 2** errados, **perde 8 certos**; 9 tabuleiros com casa
+arbitrada, nenhum implausível. **Os 1.273 FEN do Dvoretsky** pela camada (`me15_fens.py`): o veto de
+hoje (`_plausivel`) recusa 1 — o ilustrativo sem os dois reis (`8/8/p1P5/P7/8/8/8/8`), que é o que a
+M-70 quer. **A injeção de 1 casa errada** em cada FEN do Dvoretsky, um tipo de troca por vez, com a
+semente 20261207 (pega / n, o veto de hoje): P↔B 19/1.256 (1,5%), K↔Q 1.272/1.272 (o rei some),
+cor trocada 6/1.272 (0,5%), peça sumida 0/1.272, peão fantasma 4/1.272 (0,3%), Q↔R 0/729, B↔N 0/549.
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase):
+
+1. **Os testes** da M-37 (`tests/test_arbitro_legal.py`: `test_lado_desconhecido`,
+   `test_arbitra_so_no_top2`, `test_capturas_dos_peoes`, `test_xeque_impossivel`) passam [CI].
+2. **Zero falso positivo**: o veto novo não recusa nenhum dos 1.272 FEN do Dvoretsky com os dois reis
+   (o ilustrativo sem reis segue ilustrativo, como hoje), e não recusa nenhum dos 322 certos dos 346.
+3. **Nenhum certo perdido além dos 8 de hoje** nos 346 (o porteiro com o árbitro novo), e os errados
+   que escapam não sobem de 2.
+4. **A injeção**, por tipo de troca, registrada (descritiva), com o veto novo pegando **pelo menos** o
+   que o de hoje pega em cada tipo.
+5. **L-01 (conserto)** na rodada do corpus, nas duas configurações: nenhuma página com mais de 1 erro a
+   mais, e o total no máximo 2 a mais; a L-02 fora do que a fase toca (o texto das páginas igual).
+6. **AbbyChessCraft**, com `ABBY_PORTAO=1 -m livro_real` além da suíte de sempre: o mesmo conjunto de
+   falhas; se o golden dele mudar, a D-7 vai ao usuário antes do fecho.
