@@ -723,6 +723,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
 | ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
 | ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
+| ME-08a | em andamento | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | o deste registro | — | — |
 
 ### Registro da ME-00a
 
@@ -1911,3 +1912,58 @@ pareados). O PGN de hoje só existe por capítulo, no editor.
 
 **Falta** para fechar: a amostra da M-73 (usuário). Os exemplos conferidos da M-07 ficam
 "pendente de" ME-01; a regra da parcial está decidida (limiar 3 aceito pelo usuário).
+
+### Registro da ME-08a
+
+**Em andamento** (começou em 2026-12-07, a pedido do usuário — "Push e ME-08a" —, com a ME-09 `em
+andamento` só pela amostra da M-73). **O trabalho do usuário** que a seção da fase pedia para conferir
+(22 linhas sem commit em `core/editor/importar_ir.py` no worktree `dazzling-fermat`): o usuário mandou
+commitar antes ("Commita o do dazzling-fermat antes"), e ele entrou no master em `1876e78` (o nome
+seguro do recurso, PKG-010), com a suíte e a CI verdes (run 47869832627).
+
+**O que muda** (escrito antes, como a seção da fase pede), e nada mais:
+
+- O livro aberto do documento editorial no editor: o parágrafo com marca de estrutura (M-40) ganha o
+  estilo pela função — `principal`, `variante`, `misto` → `notacao`; `solucao` → `notacao` com classe
+  `solucao`; `comentario` de partida → `comentario`; `comentario` sem partida → `corpo`; `enunciado` →
+  `corpo` com classe `enunciado`; `regra` → `corpo` com classe `regra`; `cabecalho_partida` →
+  `cabecalho-diagrama`; `titulo` → `Titulo` do nível lido, sem dividir capítulo; `""` → `corpo`. A
+  marca de outra versão das regras é ignorada. No EPUB do editor, muda só a classe desses parágrafos.
+- `Origem.leitura` (`camada` ou `ocr`), que o `importar_ir` preenche da página do IR; com ele, o nome
+  lido pela camada vai às tags do PGN (ME-09), e o do OCR segue em comentário.
+- O "Abrir PDF" do editor e o `scripts/pdf_para_editor.py` passam o modo do motor (M-64), lido das
+  preferências no disco na hora do pedido; o "Reler o trecho" passa sempre `desligado`.
+- No editor, o livro inteiro sai da thread do Tk (M-67): o "Validar notação do livro" e o PGN do
+  livro vão ao `j.task`, sobre uma foto só dos blocos dos capítulos; a volta é descartada se o projeto
+  mudou ou a janela fechou; uma tarefa por vez.
+
+**A base** é o `1876e78` (suíte 4.735 passed na exportação limpa): o IR do Dvoretsky inteiro em
+`marcar` gravado na ME-09 (`ir_marcar_me09.json`), importado pelo `importar_ir` de hoje
+(`me08a_base.py` no scratchpad da sessão): 9.626 parágrafos, **todos `corpo`**; o "Validar" do livro dá
+**zero problemas** (não há parágrafo de notação: é o defeito do "sem Marcar lances"); o PGN do livro
+(o motor sobre todos os parágrafos) dá 1.027 partidas, 21.362 lances, e os **800 nomes em comentário**
+(o bloco importado tem `Origem` sem a leitura); introdução e índice (capítulos 0–3 e 25–27) com zero
+problemas e zero partidas. O EPUB do editor desse livro gravado para o diff (`editor_base.epub`).
+
+**Limiares, escritos antes do "depois"** (primeiro commit da fase):
+
+1. **Os testes** da Verificação da M-40, da M-64 e da M-67 (`tests/test_estrutura_entrega.py`) passam,
+   e o `test_editor_diagrama.py::test_ac3_ac4_diagrama_dos_lances_e_validar_notacao_na_janela` passa a
+   esperar a tarefa; `tests/test_aceitacao_formatos.py` verde [CI].
+2. **Função → estilo**: no Dvoretsky importado, o estilo e a classe de **todo** parágrafo marcado são os
+   da tabela da M-40 para a marca dele no IR (comparação exata, parágrafo a parágrafo).
+3. **A árvore do editor sem "Marcar lances"**: no livro recém-importado, o "Validar" do livro (a árvore
+   do editor, só sobre os parágrafos de notação) joga **≥ 95%** dos lances que o motor joga no mesmo IR
+   (a árvore do motor sobre todos os parágrafos).
+4. **Prosa sem partida**: introdução e índice do Dvoretsky (capítulos 0–3 e 25–27 do livro importado)
+   com **zero problemas** no "Validar" e **zero partidas** no PGN do capítulo.
+5. **O diff do EPUB do editor** contra o da base: só o atributo `class` dos parágrafos que a tabela da
+   M-40 muda (e os `data-origem-leitura` da `Origem`), nenhum estilo novo na folha, o texto igual.
+6. **L-02 da janela principal**: o HTML, o TXT e o PDF pesquisável do `core/exportar.py` não passam
+   pelo editor — a fase não toca o caminho deles (sem diff em `core/exportar.py`, `core/editorial_*`,
+   `ui/exportacao.py`).
+7. **Os nomes**: no PGN do livro importado do IR da camada, **zero** nomes em comentário e os nomes nas
+   tags (os 800 da base).
+8. **p95 da M-67** ≤ 200 ms no maior capítulo do Dvoretsky (o p95 da M-82; base da ME-09: 16 / 15 / 20
+   ms), e o livro inteiro fora da thread do Tk (espião).
+9. **AbbyChessCraft**: o mesmo conjunto de 6 falhas.
