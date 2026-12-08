@@ -768,6 +768,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; as duas páginas do piloto pela semente 22 | L-22 (o piloto: ≤ 5 a cada 1.000) | o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -2834,3 +2835,38 @@ M-87, L-22, L-23), com páginas dos livros fora do treino pela impressão do col
 por construção fica descritivo: a ME-10 segue nele na L-06 e na L-14, a ME-02b no renderizado e nos
 diagramas, e o portão da L-07 só recusa. Os nomes da §4.7 desta fase existem e ficam. Estado:
 `fechada`.
+
+### Registro da ME-02c
+
+**Em andamento** (começou em 2026-12-07, com a v2.1 aprovada pelo usuário — "Aprovo, piloto" —, depois
+de `9c3d1fe`). Corre em paralelo ao núcleo e fecha antes da ME-11a; não toca o AbbyChessCraft.
+
+**O piloto (passo 1), escrito antes de transcrever:**
+
+- **As páginas**, pelo `random.Random(22)` (o número da rodada que escreveu o protocolo), uma de cada
+  verdade: (a) uma página do `dev` do por construção (`benchmarks/por_construcao/conjunto.json`) no
+  N4_150, com a verdade da camada (`por_construcao.verdade_da_pagina`); (b) uma rotulada **promovida** —
+  a impressão do coletor de ≥ 90% dos recortes do `.box` na base de treino, medida em 2026-12-07: as
+  Kasparov p13, p14, p22, p33, p57 (`ilovepdf_pages-to-jpg/`) e p108 e as duas *Practical Chess
+  Defence* (`Box/`); fora a Kasparov p20 (1,0%) e a p128 (0,1%), não promovidas, o `boxes.box` e as três
+  rotuladas que o usuário ainda não commitou —, reamostrada a 150 dpi e binarizada (o estado das
+  páginas do real ampliado), com a verdade do `.box`, comparada sem espaço. A página com menos de 15
+  linhas de texto se resorteia, contada.
+- **O protocolo** é o da M-87 e da §4.6d, sem o leitor independente: nas páginas de verdade conhecida a
+  camada e o `.box` são a verdade e não podem ser leitor. A sessão **A** lê, em ordem, ladrilhos de
+  até meia linha a 4× o pixel de 150 dpi; a sessão **B** lê, embaralhados, ladrilhos de até ¼ de linha
+  a 8×, sem contexto de partida; **A relê** a 8× as linhas em que uma das duas leu figurina ou sinal; a
+  sessão **C** adjudica cada ladrilho de B em que as duas discordam, vendo só o ladrilho e as duas
+  leituras, em ordem sorteada e sem a autoria. As três são subagentes novos que só leem as folhas do
+  `--faixas` — nem o repositório, nem saída de OCR. As linhas e os ladrilhos saem da projeção da
+  própria página (`real_ampliado.py`, sem a segmentação do OCR); a faixa de diagrama (mais de 2,5× a
+  altura mediana da linha) e a faixa de coordenadas colada nela saem dos dois lados, com os caracteres
+  da verdade que caem nelas contados à parte.
+- **A conta** (`--validar`): a transcrição adjudicada contra a verdade, na ordem das linhas da
+  projeção, com a tipografia normalizada (`ocr_ab.normalizar_tipografia`) e o espaço reduzido a um; a
+  distância de edição em caracteres ÷ os caracteres da verdade; **toda marca de dúvida** (`⟦?⟧` ou as
+  leituras admitidas) **conta como discordância**; por família (letra, algarismo, figurina, sinal,
+  pontuação, caixa, espaço). Registram-se também a discordância bruta (A contra B, por caractere), a
+  de A e a de B sozinhas contra a verdade, e o custo: o tempo de cada sessão, as sessões e os tokens.
+- **O limiar** (L-22): acima de **5 a cada 1.000** no total das duas páginas, a ME-02c **para** sem a
+  validação cheia, e a decisão vai ao usuário; até 5, segue para a validação (passo 2).
