@@ -89,7 +89,7 @@ def _jogar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN) -> tuple[A
 
 def _resolver(board: Any, san: str, cache: Optional[dict] = None):
     """O movimento do `san` (já traduzido) na posição — a algébrica longa pela casa de origem, senão
-    o `parse_san` —, ou o motivo de não jogar (`"ilegal"`, `"ambiguo"`). Com `cache`, guardado pela
+    o `parse_san` (pelo `_parse_san`) —, ou o motivo de não jogar (`"ilegal"`, `"ambiguo"`). Com `cache`, guardado pela
     posição (as peças, o lado, o roque e o en passant; não o número do lance, que não muda a
     legalidade) e pelo texto: a árvore pergunta o mesmo lance na mesma posição muitas vezes — o
     alcance do empate de um lance repete 7 dos 8 meios-lances do alcance do lance anterior, e o lance
@@ -106,15 +106,107 @@ def _resolver(board: Any, san: str, cache: Optional[dict] = None):
             return conhecido
     movimento = _movimento_longo(board, san)
     if movimento is None:
-        try:
-            movimento = board.parse_san(san)
-        except chess.AmbiguousMoveError:
-            movimento = "ambiguo"
-        except ValueError:
-            movimento = "ilegal"
+        movimento = _parse_san(board, san)
     if chave is not None:
         cache[chave] = movimento
     return movimento
+
+
+def san_e_push(board: Any, movimento: Any) -> str:
+    """O `board.san_and_push(movimento)` do `python-chess` (o SAN do lance legal, com o lance jogado
+    no `board`), refeito como o dele (o da versão de `constraints.txt`) com um filtro antes da
+    desambiguação: o dele gera os lances legais de toda outra peça do mesmo tipo até a casa de
+    destino, e a peça que não ataca a casa não tem lance até ela — o rei fica de fora do filtro (o
+    roque não é ataque). No Dvoretsky, 3,6 µs dos 17,6 de cada lance jogado (L-16). O tabuleiro de
+    variante, o 960, o lance nulo e o lance de colocar vão ao `san_and_push`; um teste compara os
+    dois em milhares de lances."""
+    import chess
+
+    if type(board) is not chess.Board or board.chess960 or not movimento or movimento.drop:
+        return board.san_and_push(movimento)
+    de, para = movimento.from_square, movimento.to_square
+    if board.is_castling(movimento):
+        san = "O-O-O" if chess.square_file(para) < chess.square_file(de) else "O-O"
+    else:
+        tipo = board.piece_type_at(de)
+        captura = board.is_capture(movimento)
+        if tipo == chess.PAWN:
+            san = chess.FILE_NAMES[chess.square_file(de)] if captura else ""
+        else:
+            san = chess.piece_symbol(tipo).upper()
+            iguais = board.pieces_mask(tipo, board.turn) & ~chess.BB_SQUARES[de]
+            outras = 0
+            if iguais and (tipo == chess.KING or iguais & board.attackers_mask(board.turn, para)):
+                for candidato in board.generate_legal_moves(iguais, chess.BB_SQUARES[para]):
+                    outras |= chess.BB_SQUARES[candidato.from_square]
+            if outras:
+                fileira = coluna = False
+                if outras & chess.BB_RANKS[chess.square_rank(de)]:
+                    coluna = True
+                if outras & chess.BB_FILES[chess.square_file(de)]:
+                    fileira = True
+                else:
+                    coluna = True
+                if coluna:
+                    san += chess.FILE_NAMES[chess.square_file(de)]
+                if fileira:
+                    san += chess.RANK_NAMES[chess.square_rank(de)]
+        if captura:
+            san += "x"
+        san += chess.SQUARE_NAMES[para]
+        if movimento.promotion:
+            san += "=" + chess.piece_symbol(movimento.promotion).upper()
+    board.push(movimento)
+    if board.is_check():
+        return san + ("#" if board.is_checkmate() else "+")
+    return san
+
+
+#: Os roques que o `parse_san` lê antes do padrão do SAN.
+_ROQUES_DO_PARSE_SAN = frozenset({"O-O", "O-O+", "O-O#", "0-0", "0-0+", "0-0#",
+                                  "O-O-O", "O-O-O+", "O-O-O#", "0-0-0", "0-0-0+", "0-0-0#"})
+
+
+def _parse_san(board: Any, san: str):
+    """O `board.parse_san(san)` do `python-chess`, com o lance ou o motivo (`"ilegal"`, `"ambiguo"`)
+    no lugar da exceção. O caminho comum — a peça ou o peão, sem o roque e sem a casa de origem
+    inteira — se refaz aqui como o dele (o da versão de `constraints.txt`), porque a recusa dele
+    monta a mensagem de erro com o FEN inteiro: no Dvoretsky eram 5.929 recusas e 0,2 s (L-16). O
+    resto (o roque, a casa de origem inteira, o que não tem a forma do SAN) vai ao `parse_san`. Um
+    teste compara os dois em milhares de posições e lances, e pega a versão que mudar a regra."""
+    import chess
+
+    achado = None if san in _ROQUES_DO_PARSE_SAN else chess.SAN_REGEX.match(san)
+    if achado is None or (not achado.group(1) and achado.group(2) and achado.group(3)):
+        try:
+            return board.parse_san(san)
+        except chess.AmbiguousMoveError:
+            return "ambiguo"
+        except ValueError:
+            return "ilegal"
+    peca, coluna, fileira, destino, promocao = achado.groups()
+    casa = chess.SQUARE_NAMES.index(destino)
+    para = chess.BB_SQUARES[casa] & ~board.occupied_co[board.turn]
+    tipo_da_promocao = chess.PIECE_SYMBOLS.index(promocao[-1].lower()) if promocao else None
+    de = chess.BB_ALL
+    if coluna:
+        de &= chess.BB_FILES[chess.FILE_NAMES.index(coluna)]
+    if fileira:
+        de &= chess.BB_RANKS[int(fileira) - 1]
+    if peca:
+        de &= board.pieces_mask(chess.PIECE_SYMBOLS.index(peca.lower()), board.turn)
+    else:
+        de &= board.pawns
+        if not coluna:
+            de &= chess.BB_FILES[chess.square_file(casa)]   # a captura de peão diz a coluna
+    escolhido = None
+    for movimento in board.generate_legal_moves(de, para):
+        if movimento.promotion != tipo_da_promocao:
+            continue
+        if escolhido:
+            return "ambiguo"
+        escolhido = movimento
+    return escolhido if escolhido else "ilegal"
 
 
 def _empurrar(board: Any, lance: str, mapa: Mapping[str, str] = MAPA_EN, cache: Optional[dict] = None) -> bool:

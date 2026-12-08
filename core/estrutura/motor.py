@@ -18,9 +18,11 @@ sobe, e quem chama degrada para o `desligado`.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import gc
 import re
-from typing import Callable, Optional, Sequence
+from typing import Callable, Iterator, Optional, Sequence
 
 from core.estrutura import cabecalho
 from core.estrutura.arvore import arvore_do_livro
@@ -48,6 +50,28 @@ def estruturar(itens: Sequence, *, idioma: str, modo: str, cancelar: Optional[Ca
         raise ValueError(f"modo do motor de estrutura desconhecido: {modo!r}")
     if modo == "desligado":
         return EstruturaDoLivro()
+    with sem_coletor_de_ciclos():
+        return _estruturar(itens, idioma=idioma, modo=modo, cancelar=cancelar, progresso=progresso)
+
+
+@contextlib.contextmanager
+def sem_coletor_de_ciclos() -> Iterator[None]:
+    """O coletor de ciclos desligado enquanto o motor roda (L-16). A árvore guarda dezenas de milhares
+    de nós, tabuleiros e lances vivos até o fim, e cada coleta completa percorre todos eles e os itens
+    do livro: no Dvoretsky eram 4 coletas e 0,55 s dos 5,9 s, sem nada para recolher (o pico do
+    `tracemalloc` é o mesmo, 139 MB). O que se solta por contagem de referências continua se soltando;
+    o coletor volta ao estado de antes na saída, também no cancelamento e no erro."""
+    ligado = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if ligado:
+            gc.enable()
+
+
+def _estruturar(itens: Sequence, *, idioma: str, modo: str, cancelar: Optional[Callable[[], None]],
+                progresso: Optional[Callable[[int, int], None]]) -> EstruturaDoLivro:
     total = len(itens)
     feitos = [0]
 

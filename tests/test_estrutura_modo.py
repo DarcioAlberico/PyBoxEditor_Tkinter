@@ -241,6 +241,38 @@ def test_cancelar_no_meio(tmp_path):
                          modo="marcar", cancelar=cancelar)
 
 
+def test_coletor_de_ciclos_volta_como_estava():
+    """O motor desliga o coletor de ciclos enquanto roda (L-16) e o devolve como o achou — ligado ou
+    desligado —, também quando o cancelamento o interrompe."""
+    import gc
+
+    sinais = Sinais(None, None, None, None, "", "camada", "")
+    itens = [ItemDeTexto(f"{n}.e4", (0, n), sinais) for n in range(1, 4)]
+    durante = []
+
+    def cancelar(parar: bool = False):
+        durante.append(gc.isenabled())
+        if parar:
+            raise OCRCancelled("cancelado")
+
+    ligado = gc.isenabled()
+    try:
+        gc.enable()
+        motor.estruturar(itens, idioma="en", modo="marcar", cancelar=cancelar)
+        assert gc.isenabled() and durante and not any(durante)
+        with pytest.raises(OCRCancelled):
+            motor.estruturar(itens, idioma="en", modo="marcar", cancelar=lambda: cancelar(True))
+        assert gc.isenabled()
+        gc.disable()
+        motor.estruturar(itens, idioma="en", modo="marcar")
+        assert not gc.isenabled()
+    finally:
+        if ligado:
+            gc.enable()
+        else:
+            gc.disable()
+
+
 # ----------------------------------------------------------------------
 # M-81: o documento reaberto
 # ----------------------------------------------------------------------

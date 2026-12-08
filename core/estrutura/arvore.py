@@ -16,6 +16,7 @@ do modelo e do cabeçalho. O `estruturar` (ME-04c) é quem a chama; o editor a u
 
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional, Sequence
@@ -25,7 +26,7 @@ from core.estrutura.itens import (Ancora, ItemDeDiagrama, ItemDeTexto, ItemDeTit
                                   contexto_local, pagina_do_trecho)
 from core.estrutura.modelo import CampoDoCabecalho, Lance, PartidaDoLivro, SuspeitaDeEstrutura, Variante
 from core.estrutura.replay import (_empurrar, ancorados, custo_da_troca,
-                                   posicao_de_partida, _resolver)
+                                   posicao_de_partida, _resolver, san_e_push)
 from core.estrutura.tokens import (MAPAS, NAG_DE_LADO, Token, codigo_nag, codigo_nag_de_lado, inventario,
                                    lance_em_san, tokens)
 from core.log import logger
@@ -573,7 +574,10 @@ class _Arvore:
         cursor = 0
         hipotese_pendente = temporal_pendente = False
         suspeitas_antes = len(self.suspeitas)
-        ultimo_lance_k = max((k for k, t in enumerate(toks) if t.tipo == "lance" and sim[k]), default=-1)
+        # Os índices dos lances ancorados, uma vez por item: os seguintes de cada lance (a proposta
+        # do lance ilegal, M-21) saem deles, e não de uma varredura do resto do item a cada lance (L-16).
+        lances_ancorados = [k for k, t in enumerate(toks) if t.tipo == "lance" and sim[k]]
+        ultimo_lance_k = lances_ancorados[-1] if lances_ancorados else -1
         for k, token in enumerate(toks):
             if token.tipo in ("colocacao", "lance_quebrado", "descritiva") or (token.tipo == "lance" and not sim[k]):
                 # O que não anda na partida fica no texto, e o texto vai ao comentário (M-50).
@@ -642,8 +646,8 @@ class _Arvore:
                 continue
             ancorados_no_item += 1
             self._primeiro_do_item = ancorados_no_item == 1
-            self._depois =[t.texto for j, t in enumerate(toks[k + 1:], k + 1)
-                            if t.tipo == "lance" and sim[j]][:LANCES_DA_PROPOSTA]
+            seguinte = bisect.bisect_right(lances_ancorados, k)
+            self._depois = [toks[j].texto for j in lances_ancorados[seguinte:seguinte + LANCES_DA_PROPOSTA]]
             if token.numero:
                 numero = (token.numero, token.lado)
             elif numero_pendente is not None and not texto[fim_do_numero:token.inicio].strip():
@@ -975,7 +979,7 @@ class _Arvore:
         # O SAN sai do lance jogado na cópia (L-16): o `san()` empurrava e desempilhava o lance, e o
         # nó novo o empurrava de novo.
         novo = base.board.copy(stack=False)
-        san = novo.san_and_push(movimento)
+        san = san_e_push(novo, movimento)
         existente = next((f for f in base.filhos if f.lance is not None and f.lance.san == san), None)
         secundario = bool(rotulo) or len(self.pilha) > 1 or self._em_prosa or self._parenteses_soltos > 0
         if existente is not None:
@@ -1134,10 +1138,10 @@ class _Arvore:
             return principal if na_principal and not na_base else base
         self.contar("empates")
         self.decidir("empate", ancora, token.texto)
-        alcance_base, alcance_principal = self._alcance(base, token), self._alcance(principal, token)
-        if alcance_principal > alcance_base:
+        quem = self._quem_alcanca_mais(base, principal, token)
+        if quem > 0:
             return principal
-        if alcance_base > alcance_principal:
+        if quem < 0:
             return base
         refutada = any(codigo_nag(x) in _NAGS_RUINS for x in desvio.nags) \
             and desvio.item == self._item_logico and desvio.frase < self._frase
@@ -1184,12 +1188,33 @@ class _Arvore:
         b = no.board.copy(stack=False)
         alcance = 0
         for texto, numero, lado in linha[desde:desde + LANCES_DO_EMPATE]:
-            if numero is not None and (b.fullmove_number, "w" if b.turn else "b") != (numero, lado or "w"):
-                break
-            if not _empurrar(b, texto, self.mapa, self._resolvidos):
+            if not self._anda(b, texto, numero, lado):
                 break
             alcance += 1
         return alcance
+
+    def _anda(self, b: Any, texto: str, numero: Optional[int], lado: str) -> bool:
+        """Um meio-lance da linha seguinte no tabuleiro `b`: a numeração bate e o lance joga."""
+        if numero is not None and (b.fullmove_number, "w" if b.turn else "b") != (numero, lado or "w"):
+            return False
+        return _empurrar(b, texto, self.mapa, self._resolvidos)
+
+    def _quem_alcanca_mais(self, base: _No, principal: _No, token: Token) -> int:
+        """O sinal de `_alcance(principal) − _alcance(base)`, com os dois tabuleiros andando juntos
+        pela linha seguinte e parando no primeiro meio-lance em que um anda e o outro não (L-16: o
+        empate jogava cada um até o fim)."""
+        if token.inicio not in self._inicios_da_linha:
+            return 0
+        desde = self._inicios_da_linha.index(token.inicio)
+        da_base, da_principal = base.board.copy(stack=False), principal.board.copy(stack=False)
+        for texto, numero, lado in self._linha_seguinte[desde:desde + LANCES_DO_EMPATE]:
+            anda_a_base = self._anda(da_base, texto, numero, lado)
+            anda_a_principal = self._anda(da_principal, texto, numero, lado)
+            if anda_a_base != anda_a_principal:
+                return 1 if anda_a_principal else -1
+            if not anda_a_base:
+                return 0
+        return 0
 
     def _sem_base(self, token: Token, n, lado, ancora: Ancora, quadro: _Quadro) -> None:
         """O número que não casa com nenhuma posição: a linha fica `abandonada` até um número que
@@ -1561,8 +1586,11 @@ def _variante(inicio: _No) -> Variante:
             lances[-1] = Lance(anterior.lido, anterior.san, anterior.numero, anterior.lado, anterior.ancora,
                                anterior.nags, " ".join(x for x in (anterior.comentario, extra) if x),
                                anterior.origem)
-        lances.append(Lance(lance.lido, lance.san, lance.numero, lance.lado, lance.ancora, nags,
-                            comentario, lance.origem))
+        if nags == lance.nags and comentario == lance.comentario:
+            lances.append(lance)                    # o lance já é este (é imutável): sem cópia (L-16)
+        else:
+            lances.append(Lance(lance.lido, lance.san, lance.numero, lance.lado, lance.ancora, nags,
+                                comentario, lance.origem))
         irmaos = [] if primeiro else [f for f in no.pai.filhos[1:]]
         filhas.append(tuple(_variante(f) for f in irmaos))
         primeiro = False
@@ -1811,9 +1839,13 @@ def _sem_planos(texto: str, toks, sim) -> list:
         if t.tipo != "lance" or not saida[k] or t.numero:
             continue
         anterior = toks[k - 1] if k else None
-        antes = texto[:t.inicio].rstrip()
-        reticencias = antes.endswith(("...", "…")) and not (
-            anterior is not None and anterior.tipo == "numero" and anterior.fim >= len(antes))
+        # O fim do texto antes do lance, sem os espaços: o mesmo que `texto[:t.inicio].rstrip()`, sem
+        # copiar o começo do item a cada lance (L-16).
+        fim_de_antes = t.inicio
+        while fim_de_antes and texto[fim_de_antes - 1].isspace():
+            fim_de_antes -= 1
+        reticencias = texto.endswith(("...", "…"), 0, fim_de_antes) and not (
+            anterior is not None and anterior.tipo == "numero" and anterior.fim >= fim_de_antes)
         delta = anterior is not None and anterior.tipo == "nag" and anterior.texto in ("Δ", "∆") \
             and not texto[anterior.fim:t.inicio].strip()
         if reticencias or delta:

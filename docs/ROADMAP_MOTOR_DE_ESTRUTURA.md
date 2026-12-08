@@ -776,7 +776,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-04b | fechada | `8c17a1e`: o IR do Dvoretsky inteiro (camada) e a rodada do corpus com as predições | L-02 (texto das páginas e dos blocos do IR; o IR difere só em `style.junctions`), p95 da M-82 (`83ce79e`) | `83ce79e`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-04c | fechada | `7d487be`: o IR do Dvoretsky inteiro (camada) em `desligado`; a L-16 da ME-04a | L-02 (o `desligado` igual ao `7d487be`; o `marcar` difere só em `style.chess_role` e `metadata.estrutura`), L-16, p95 da M-82 (`24b5b91`) | `24b5b91`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-05a | fechada | `caceaa0`: os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o p95 da ME-04c | L-02 (o `desligado` igual ao `caceaa0`; no `marcar`, texto e FEN aceitos iguais, só a candidata a mais), a cobertura das top-2 nos 346 da F8.4, p95 da M-82 (`8065182`) | `8065182`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
-| ME-05b | em andamento | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16, p95 da M-82 | o deste registro | — | — |
+| ME-05b | fechada | `b9034df`: a base da ME-00e (84 `confere` nas 387 que continuam), os conjuntos de lado, a L-16 e o p95 da ME-05a; a L-16 retomada no `d2f5ed9` (mediana 11,55%) | L-05 (`confere` ≥ 368, `difere` do motor ≤ 2), zero sugestões falsas nos 1.273 girados, paridade de lado, L-16 (a mediana de três rodadas, `beaf422`), p95 da M-82 | `dcfb0eb`, `a90a75d`, `467397e`, `fa6d144`, `49f1aa5`, `0ae7491`, `4044d75`, `fc9d9b1`, `beaf422`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-06 | em andamento | `fc9d9b1` (o núcleo do `4044d75`): os IR do Dvoretsky inteiro em `desligado` e em `marcar`; o macro-F1 das funções nos 10 abertos da M-74 (0,608); o p95 da ME-05b | os testes da M-14 à M-17 e da M-45, os limiares da M-15 congelados por SHA, L-19 nos trancados, nenhum campo de cabeçalho sem âncora, L-02, p95 da M-82 | `7cec873`, `b375ed8`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (os trancados da L-19); usuário (a amostra da M-73) |
 | ME-09 | em andamento | `60e4c70`: a árvore do motor no Dvoretsky (camada) e no Yusupov (OCR); o PGN do capítulo de hoje (`test_editor_pgn.py`); o IR do Dvoretsky em `marcar` da ME-06 | os testes da M-41, a reabertura pelo `chess.pgn`, os lances da árvore no PGN, nenhum nome do OCR sem confirmação, `Round` único, L-02, p95 da M-82 | `5069940`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (a amostra da M-73); ME-01 (os exemplos conferidos da M-07) |
 | ME-08a | fechada | `1876e78`: o Dvoretsky (IR em `marcar` da ME-09) importado no editor — 9.626 parágrafos `corpo`, zero problemas no "Validar", 800 nomes do PGN em comentário; o EPUB do editor dele | os testes da M-40, M-64 e M-67, função → estilo igual às marcas do IR, a árvore do editor sem "Marcar lances", introdução e índice sem problema nem partida, o diff do EPUB do editor, p95 da M-67 | `f57a947`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
@@ -1559,8 +1559,8 @@ usuário).
 
 ### Registro da ME-05b
 
-**Em andamento** (começou em 2026-12-05, com a ME-05a fechada; a ME-04a segue `em andamento` pela
-decisão do usuário).
+**Fechada em 2026-12-08**, pela L-16, a última que faltava (abaixo, "A L-16 medida"). Começou em
+2026-12-05, com a ME-05a fechada; a ME-04a segue `em andamento` pela decisão do usuário.
 
 **Antes: a contagem da M-58 no Yusupov.** Dos 9 diagramas que o porteiro barrou no Yusupov CE1
 inteiro (pelo OCR, as páginas da base), lidos do recorte com a candidata da ME-05a, **nenhum** tem o
@@ -1627,7 +1627,7 @@ exercícios: na base, nenhuma das 531 figuras com FEN conferia com o replay).
 | L-05: os não-`confere` | — | 14 `posicao_nova`, 5 `sem_lance` | — |
 | M-23: sugestões falsas nos 695 com 2 meios-lances (sem giro / girados) | — | **0 / 0** (teto 3/695 = 0,43%) | 0 — passa |
 | M-23: recall da orientação nos girados | — | 81,0% (563) | descritivo |
-| L-16: `estruturar` ÷ `extrair` | 9,1% | **10,7–11,6%** (5,8–6,3 s / 54 s; duas rodadas do script) | ≤ 10% — **não passa** |
+| L-16: `estruturar` ÷ `extrair` | 9,1% | 10,7–11,6% (5,8–6,3 s / 54 s; duas rodadas do script); **9,78%** depois dos cortes da L-16 retomada (a mediana de três rodadas) | ≤ 10% — **passa** (2026-12-08) |
 | lances jogados; abandonados; `lance_ilegal`; `xeque_nao_confere` | 39.758; 4.220; 838; 21 | 42.794; 1.767; 473; 18 | — |
 
 Os 10 exemplos abertos do gabarito continuam exatos. Os não-`confere` da L-05 foram casos de árvore,
@@ -1705,6 +1705,59 @@ processo.
   Depois, o que mais o perfil apontar, sem mudar regra nenhuma.
 - Se a mediana não passar com a saída idêntica, a ME-05b segue `em andamento` pela L-16, com o número
   novo.
+
+**A L-16 medida** (2026-12-08, com o código deste registro). Os cortes, todos sem mudar a saída:
+
+- **O coletor de ciclos fica desligado enquanto o motor roda** (`motor.sem_coletor_de_ciclos`, que o
+  devolve como o achou, também no cancelamento e no erro):
+  - a árvore guarda dezenas de milhares de nós, tabuleiros e lances vivos até o fim, e cada coleta
+    completa percorria todos eles e os itens do livro;
+  - eram 4 coletas e 0,55–0,63 s por `estruturar`, sem nada para recolher;
+  - o pico do `tracemalloc` é o mesmo com o coletor e sem ele, 139,0 MB.
+- **O `parse_san` sem a mensagem de erro** (`replay._parse_san`):
+  - o do `python-chess` monta o FEN inteiro a cada recusa, e eram 5.929 recusas (0,2 s);
+  - o caminho comum se refaz como o dele;
+  - o roque, a casa de origem inteira e o que não tem a forma do SAN continuam indo a ele.
+- **O SAN do lance jogado** (`replay.san_e_push`): os lances legais da desambiguação só se geram quando
+  outra peça do mesmo tipo ataca a casa. O custo por lance cai de 17,6 µs para 14,0 µs.
+- **O empate em passo** (`_quem_alcanca_mais`): os dois alcances andam juntos e param no primeiro
+  meio-lance que decide.
+- **O tokenizador** escolhe o ramo pelo último grupo que casou e acha os fins de frase do `?` uma vez
+  por texto. As duas passadas do banco de prova pelos 9.625 textos do livro (a do inventário e a do
+  mapa em português) caem de 1,36 s para 1,25 s, com os mesmos 194.052 tokens.
+- **Os três cortes quadráticos do pré-registro**, mais o `Lance` reaproveitado na saída quando nada muda
+  nele, deram juntos só 0,1 s: o perfil por amostragem inflava esse peso.
+
+Dois testes comparam as réplicas com o `python-chess`:
+
+- o `parse_san`, em 49.947 pares de posição e lance (18.449 recusas e 75 ambíguos);
+- o SAN e o tabuleiro depois do lance, em 4.749 lances, com o mate e o xeque descoberto.
+
+Os dois pegam os erros plantados: a coluna da captura de peão, o ambíguo, a promoção, a fileira da
+desambiguação, o mate e a cor do filtro. Só a exceção do rei na desambiguação escapa: ela só vale com
+dois reis da mesma cor, que o jogo legal não tem, e fica por defesa. Uma troca do `python-chess` em
+`constraints.txt` que mude a regra quebra nos dois.
+
+| rodada | `extrair` | `estruturar` (melhor de 3) | fração |
+|---|---|---|---|
+| 1 | 54,06 s | 5,19 s | 9,60% |
+| 2 | 53,87 s | 5,53 s | 10,27% |
+| 3 | 53,41 s | 5,22 s | 9,78% |
+
+- **L-16: a mediana é 9,78%, dentro do teto de 10,0%. Passa.**
+- O pico ficou em 137,3 MB (a base tinha 143,1; o teto é 150).
+- **L-02**: o SHA saiu `fc40a7d7…24895e04c` nas três rodadas, igual ao da base. São as mesmas 826
+  partidas, 553 suspeitas e 42.794 lances jogados.
+- **A folga é pequena**: uma das três rodadas passou do teto. Na mesma máquina, o `estruturar` foi de
+  5,96–5,98 s no `HEAD` para 5,22–5,25 s (12% a menos). As fases que medem a L-16 como descritiva a
+  verão de perto.
+- **Uma rodada correu antes do commit do pré-registro, por engano**: um `estruturar` só, sobre os itens
+  guardados, depois de o pré-registro estar escrito. Deu 5,97 s, com a suíte rodando ao lado, e o SHA
+  igual. Nada no pré-registro mudou depois dela.
+- **AbbyChessCraft**: as mesmas 6 falhas (2.915 passed).
+
+**A ME-05b fecha**: os limiares 1 a 8 passaram — a L-05, a M-23, a paridade de lado, a L-16, o p95, a
+L-02, a amostra do Yusupov (descritiva) e o AbbyChessCraft.
 
 ### Registro da ME-06
 

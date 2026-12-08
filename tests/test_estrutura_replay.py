@@ -205,6 +205,125 @@ def test_replay_linear():
     assert motor <= 3 * laco + 0.05, (motor, laco)
 
 
+def _pelo_python_chess(board: chess.Board, san: str):
+    try:
+        return board.parse_san(san)
+    except chess.AmbiguousMoveError:
+        return "ambiguo"
+    except ValueError:
+        return "ilegal"
+
+
+#: As posições que o jogo ao acaso quase não dá: a promoção (com e sem captura), o en passant, dois
+#: cavalos que alcançam a mesma casa (um deles cravado), quatro damas e os roques com e sem direito.
+POSICOES_DO_PARSE_SAN = (
+    "1n2k3/P1P5/8/8/8/8/5p1p/4K1N1 w - - 0 1",
+    "1n2k3/P1P5/8/8/8/8/5p1p/4K1N1 b - - 0 1",
+    "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+    "4k3/8/8/8/1N3N2/8/8/4K3 w - - 0 1",
+    "4k3/4r3/8/8/2N1N3/8/8/4K3 w - - 0 1",
+    "4k3/8/8/8/2Q1Q3/8/2Q1Q3/4K3 w - - 0 1",
+    "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+    "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",
+    "r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1",
+)
+
+
+def _sans_para(board: chess.Board, sorteio) -> set[str]:
+    """Cada lance legal escrito de várias formas (com e sem a cruz, a casa de origem inteira ou em
+    parte, a captura, a promoção sem `=`, sem a letra, em minúscula) e lances que não jogam."""
+    sans = set()
+    for movimento in board.legal_moves:
+        san = board.san(movimento)
+        sem = san.rstrip("+#")
+        de, para = chess.square_name(movimento.from_square), chess.square_name(movimento.to_square)
+        peca = san[0] if san[0] in "NBRQK" else ""
+        promocao = "=" + chess.piece_symbol(movimento.promotion).upper() if movimento.promotion else ""
+        sans.update({san, sem, sem + "+", sem + "#", peca + de + para + promocao, peca + de[0] + para + promocao,
+                     peca + de[1] + para + promocao, peca + de + "x" + para + promocao, para + promocao, para,
+                     peca + para, "P" + para, sem.replace("=", ""), sem.lower(), "K" + para, "Q" + para})
+    for _ in range(20):
+        sans.add(sorteio.choice("NBRQKabcdefgh") + sorteio.choice("abcdefgh") + sorteio.choice("12345678"))
+    sans.update({"O-O", "O-O-O", "0-0", "0-0-0", "O-O+", "--", "Z0", "e9", "", "Nxx", "e8=K", "a8=Q", "h1=N",
+                 "exd6", "bxc3", "Nbd2"})
+    return sans
+
+
+def test_parse_san_igual_ao_do_python_chess():
+    """O `_parse_san` do replay (L-16: sem a mensagem de erro que monta o FEN) decide como o
+    `board.parse_san`: o mesmo lance, ou a mesma recusa (`ambiguo`, `ilegal`), em posições de jogos ao
+    acaso e nas que o acaso não dá, para todo lance legal escrito de várias formas e para lances que
+    não jogam. Uma versão do `python-chess` que mude a regra quebra aqui."""
+    import random
+
+    sorteio = random.Random(16)
+    posicoes = [chess.Board(fen) for fen in POSICOES_DO_PARSE_SAN]
+    for _ in range(25):
+        board = chess.Board()
+        for _ in range(sorteio.randrange(1, 120)):
+            legais = list(board.legal_moves)
+            if not legais:
+                break
+            board.push(sorteio.choice(legais))
+            if sorteio.random() < 0.08:
+                posicoes.append(board.copy(stack=False))
+        posicoes.append(board.copy(stack=False))
+    comparados = recusas = ambiguos = 0
+    for board in posicoes:
+        for san in sorted(_sans_para(board, sorteio)):
+            esperado = _pelo_python_chess(board, san)
+            assert replay._parse_san(board, san) == esperado, (board.fen(), san)
+            comparados += 1
+            recusas += esperado == "ilegal"
+            ambiguos += esperado == "ambiguo"
+    assert comparados > 10000 and recusas > 3000 and ambiguos > 10, (comparados, recusas, ambiguos)
+
+
+#: Mais as posições do mate em um (com a dama e com a torre) e a do xeque descoberto.
+POSICOES_DO_SAN = POSICOES_DO_PARSE_SAN + (
+    "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+    "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+    "4k3/8/8/8/4B3/8/4R3/4K3 w - - 0 1",
+)
+
+
+def _estado(board: chess.Board) -> dict:
+    return {**vars(board), "_stack": [vars(estado) for estado in board._stack]}
+
+
+def test_san_e_push_igual_ao_do_python_chess():
+    """O `san_e_push` do replay (L-16: sem gerar os lances legais da desambiguação quando nenhuma
+    outra peça do mesmo tipo ataca a casa) dá o SAN do `board.san_and_push` e deixa o tabuleiro igual,
+    para todo lance legal de posições de jogos ao acaso e das que o acaso não dá (a promoção, o en
+    passant, as peças cravadas, as quatro damas, os roques, o mate, o xeque descoberto)."""
+    import random
+
+    sorteio = random.Random(17)
+    posicoes = [chess.Board(fen) for fen in POSICOES_DO_SAN]
+    for _ in range(25):
+        board = chess.Board()
+        for _ in range(sorteio.randrange(1, 120)):
+            legais = list(board.legal_moves)
+            if not legais:
+                break
+            board.push(sorteio.choice(legais))
+            if sorteio.random() < 0.08:
+                posicoes.append(board.copy(stack=False))
+        posicoes.append(board.copy(stack=False))
+    comparados, sufixos, desambiguados = 0, set(), 0
+    for board in posicoes:
+        for movimento in board.legal_moves:
+            dele, nosso = board.copy(stack=False), board.copy(stack=False)
+            esperado = dele.san_and_push(movimento)
+            assert replay.san_e_push(nosso, movimento) == esperado, (board.fen(), movimento.uci())
+            # O `_stack` guarda um estado por lance, que se compara pelos campos.
+            assert _estado(nosso) == _estado(dele), (board.fen(), movimento.uci())
+            comparados += 1
+            sufixos.add(esperado[-1])
+            desambiguados += esperado[0] in "NBRQK" and len(esperado.rstrip("+#").replace("x", "")) > 3
+    assert comparados > 4000 and {"+", "#"} <= sufixos and desambiguados > 20, (comparados, sufixos, desambiguados)
+
+
 def test_editor_monta_o_diagrama_pela_posicao_de_partida():
     """No editor (M-49), o segmento que começa num diagrama sai com o lado, o roque e o número do
     livro: o "Validar" deixa de acusar `1...Kd5` e `9.O-O`, e o PGN leva o FEN completo. O diagrama

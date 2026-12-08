@@ -29,6 +29,7 @@ fica, e nenhum NAG sai dele.
 
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -205,44 +206,44 @@ def tokens(texto: str, *, mapa: Mapping[str, str] = MAPA_EN,
     saida: list[Token] = []
     padrao = _RE_TOKEN_SEM_PONTO if numero_sem_ponto else _RE_TOKEN
     for m in padrao.finditer(texto):
-        if m.group("abre"):
-            saida.append(Token("abre", m.group("abre"), m.start(), m.end()))
-        elif m.group("fecha"):
-            saida.append(Token("fecha", m.group("fecha"), m.start(), m.end()))
-        elif m.group("diagrama"):
-            saida.append(Token("diagrama", m.group("diagrama"), m.start(), m.end()))
-        elif m.group("numero"):
+        # Os ramos do padrão se excluem, e o último grupo que casou diz qual foi (L-16: perguntar
+        # grupo por grupo, e o `groupdict` do número sem ponto, custava um terço do tokenizador).
+        ramo = _RAMO_DO_GRUPO[m.lastgroup]
+        if ramo == "numero":
             pontos = m.group("pontos")
             lado = "b" if ("…" in pontos or pontos.count(".") >= 2) else "w"
-            fim_do_numero = m.start("pontos") + len(m.group("pontos"))
-            saida.append(Token("numero", texto[m.start():fim_do_numero], m.start(), fim_do_numero,
-                               int(m.group("numero")), lado))
-            if m.group("lance_do_numero"):
-                saida.append(_token_de_lance(m.group("lance_do_numero"), m.start("lance_do_numero"),
-                                             m.end("lance_do_numero"), mapa, int(m.group("numero")),
-                                             lado))
-                if m.group("sufixo_do_numero"):
-                    saida.append(Token("nag", m.group("sufixo_do_numero"), m.start("sufixo_do_numero"),
-                                       m.end("sufixo_do_numero")))
-        elif m.groupdict().get("numero_nu"):
-            saida.append(Token("numero", m.group("numero_nu"), m.start(), m.end(),
-                               int(m.group("numero_nu")), "w"))
-        elif m.group("descritiva"):
-            saida.append(Token("descritiva", m.group("descritiva"), m.start(), m.end()))
-        elif m.group("quebrado"):
-            saida.append(Token("lance_quebrado", m.group("quebrado"), m.start(), m.end()))
-        elif m.group("colocacao"):
-            saida.append(Token("colocacao", m.group("colocacao"), m.start(), m.end()))
-        elif m.group("lance"):
+            fim_do_numero = m.start("pontos") + len(pontos)
+            numero = int(m.group("numero"))
+            saida.append(Token("numero", texto[m.start():fim_do_numero], m.start(), fim_do_numero, numero, lado))
+            lance = m.group("lance_do_numero")
+            if lance:
+                saida.append(_token_de_lance(lance, m.start("lance_do_numero"), m.end("lance_do_numero"), mapa,
+                                             numero, lado))
+                sufixo = m.group("sufixo_do_numero")
+                if sufixo:
+                    saida.append(Token("nag", sufixo, m.start("sufixo_do_numero"), m.end("sufixo_do_numero")))
+        elif ramo == "lance":
             saida.append(_token_de_lance(m.group("lance"), m.start("lance"), m.end("lance"), mapa))
-            if m.group("sufixo"):
-                saida.append(Token("nag", m.group("sufixo"), m.start("sufixo"), m.end("sufixo")))
-        elif m.group("resultado"):
-            saida.append(Token("resultado", m.group("resultado"), m.start(), m.end()))
-        elif m.group("nag"):
-            saida.append(Token("nag", m.group("nag"), m.start(), m.end()))
+            sufixo = m.group("sufixo")
+            if sufixo:
+                saida.append(Token("nag", sufixo, m.start("sufixo"), m.end("sufixo")))
+        elif ramo == "numero_nu":
+            saida.append(Token("numero", m.group("numero_nu"), m.start(), m.end(), int(m.group("numero_nu")), "w"))
+        else:
+            saida.append(Token(_TIPO_DO_RAMO.get(ramo, ramo), m.group(ramo), m.start(), m.end()))
     _marcar_perguntas(texto, saida)
     return saida
+
+
+#: O ramo do padrão do token pelo último grupo que casou (`Match.lastgroup`): o número fecha nos
+#: pontos, no lance colado ou no sufixo dele; o lance, nele ou no sufixo.
+_RAMO_DO_GRUPO = {"abre": "abre", "fecha": "fecha", "diagrama": "diagrama", "numero": "numero",
+                  "pontos": "numero", "lance_do_numero": "numero", "sufixo_do_numero": "numero",
+                  "numero_nu": "numero_nu", "descritiva": "descritiva", "quebrado": "quebrado",
+                  "colocacao": "colocacao", "lance": "lance", "sufixo": "lance", "resultado": "resultado",
+                  "nag": "nag"}
+#: O tipo do token de cada ramo, quando não é o nome do ramo.
+_TIPO_DO_RAMO = {"quebrado": "lance_quebrado"}
 
 
 def _token_de_lance(texto: str, inicio: int, fim: int, mapa: Mapping[str, str],
@@ -254,8 +255,16 @@ def _token_de_lance(texto: str, inicio: int, fim: int, mapa: Mapping[str, str],
                  san=san if traduzivel else "")
 
 
+#: A pontuação seguida de espaço, que fecha a frase (o ponto de `23.` não fecha).
+_RE_FIM_DA_PERGUNTA = re.compile(r"[.!?\n]\s")
+
+
 def _marcar_perguntas(texto: str, saida: list[Token]) -> None:
-    """O `?` colado ao último lance de uma frase interrogativa é pontuação (M-10)."""
+    """O `?` colado ao último lance de uma frase interrogativa é pontuação (M-10).
+
+    Os fins de frase se acham uma vez no texto, e não no começo dele a cada `?` (L-16): o padrão tem
+    dois caracteres fixos, e os achados em `texto[:n]` são os do texto inteiro que acabam até `n`."""
+    fins_de_frase: list[int] | None = None
     for i, token in enumerate(saida):
         if token.tipo != "nag" or token.texto != "?" or i == 0 or saida[i - 1].tipo != "lance":
             continue
@@ -265,8 +274,10 @@ def _marcar_perguntas(texto: str, saida: list[Token]) -> None:
         if depois.strip() and not depois[:1].isspace():
             continue
         # O começo da frase: a pontuação seguida de espaço (o ponto de `23.` não fecha frase).
-        fins = list(re.finditer(r"[.!?\n]\s", texto[:saida[i - 1].inicio]))
-        inicio_da_frase = fins[-1].end() if fins else 0
+        if fins_de_frase is None:
+            fins_de_frase = [m.end() for m in _RE_FIM_DA_PERGUNTA.finditer(texto)]
+        antes = bisect.bisect_right(fins_de_frase, saida[i - 1].inicio)
+        inicio_da_frase = fins_de_frase[antes - 1] if antes else 0
         palavras = re.findall(r"[A-Za-zÀ-ÿ]+", texto[inicio_da_frase:saida[i - 1].inicio].lower())
         if palavras and palavras[0] in PERGUNTAS:
             token.ambiguo = True

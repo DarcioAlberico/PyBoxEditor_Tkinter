@@ -102,6 +102,22 @@ def test_pergunta_nao_e_erro():
     assert [(t.texto, t.ambiguo) for t in pergunta] == [("?", True)]
     erro = [t for t in tokens.tokens("He played 23.Rxf7? and lost") if t.tipo == "nag"]
     assert [(t.texto, t.ambiguo) for t in erro] == [("?", False)]
+    # Três frases no mesmo texto: cada `?` pela frase dele (os fins de frase se acham uma vez, L-16).
+    tres = tokens.tokens("He played 12.Nf3? and lost. What about 23.Rxf7? Then. Why not 24.Qh5? It wins.")
+    assert [t.ambiguo for t in tres if t.tipo == "nag"] == [False, True, True]
+
+
+def test_cada_ramo_do_padrao_da_o_seu_tipo():
+    """Cada ramo do padrão dá o seu tipo de token (o despacho pelo último grupo que casou, L-16), e
+    todo grupo dos dois padrões tem ramo."""
+    texto = "(D) [12.Nf3 Nc6] 13...Bb4+ 1 ♖e1!? P-K4 ♘ g8 W♔d1 e8=Q# 1-0 ±"
+    assert [(t.tipo, t.texto) for t in tokens.tokens(texto, numero_sem_ponto=True)] == [
+        ("diagrama", "(D)"), ("abre", "["), ("numero", "12."), ("lance", "Nf3"), ("lance", "Nc6"),
+        ("fecha", "]"), ("numero", "13..."), ("lance", "Bb4+"), ("numero", "1"), ("lance", "♖e1"),
+        ("nag", "!?"), ("descritiva", "P-K4"), ("lance_quebrado", "♘ g8"), ("colocacao", "W♔d1"),
+        ("lance", "e8=Q#"), ("resultado", "1-0"), ("nag", "±")]
+    for padrao in (tokens._RE_TOKEN, tokens._RE_TOKEN_SEM_PONTO):
+        assert set(padrao.groupindex) <= set(tokens._RAMO_DO_GRUPO)
 
 
 def test_resultado_com_travessao():
