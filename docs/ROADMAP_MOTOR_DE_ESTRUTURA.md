@@ -768,6 +768,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
+| ME-02b | em andamento | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe; o par de 11-09 continua recusado), a fonte vista da M-51, L-13, L-20, o τ da M-70 | o deste registro | — | — |
 | ME-02c | parada: a L-22 não passa na validação (42 discordâncias em 11.092 caracteres, 3,79 a cada 1.000, nas 10 primeiras das 28 leituras) | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou) | `4e4e34c`, `ae869b5`, `43b05a4`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
@@ -2835,6 +2836,131 @@ M-87, L-22, L-23), com páginas dos livros fora do treino pela impressão do col
 por construção fica descritivo: a ME-10 segue nele na L-06 e na L-14, a ME-02b no renderizado e nos
 diagramas, e o portão da L-07 só recusa. Os nomes da §4.7 desta fase existem e ficam. Estado:
 `fechada`.
+
+### Registro da ME-02b
+
+**Em andamento** (começou em 2026-12-08, a pedido do usuário — "Continua com as implementações" —,
+depois de a ME-02c parar). A ME-02b depende só da ME-02a, fechada. A ME-11a, a ME-12, a ME-14 e a ME-10
+pedem também a ME-02c, e esperam a decisão do usuário sobre ela.
+
+**O que muda:**
+
+- `core/portao_por_classe.py` (M-34, L-07): a lista fechada das classes, o McNemar exato unilateral, o
+  Holm, o n mínimo e o efeito mínimo detectável; o conjunto de recortes do portão, gravado uma vez no
+  depósito (`deposito_de_predicoes()`), fora do git, e lido pelos dois pesos.
+- `core/portao_do_modelo.py`: a `TOLERANCIA` de 0,1 ponto de CER sai; o corpus decide pelo L-01 da linha
+  de melhoria e, com o conjunto do portão na máquina, o L-07 decide junto.
+- A medida da fonte vista (M-51), a mesma para os glifos e para os diagramas; o renderizado
+  (`scripts/medidas/medir_simbolos.py --renderizado`); os diagramas por construção
+  (`scripts/medidas/medir_por_construcao.py --diagramas`); a chave `fora_do_treino` de cada fonte em
+  `core/dados/fontes_de_diagrama.json`.
+
+**A base** (`96d0b1c`):
+
+- **O portão de hoje** (`portao_do_modelo.avaliar`): recusa o peso novo quando alguma página do corpus de
+  4 páginas, ou o total, piora mais de 0,1 ponto de CER. O par de 11-09 (`6b613d…`, produção; `1a5300…`,
+  recusado) saiu recusado assim na medida de 11-12 (a notação de 0,97% a 1,99%).
+- **O real por classe**: o `dev` do conjunto da ME-02a (80 páginas do Dvoretsky, semente 2) nos seis
+  níveis, lido pelo `6b613d…` (`benchmarks/por_construcao/simbolos_dev.json`). Das 49 classes da lista
+  abaixo, 33 têm recorte — de 1 por nível (o `⩲` e o `∞`) a 6.572 (o `e`) —, e 16 não têm nenhum: `♙`,
+  `⩱ ± ∓ +- -+`, `!! ?? !? ?!`, `□`, `⯹ ⇄ ⌓` e `△ ▼`.
+- **Nenhum gabarito renderizado nem diagrama por construção**; `_PISO_DO_REI_PROMOVIDO = 0`, a regra de
+  antes da M-70.
+- **As bases de treino**: a dos glifos (`pasta_de_treino()`, 646.984 recortes na contagem da ME-02a); a
+  dos diagramas, 2.271 resíduos de casa de livros digitalizados (`training_data_diagrama`) e 42.447 de
+  tabuleiros (`training_data_diagrama_corpus`).
+
+**Limiares, escritos antes do "depois"** (este commit; nada medido com o código desta fase):
+
+1. **O portão por classe (L-07, M-34).**
+   - **A lista** (`CLASSES_DO_PORTAO`, 49, fechada): as seis figurinas `♔ ♕ ♖ ♗ ♘ ♙`; os 23 NAGs da barra
+     rápida (`core.nags.NAGS`); `x` e `+` (o `#` e o `=` já são da barra); `a`–`h` e `1`–`8`; e as duas
+     que o peso de 11-09 quebrou fora delas, o `0` (lido `O`) e o `.` (as reticências do lance das
+     pretas).
+   - **A régua de cada classe**: **real** quando a classe tem recorte no real — o `dev` do conjunto da
+     ME-02a nos seis níveis, dada a segmentação certa como em `medir_simbolos` (as caixas do OpenCV
+     casadas com a camada pelo mapa); **renderizada** (item 3) quando não tem, só das fontes `nao_vista`
+     e só se a L-13 passa; senão, "sem régua", listada. No máximo **200 recortes por classe e por
+     nível**, sorteados pela semente 2; guardam-se os 32×32 que a rede recebe. O `teste` e a `fumaca`
+     não entram.
+   - **O teste**: por classe, b = os recortes certos no peso anterior e errados no novo, c = o contrário
+     ("certo" como em `medir_simbolos`: a leitura entre as classes aceitáveis do rótulo); p = P(Bin(b + c,
+     ½) ≥ b), o McNemar exato unilateral; Holm sobre os p das classes com régua. **Recusa** quando alguma
+     classe com n ≥ n mínimo tem p ajustado < 0,05. A classe abaixo do mínimo sai com o efeito mínimo
+     detectável e não recusa; se tiver p ajustado < 0,05, sai marcada.
+   - **O n mínimo**: o menor n, de 10 em 10, com poder ≥ 0,80 contra +5 pontos de erro, com α = 0,05/49
+     no McNemar exato, pelo modelo de pareamento em que o peso novo conserta metade dos erros do anterior
+     e erra em outros recortes até somar +5 pontos (por recorte, P(b) = 0,05 + e/2 e P(c) = e/2, com e o
+     erro do peso anterior na classe). É o modelo que reproduz os números da L-07, que conta ~30 classes:
+     com α = 0,05/30, 390 recortes com e = 2% e 580 com 5% (com os erros independentes, seriam 500 e
+     820); com as 49 desta lista, 420 e 630. O **efeito mínimo detectável**:
+     o menor aumento, de 0,5 em 0,5 ponto, com poder ≥ 0,80 no n da classe. O n mínimo de cada classe,
+     com o `6b613d…` como anterior, vai a este registro.
+   - **O corpus**: sai a `TOLERANCIA`; o corpus de 4 páginas decide pelo L-01 da linha de melhoria
+     (`rodada.pioras_em_contagem`: nenhuma página ganha mais de 1 erro de caractere, e o total não sobe).
+     O `dev` do real ampliado, que a M-34 pede "com o real ampliado pronto", não existe: a ME-02c parou.
+   - **Sem o conjunto do portão** na máquina (sem o PDF do Dvoretsky, ou com outro SHA), o L-07 sai "sem
+     medida" no veredito, e só o L-01 decide.
+   - **A prova**: `tests/test_portao_por_classe.py::test_par_sintetico_que_so_cai_numa_classe` (dois pesos
+     falsos que só diferem numa classe: recusado pelo L-07, com a classe nomeada, e passando no L-01); e o
+     par de 11-09 continua recusado (local: os dois pesos no conjunto do portão e no corpus, com a régua
+     que recusa registrada).
+2. **A fonte vista** (M-51; a mesma regra para as fontes de diagrama da M-60).
+   - Para cada fonte e cada classe da lista que ela desenha (na Times, também as `a`–`z` da calibração),
+     24 variantes — 4 corpos (8, 9, 10 e 11 pt, a 300 dpi) × os 6 níveis da M-03 —, recortadas pela caixa
+     da tinta do glifo e reduzidas aos 32×32 da rede; o pHash de
+     cada uma (a DCT 8×8 da imagem de 32×32, 64 bits) contra o de todo recorte da mesma classe na base de
+     treino (`pasta_de_treino()`) e nas quarentenas `revisao_*`. **f** = a fração das variantes com algum
+     gêmeo a Hamming ≤ 4. A fonte **desenha** a classe quando todo código dela está no `cmap` Unicode da
+     face (3,1 ou 3,10) e há tinta em ≥ 12 das 24 variantes (o glifo vazio não conta); f se toma sobre
+     as variantes com tinta.
+   - **`nao_vista`** quando f = 0; **`vista`** quando f ≥ 0,5; **`desconhecida`** entre os dois. Só o par
+     `nao_vista` entra.
+   - **A calibração na Times** (vista: é a primeira das faces semeadas, a `FACES` do
+     `importar_letras.py`): a regra só vale se a Times
+     New Roman sai `vista` em ≥ 90% das classes `a`–`z`; senão todo par sai `desconhecida`. Na CI, o
+     `tests/test_por_construcao.py::test_fonte_vista_por_medida`, com uma base sintética.
+   - **As candidatas**: todo arquivo de fonte de `C:\Windows\Fonts`, de `assets/fonts/` e de `fonts/`
+     rastreado pelo git cujo `cmap` desenha alguma das 16 classes sem real ou alguma das que validam a
+     L-13 — fora a `SimbolosDeXadrez.ttf`, proibida pela M-51, e as de `cmap` só de símbolo (3,0: a
+     Wingdings, a Symbol), que põem desenho qualquer no lugar do `+` e do `!` —, com o SHA-256 no
+     registro; cada face de um `.ttc` conta como uma fonte.
+   - **Nos diagramas** (M-60): cada uma das 24 casas (12 peças × 2 cores) de cada fonte do
+     `fontes_de_diagrama.json` vira o resíduo que a base guarda (`treino_diagrama`), em 4 lados de casa
+     (32, 40, 48 e 56 px) × 6 níveis; o pHash contra as amostras da mesma peça e cor das duas bases de
+     diagrama. A fonte é **`fora_do_treino: true`** só com as 24 casas `nao_vista`; `false` com alguma
+     `vista`; senão `"desconhecida"`.
+3. **O renderizado (M-51) e a validade dele (L-13).**
+   - **As fontes do renderizado**: das que têm algum par `nao_vista` entre as 16 classes sem real, as
+     **quatro** com mais desses pares (o empate pelo nome do arquivo e pela face) — quase toda fonte do
+     Windows desenha o `±` e o `∞`, e o renderizado de todas não caberia. Por fonte e por classe `nao_vista`
+     dela: **100 linhas por nível** (600 casos), compostas pela semente 2 no molde `12.♘f3 ⩲` e
+     `23.♖xe4 +–` — o número, a peça, a casa e o símbolo —, a classe na fonte, e o resto também quando ela
+     desenha letra e algarismo, senão na Times; a peça é a figurina quando a fonte a desenha, senão a
+     letra. A 300 dpi, pelos níveis da M-03. A verdade é o texto composto, com a caixa de cada caractere;
+     a medida, a de `medir_simbolos` (a segmentação certa).
+   - **A L-13**, classe a classe, só nas classes que têm real com recall ≥ 0,90 ou n ≥ 800 (no
+     `6b613d…`): a diferença de recall (renderizado − real) com o intervalo de 95% de Newcombe inteiro
+     dentro de ±5 pontos, ou a razão das taxas de erro com o intervalo de Katz dentro de [0,5; 2]. O
+     renderizado de uma fonte entra no portão só se passa em **todas** as classes validáveis que ela
+     desenha. Que a validade se transfira às classes sem real (`± ⩲ □`…) é **suposição**, e fica escrita.
+4. **Os diagramas por construção (M-60, L-20) e o τ da M-70.**
+   - Só com fonte `fora_do_treino: true`. Sem nenhuma, a M-60 não gera diagrama, a L-20 sai "sem fonte",
+     o `_PISO_DO_REI_PROMOVIDO` fica 0 e a pendência da ME-00e continua.
+   - **As posições**: os estratos de ≤ 8 e de 9 a 16 peças, dos 1.273 FEN do Dvoretsky (a camada; só os
+     com os dois reis); os de 17 a 24 e de 25 a 32, do replay das partidas do Kasparov (EPUB) nos
+     meios-lances 20 a 60. Por estrato, posições sorteadas pela semente 2 até toda cela (12 peças × 2
+     cores de casa) ter ≥ 50, com teto de 2.000.
+   - **O desenho**: a 352 px (o da `ida_e_volta` do `medir_fonte_diagrama`), na fonte, com a hachura
+     dela, girado e degradado pelos seis níveis da M-03; lido pelo leitor de produção.
+   - **A L-20**: por estrato, o FEN exato (o `board_fen` igual) dentro do intervalo de 95%
+     (Clopper-Pearson) do FEN exato dos 346 tabuleiros da F8.4 (`Diagramas-outro-projeto`), se na
+     máquina; senão descritivo.
+   - **O τ**: as mesmas posições sem um rei (o branco em metade, o preto na outra, pela semente 2), em que
+     toda promoção a rei é falsa; τ = o menor piso, de 0,01 em 0,01, com zero promoções nelas e zero
+     promoções em casa errada nas posições inteiras, por estrato. O do estrato ≤ 8 (o do Dvoretsky, o
+     livro da série) vai à produção como conserto, com o L-01 no corpus e o L-02 fora dos diagramas que
+     ele mexe; o dos outros estratos, descritivo.
 
 ### Registro da ME-02c
 
