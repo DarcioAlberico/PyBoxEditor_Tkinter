@@ -107,6 +107,7 @@ def _reapontar_a_pasta_de_dados():
     os.environ["PYBOXEDITOR_RODADAS_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "rodadas")
     os.environ["PYBOXEDITOR_TRANCADO_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "trancado")
     os.environ["PYBOXEDITOR_DEPOSITO_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "deposito")
+    os.environ["PYBOXEDITOR_REAL_AMPLIADO_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "real_ampliado")
     atexit.register(shutil.rmtree, PASTA_DE_DADOS_DA_SUITE, ignore_errors=True)
 
 

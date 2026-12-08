@@ -768,7 +768,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; as duas páginas do piloto pela semente 22 | L-22 (o piloto: ≤ 5 a cada 1.000) | o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; as duas páginas do piloto pela semente 22 | L-22 (o piloto: ≤ 5 a cada 1.000), `4e4e34c` | `4e4e34c`, o do piloto | — | usuário (a verdade do `.box` na validação) |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -2870,3 +2870,54 @@ de `9c3d1fe`). Corre em paralelo ao núcleo e fecha antes da ME-11a; não toca o
   de A e a de B sozinhas contra a verdade, e o custo: o tempo de cada sessão, as sessões e os tokens.
 - **O limiar** (L-22): acima de **5 a cada 1.000** no total das duas páginas, a ME-02c **para** sem a
   validação cheia, e a decisão vai ao usuário; até 5, segue para a validação (passo 2).
+
+**O piloto, medido** (2026-12-07, depois de `4e4e34c`):
+
+- **As páginas**: a Dvoretsky p312 no N4_150 (39 linhas de texto, 1.149 caracteres da camada nelas; 30
+  fora — o quadro "Balashov – Smyslov / Tilburg 1977", que a projeção toma por figura) e a Kasparov
+  p13 (66 linhas, 1.589 caracteres do `.box`, nenhum fora). Nenhum resorteio.
+- **A geometria** (`real_ampliado.py --faixas`), acertada nas duas páginas antes de transcrever: a
+  medianiz parte as colunas; a linha de coordenadas é a faixa logo abaixo da figura e dentro da largura
+  dela (o título acima de um quadro não é); a folga do ladrilho é papel branco (a da página trazia o
+  pedaço da palavra vizinha); o ladrilho só se corta em vão de ≥ 0,3 da altura da linha (na p312, o
+  maior vão dentro de palavra é 0,25, o do ponto à figurina, e o menor entre palavras, 0,18) e, na
+  linha apertada, no vão mais largo, colado sem espaço abaixo de 0,2. Conferidas contra as palavras da
+  camada, as 46 junções de A e as 116 de B da p312 estão certas; na Kasparov, nenhum corte parte uma
+  caixa do `.box`. Ladrilhos: 85 de A e 155 de B na p312; 153 e 266 na Kasparov.
+- **As sessões**: cinco subagentes novos, que só leram as folhas — A e B de cada página, em paralelo;
+  A releu a 8× as linhas com figurina ou sinal (19 na p312, a do `Δ` numa segunda mensagem: o `Δ` é
+  letra grega para o Python, e a primeira lista não o via — consertado em `familia`; 36 na Kasparov);
+  C adjudicou as 2 disputas da Kasparov (a p312 não teve nenhuma).
+- **A conta** (`--validar`), com a marca contando como discordância, a cada 1.000:
+
+  | | p312 (camada) | Kasparov p13 (`.box`) | total |
+  |---|---|---|---|
+  | **adjudicada** | 0 / 1.149 | 8 / 1.589 (5,04) | **8 / 2.738 = 2,92** |
+  | A sozinha, com a releitura | 0 | 7 (4,41) | 2,56 |
+  | A sem a releitura | 0 | 7 (4,41) | 2,56 |
+  | B sozinha | 0 | 9 (5,66) | 3,29 |
+  | acordo bruto, A × B | 0 / 1.111 | 3 / 1.881 (1,59) | 1,00 |
+
+  Por família, na adjudicada: letra 4, pontuação 3, algarismo 1; figurina (128 na verdade), sinal,
+  caixa e espaço, 0.
+- **As 8 discordâncias, conferidas à vista na imagem original de 300 dpi** (depois da conta, que não
+  muda): **6 são do `.box`**, e a leitura está certa — as ligaduras `ffi` de "difficult" e `ti` de
+  "harvesting" rotuladas sem o `i` e sem o `ti`, o `’t` de "Gambit’ the" e o `2` de "♖xf2–+", que
+  faltam no `.box`; **1 é a marca** `⟦‘|’⟧` na aspa de "‘typical", cujas duas leituras a tipografia
+  junta numa só; e **1 é erro de leitura**: o ponto de "promised.", que a 150 dpi binarizada ganha um
+  pixel de cauda, lido vírgula por B e pela adjudicação (A o leu ponto). Sem os erros do `.box`, a conta
+  seria 2 / 2.738 (0,73 a cada 1.000).
+- **Uma junção errada**: na Kasparov, a linha apertada "protect the isolated pawns…" se cortou no vão
+  mais largo, que era entre palavras e tinha menos de 0,2 da altura — B a juntou "isolatedpawns". Sem
+  efeito na conta (o `.box` se compara sem espaço), mas no real ampliado o espaço conta: a junção
+  colada é o ponto a acertar antes das transcrições do `dev`.
+- **O custo**: 5 sessões e 654.776 tokens de subagente (A 136.041 e B 152.006 na p312; A 141.933, B
+  155.835 e C 68.961 na Kasparov), uns 330 mil por página; por sessão, leitura e releitura somadas, A
+  89 s e B 112 s na p312, A 150 s, B 150 s e C 11 s na Kasparov; as duas páginas em paralelo, em uns 7
+  minutos de relógio com o trabalho entre as sessões. **Projeção**: a validação (passo 2) tem 22
+  leituras de página (as 10 do Dvoretsky e as 6 rotuladas duas vezes), uns 7 milhões de tokens, mais os
+  pares de confusão; o `dev` do real ampliado (≥ 20 páginas), outro tanto.
+- **O veredito**: 2,92 ≤ 5 a cada 1.000 — **o piloto passa**, e a ME-02c segue para a validação (passo
+  2). **Antes dela, uma decisão do usuário**: a L-22 cheia pede ≤ 1 a cada 1.000, e só os erros do
+  `.box` da Kasparov dão 3,8 — a verdade conhecida das rotuladas não está à altura da régua sem uma
+  auditoria dela.

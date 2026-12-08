@@ -167,6 +167,17 @@ def deposito_de_predicoes() -> Path:
     return Path(base) if base else data_dir() / "deposito_de_predicoes"
 
 
+def pasta_do_real_ampliado() -> Path:
+    """Onde ficam as referências e as folhas do real ampliado (ME-02c, M-86 e M-87 do motor de estrutura).
+
+    As referências são texto de livro, transcrito pelas sessões de agente, e as folhas são recortes
+    das páginas: nada disso entra no repositório (no git fica só o manifesto, com os SHA). O padrão é
+    a pasta de dados do usuário; `PYBOXEDITOR_REAL_AMPLIADO_DIR` reaponta — é o que a suíte faz.
+    """
+    base = os.environ.get("PYBOXEDITOR_REAL_AMPLIADO_DIR")
+    return Path(base) if base else data_dir() / "real_ampliado"
+
+
 def corpus_de_epubs() -> Path:
     """A pasta dos EPUBs de terceiros com que se mede a ida e volta do editor (RG-10, R-26).
 
