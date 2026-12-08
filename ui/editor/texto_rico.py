@@ -706,7 +706,14 @@ class TextoRico(ttk.Frame):
         return nome
 
     def _ativar_objeto(self, objeto: Any) -> None:
-        """A ação principal de um objeto (§7.4): quem sabe o que fazer é a janela (`ao_ativar`)."""
+        """
+        A ação principal de um objeto (§7.4): quem sabe o que fazer é a janela (`ao_ativar`).
+        Antes, o cursor vai ao objeto (`ir_ao_objeto`): a janela age sobre o que está no cursor,
+        e o duplo clique no desenho chega aqui com o cursor em outro lugar. Na célula de tabela,
+        o foco vai a ela, que é o texto que a janela consulta (`ativo`).
+        """
+        if self.ir_ao_objeto(objeto) and self.celula:
+            self.texto.focus_set()
         raiz = self._raiz()
         if raiz.ao_ativar is not None:
             raiz.ao_ativar(objeto)
@@ -1175,6 +1182,25 @@ class TextoRico(ttk.Frame):
         if widget is not None and hasattr(widget, "selecionar"):
             widget.selecionar(True)
             self._objeto_selecionado = bloco_id
+
+    def ir_ao_objeto(self, objeto: Any) -> bool:
+        """
+        Leva o cursor ao objeto: o bloco-objeto fica selecionado, e a ilha inline (um `Trecho`)
+        fica com o cursor na janela dela. É o que a ação principal faz antes de agir, porque o
+        duplo clique no desenho a chama com o cursor onde estava. `False` se não está no texto.
+        """
+        if isinstance(objeto, Bloco):
+            if self.registro.nome_de(objeto.id) is None:
+                return False
+            self.selecionar_objeto(objeto.id)
+            return True
+        for nome in self.texto.window_names():
+            if self.registro.objeto_registrado(str(nome)) is objeto:
+                self._deselecionar_objetos()
+                self.texto.tag_remove("sel", "1.0", "end")
+                self.texto.mark_set("insert", self.texto.index(nome))
+                return True
+        return False
 
     def _deselecionar_objetos(self) -> None:
         if self._objeto_selecionado is not None:
@@ -2354,9 +2380,14 @@ class TextoRico(ttk.Frame):
         trecho = self.registro.objeto_registrado(nome)
         if not isinstance(trecho, Trecho):
             raise ValueError("não há ilha inline com esse nome")
-        blocos = xhtml_mod.ler_fragmento(xhtml.strip(), self.arquivo)
-        if len(blocos) != 1 or not isinstance(blocos[0], Paragrafo):
-            raise ValueError("uma ilha inline recebe só conteúdo inline (um elemento como <cite> ou <abbr>)")
+        # O `<cite>` solto, como o mini-editor o devolve, só se lê como inline por `ler_fragmento_inline`;
+        # um parágrafo inteiro (`<p>…</p>`) continua aceito, pelo conteúdo dele.
+        trechos = xhtml_mod.ler_fragmento_inline(xhtml.strip(), self.arquivo)
+        if trechos is None:
+            blocos = xhtml_mod.ler_fragmento(xhtml.strip(), self.arquivo)
+            if len(blocos) != 1 or not isinstance(blocos[0], Paragrafo):
+                raise ValueError("uma ilha inline recebe só conteúdo inline (um elemento como <cite> ou <abbr>)")
+            trechos = blocos[0].trechos
         indice = self.texto.index(nome)
         bloco_id = self._bloco_em(indice)
         self._abrir_composto("ilha")
@@ -2370,7 +2401,7 @@ class TextoRico(ttk.Frame):
                 self._em_carga = False
             self.texto.mark_set("insert", indice)
             self._tocados.add(bloco_id)
-            self.inserir_trechos(blocos[0].trechos)
+            self.inserir_trechos(trechos)
         finally:
             self._fechar_composto()
         return True

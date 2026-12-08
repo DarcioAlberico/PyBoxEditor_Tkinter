@@ -101,6 +101,11 @@ _RE_PAGINA = re.compile(r"^pg-(\d+)$")
 
 ELEMENTOS_INLINE = frozenset({"a", "span", "strong", "em", "b", "i", "u", "s", "strike", "del",
                               "ins", "sup", "sub", "code", "br"})
+#: Os elementos de frase do HTML que o dialeto não conhece: dentro de um parágrafo, o leitor
+#: os guarda como ilha inline (`Trecho.ilha`); soltos num fragmento, `ler_fragmento` não tem
+#: como saber que não são bloco e os lê como `IlhaBruta`. `ler_fragmento_inline` os aceita.
+ELEMENTOS_DE_FRASE = frozenset({"abbr", "bdi", "bdo", "cite", "data", "dfn", "img", "kbd", "mark", "math",
+                                "q", "ruby", "samp", "small", "svg", "time", "var", "wbr"})
 ESTILOS_INLINE_SIMPLES = {"strong": "negrito", "em": "italico", "u": "sublinhado",
                           "s": "tachado", "code": "codigo"}
 
@@ -1256,6 +1261,25 @@ def ler_fragmento(texto: str, arquivo: str = "") -> list[Bloco]:
             continue
         blocos.append(leitor.bloco(filho))
     return blocos
+
+
+def ler_fragmento_inline(texto: str, arquivo: str = "") -> list[Trecho] | None:
+    """
+    Um fragmento só de conteúdo de frase → os trechos dele, lidos como dentro de um parágrafo
+    (o `<cite>` solto vira ilha inline); `None` quando algum elemento de fora não é de frase.
+    É o que o mini-editor da ilha inline devolve: o XHTML dela, que `ler_fragmento` leria
+    como ilha de bloco.
+    """
+    embrulhado = (f'<div xmlns="{NS_XHTML}" xmlns:epub="{NS_EPUB}" '
+                  f'xmlns:xlink="{PREFIXOS_CONHECIDOS["xlink"]}">{texto}</div>')
+    doc = analisar(embrulhado)
+    raiz = doc.raiz
+    for filho in raiz.filhos:
+        if isinstance(filho, Texto):
+            continue
+        if not isinstance(filho, No) or filho.nome.rpartition("}")[2] not in ELEMENTOS_INLINE | ELEMENTOS_DE_FRASE:
+            return None
+    return _Leitor(doc, arquivo).trechos(raiz)
 
 
 # ----------------------------------------------------------------------

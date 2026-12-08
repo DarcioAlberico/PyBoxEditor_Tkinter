@@ -395,5 +395,19 @@ def test_o_formato_em_volta_de_uma_ilha_inline_volta_com_ela():
     assert xhtml.escrever_fragmento(xhtml.ler_fragmento(escrito)) == escrito
 
 
+def test_o_fragmento_de_frase_solto_e_lido_como_inline_e_o_de_bloco_nao():
+    """
+    O mini-editor da ilha inline devolve o XHTML dela, `<cite>Obra</cite>`, que `ler_fragmento`
+    lê como ilha de bloco; `ler_fragmento_inline` o lê como dentro de um parágrafo, e recusa
+    (`None`) o fragmento que tem bloco.
+    """
+    assert isinstance(xhtml.ler_fragmento("<cite>Obra</cite>")[0], m.IlhaBruta)
+    trechos = xhtml.ler_fragmento_inline("<cite>a</cite> e <abbr>b</abbr>")
+    assert [t.ilha or t.texto for t in trechos] == ["<cite>a</cite>", " e ", "<abbr>b</abbr>"]
+    assert [t.texto for t in xhtml.ler_fragmento_inline("só <b>texto</b>")] == ["só ", "texto"]
+    for bloco in ("<p>a</p>", "<div>x</div>", "<cite>a</cite><h1>b</h1>", "<!-- c -->"):
+        assert xhtml.ler_fragmento_inline(bloco) is None, bloco
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

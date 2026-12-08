@@ -407,6 +407,39 @@ def test_enter_sobre_o_objeto_faz_a_acao_principal_e_depois_dele_abre_paragrafo(
         assert t.bloco(lambda b: b.id == diagrama.id).fen == "8/8/8/8/8/8/8/K6k w - - 0 1"
 
 
+def test_duplo_clique_no_desenho_age_sobre_o_objeto_clicado_e_nao_sobre_o_do_cursor():
+    """
+    O duplo clique no desenho chama a ação principal sem passar o cursor pelo objeto: com o
+    cursor num parágrafo, a ilha levantava `ValueError` (o `crash_log` de 2026-09-30) e a
+    figura abria as propriedades do parágrafo. A ação vale para o objeto clicado.
+    """
+    with Janela() as t:
+        j, texto = t.j, t.texto
+        paragrafo = t.bloco(lambda b: isinstance(b, m.Paragrafo) and not any(tr.ilha for tr in b.trechos))
+        # A ilha de bloco: o mini-editor abre com o XHTML dela e a resposta a substitui.
+        ilha = t.bloco(lambda b: isinstance(b, m.IlhaBruta))
+        texto.ir_para(paragrafo.id, 0)
+        t.caixas.ilha_resposta = "<p>do duplo clique</p>"
+        texto.widget_do_objeto(ilha.id)._ativar()
+        assert t.caixas.chamadas[-1] == ("ilha", ilha.xhtml)
+        assert m.texto_de(t.bloco(lambda b: b.id == ilha.id)) == "do duplo clique"
+        # A ilha inline: a mesma coisa dentro do parágrafo dela.
+        nome = next(n for n in texto.registro.nomes()
+                    if isinstance(texto.registro.objeto_registrado(n), m.Trecho))
+        dono = t.bloco(lambda b: isinstance(b, m.Paragrafo) and any(tr.ilha for tr in b.trechos))
+        texto.ir_para(paragrafo.id, 0)
+        t.caixas.ilha_resposta = "<cite>Outra</cite>"
+        texto.registro.widget_de(nome)._ativar()
+        assert t.caixas.chamadas[-1] == ("ilha", "<cite>Obra</cite>")
+        assert [tr.ilha for tr in t.bloco(lambda b: b.id == dono.id).trechos if tr.ilha] == ["<cite>Outra</cite>"]
+        # A figura: as propriedades são as dela, e não as do parágrafo do cursor.
+        figura = t.bloco(lambda b: isinstance(b, m.Figura))
+        texto.ir_para(paragrafo.id, 0)
+        texto.widget_do_objeto(figura.id)._ativar()
+        assert texto.alvo_das_propriedades()["id"] == figura.id
+        assert j.painel_de_propriedades.atualizar(forcar=True)["id"] == figura.id
+
+
 def test_inserir_link_ancora_e_seguir_link_no_texto_e_o_link_externo_vai_ao_navegador():
     abertos = []
     with Janela() as t:
