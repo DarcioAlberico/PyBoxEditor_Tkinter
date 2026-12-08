@@ -1,9 +1,9 @@
 # Roadmap — Os motores de leitura revistos, e o motor de estrutura
 
-Versão: 2.1 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a)
-Data: 2026-12-07 (a v2.0 é de 2026-12-04)
-Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — espera a aprovação do usuário
-Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`
+Versão: 2.2 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a; a v2.2, sem rodada, leva duas decisões do usuário na L-22)
+Data: 2026-12-08 (a v2.1 é de 2026-12-07; a v2.0, de 2026-12-04)
+Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08
+Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`
 Spec: [SPEC_MOTOR_DE_ESTRUTURA.md](SPEC_MOTOR_DE_ESTRUTURA.md) (requisitos `M-nn`, limiares `L-nn`,
 decisões `D-n`; o registro do crítico na §11)
 
@@ -768,7 +768,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; as duas páginas do piloto pela semente 22 | L-22 (o piloto: ≤ 5 a cada 1.000), `4e4e34c` | `4e4e34c`, o do piloto | — | usuário (a verdade do `.box` na validação) |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, o deste registro: ≤ 1 a cada 1.000 contra a verdade auditada, os pares de confusão e o viés) | `4e4e34c`, `ae869b5`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -2921,3 +2921,84 @@ de `9c3d1fe`). Corre em paralelo ao núcleo e fecha antes da ME-11a; não toca o
   2). **Antes dela, uma decisão do usuário**: a L-22 cheia pede ≤ 1 a cada 1.000, e só os erros do
   `.box` da Kasparov dão 3,8 — a verdade conhecida das rotuladas não está à altura da régua sem uma
   auditoria dela.
+
+**A validação (passo 2), escrita antes de transcrever** (2026-12-08, depois de `ae869b5`). O usuário
+respondeu "Auditoria cega" e, sobre o custo, "Até 600/1.200 dpi" — a v2.2 da spec, sem rodada de
+crítico. O passo tem três partes: (2a) as páginas de verdade conhecida, (2b) os pares de confusão e
+(2c) o viés do par de 11-09; as ferramentas de (2b) e (2c) chegam num commit antes de medi-las.
+
+- **As páginas** (`real_ampliado.py --validacao`, `random.Random(22)`, fora as duas do piloto, em que a
+  geometria se acertou): **16 do Dvoretsky**, sorteadas no `dev` do por construção e repartidas em
+  ciclo, pela ordem do sorteio, entre N0, N1, N4_150 e N4_134 (N0: p320, p355, p396, p347; N1: p402,
+  p304, p412, p532; N4_150: p192, p465, p210, p653; N4_134: p553, p298, p440, p189) — as 10 da spec e 6 a mais, de 2 em 2 pela mesma ordem, porque a família **sinal** tinha 241
+  caracteres nas 22 leituras e a L-22 pede n ≥ 300 (a regra: até cada família chegar a 300, com teto de
+  20 páginas); e **6 rotuladas promovidas**, sorteadas entre as 7 que sobram — as Kasparov p14, p22,
+  p33 e p57 e as duas *Practical Chess Defence* (fica fora a Kasparov p108) —, cada uma **duas vezes**, por
+  sessões diferentes: reamostrada a 150 dpi e binarizada, e nítida, como foi digitalizada. **28
+  leituras**, nenhuma resorteada (todas com ≥ 15 linhas de texto). Os caracteres da verdade nelas, por
+  família: letra 18.756, algarismo 3.749, figurina 995, sinal 306, pontuação 2.565,
+  caixa 18.764 e espaço 3.219 (o espaço só no Dvoretsky).
+- **Duas convenções da verdade, decididas pela própria verdade antes de ler**: (a) o `.box` de cinco
+  das seis rotuladas da validação (as Kasparov p14, p22 e p33 e as duas *Practical Chess Defence*) não
+  tem figurina nenhuma — na p14, a impressão tem a notação em figurina e o `.box`, em `K Q R B N` —:
+  convenção do rótulo, e não erro de leitura; na rotulada cujo `.box` não tem figurina nenhuma, a conta
+  junta a figurina e a letra da peça nos dois lados (`figurina_como_letra`), e a peça trocada continua
+  erro; (b) as duas *Practical Chess Defence*
+  (1160×1696) não trazem dpi no arquivo, e a reamostragem as tomava por 300: pelo passo da linha do
+  corpo na pg11 (33 px) contra o da Kasparov, da mesma editora (52 px a 300 dpi), são de **190 dpi**
+  (`DPI_SEM_METADADO`); a 150 delas sai de 190.
+- **A ampliação** (v2.2): 4× o pixel original até 600 dpi em A, e 8× até 1.200 em B e na releitura —
+  a página de 300 dpi (o N0, o N1, a rotulada nítida) vai a 600 e a 1.200, como a de 150; o N4_134
+  fica nos 4× (536 dpi). Folhas: 356 de A, 1.320 de B e 1.733 de releitura possível; a 4× e 8× do pixel
+  de 300 eram 748, 2.955 e 3.299 (uma folha de B levava um ladrilho só), uns 14 milhões de tokens contra
+  uns 6,5.
+- **O protocolo**: o do piloto (A, B, a releitura de A a 8× nas linhas com figurina ou sinal, C nas
+  disputas), com sessões novas para cada leitura de página — a que leu a rotulada nítida não lê a de
+  150, e vice-versa; a sessão grava a leitura num arquivo da pasta da página em vez de devolvê-la.
+  **Uma sessão lê no máximo 45 folhas** (a B do piloto leu 59 em 152 mil tokens, e a maior B da
+  validação tem 83): a B de página com mais folhas se reparte entre duas sessões novas, cada uma com
+  uma metade das folhas já embaralhadas, e a releitura vai à sessão A em remessas de até 30 folhas,
+  cada remessa gravada à parte. **A
+  junção colada** (o conserto do piloto, antes de transcrever): onde o ladrilho de B se corta à força num
+  vão estreito, B não viu o vão, e o espaço é o da linha de A (`_separadores`); essas junções contam
+  como acordo no acordo bruto. Nas duas páginas do piloto, o conserto não muda nenhuma conta e separa
+  o "isolatedpawns".
+- **A auditoria cega da verdade** (`--auditoria`): cada ladrilho de B em que a transcrição adjudicada
+  difere da verdade depois da normalização da conta, e sem marca de dúvida nele (a marca conta sempre),
+  é um **caso**; vai a uma sessão nova, **D**, que vê só a imagem nítida do ladrilho — a página no maior
+  pixel que há (a rotulada como digitalizada; o Dvoretsky limpo, o N0, a 300 dpi), a 4× até 1.200 dpi —
+  e as duas leituras normalizadas, em ordem sorteada e sem a autoria (na rotulada, as duas sem espaço).
+  Misturados aos casos, na mesma forma, os **canários**: ladrilhos em que a transcrição e a verdade
+  concordam, com uma das leituras trocada por uma confusão de `CONFUSOES_PLANTADAS` (os pares da L-22, a
+  ligadura perdida, o ponto lido vírgula, letras e algarismos parecidos), no mínimo 10 por página e
+  tantos quanto os casos reais. D responde, para cada um, qual leitura é o impresso, ou nenhuma. **O
+  portão**: a sessão D que erra um canário (escolhe o plantado, ou nenhuma) não tira nada da verdade, e
+  as páginas dela contam contra a verdade crua. Com todos certos, o caso em que D escolhe a leitura da
+  transcrição é **atribuído à verdade**: a verdade daquele ladrilho vira a leitura da transcrição, e a
+  atribuição se lista à parte (casos, famílias e pares); escolhida a verdade, ou nenhuma, a
+  discordância fica.
+- **A conta e o limiar** (L-22): a discordância da transcrição adjudicada, com a marca contando como
+  discordância, no total das 28 leituras, contra a **verdade auditada**: **≤ 1 a cada 1.000**; acima, a
+  ME-02c **para**, e a decisão vai ao usuário. Registram-se ao lado a conta contra a verdade crua, a de
+  A e a de B sozinhas, a discordância bruta (A contra B), as marcas por família, o que a auditoria
+  atribuiu à verdade e o custo (sessões, tempo, tokens). Por família: n, os erros e o limite superior de
+  Clopper-Pearson a 95%; a regra dela (≤ 1/10 da taxa de erro do braço de produção nessa família no
+  `dev`) se confere quando o `dev` estiver lido.
+- **(2b) Os pares de confusão** (`±/⩲`, `∓/⩱`, `♔/♕`, `♗/♘`, `⨀/O`): 36 casos de cada lado (≥ 30), em
+  linhas de notação sorteadas pela semente 22, compostas nas fontes candidatas da M-51 que estão na
+  máquina — Segoe UI Symbol e Cambria Math nos sinais e no `⨀`, Segoe UI Symbol e SkakNew-Figurine nas
+  figurinas, o texto em volta em Times New Roman e Cambria, metade dos casos em cada —, a 300 dpi e
+  reduzidas a 150 em 1 bit como as rotuladas, e lidas pelo protocolo (A, B, releitura, C; sem auditoria:
+  a verdade é a composta). Por lado: n, erros e o limite de Clopper-Pearson; o par passa com o limite de
+  cada lado dentro do da família (a regra acima, conferida com o `dev`); até lá, o par com algum erro
+  fica marcado; o que não passa se junta numa classe só na métrica, e o NAG-F1 dele fica "não medido".
+  Validam o leitor; nunca viram régua de ganho. (A M-51 classifica as fontes na ME-02b, que não correu;
+  aqui elas só compõem o que o agente lê.)
+- **(2c) O viés do par de 11-09**: os pesos `6b613d…` (produção) e `1a5300…` (recusado) leem as 28
+  leituras de página pela leitura de produção da imagem (o `Leitor` de `medir_por_construcao`, sem
+  camada), as linhas lidas postas nas linhas da projeção pelo centro da caixa; os erros de cada braço
+  se contam contra a verdade auditada (a **conhecida**) e contra a transcrição adjudicada (a **do
+  agente**), com a normalização da L-22. Δ = erros(recusado) − erros(produção) no total; **|Δ do agente −
+  Δ da conhecida| ≤ 2 erros**, e as **coincidências** — os erros da transcrição contra a verdade
+  auditada que repetem a mesma operação de algum braço, na mesma posição da verdade e com o mesmo
+  caractere — **≤ 0,2 a cada 1.000** caracteres da verdade. O viés que não passa **para a fase**.

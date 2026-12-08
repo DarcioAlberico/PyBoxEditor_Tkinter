@@ -1,7 +1,9 @@
 """O real ampliado (ME-02c do motor de estrutura, M-86 e M-87): as folhas que as sessões de agente
 leem saem da projeção da própria página, sem o OCR; os ladrilhos sem contexto voltam à ordem pela
-posição; o acordo se conta por caractere; a adjudicação não vê a autoria; e a conta da L-22 trata a
-marca de dúvida como discordância.
+posição, e a junção colada toma o espaço da linha de A; o acordo se conta por caractere; a
+adjudicação e a auditoria cega da verdade não veem a autoria, e a auditoria só tira da verdade com
+os canários todos certos; a conta da L-22 trata a marca de dúvida como discordância; e a validação
+sorteia as páginas fora das do piloto.
 
 A página dos testes é sintética: retângulos de tinta no lugar das letras, com o vão entre letras
 estreito e o entre palavras largo, uma figura e a linha de coordenadas logo abaixo dela.
@@ -138,6 +140,24 @@ def test_ladrilho_colado_junta_sem_espaco():
     assert [(s, e) for _r, s, e in trechos] == [(0, 6), (6, 10), (11, 16)]
 
 
+def test_juncao_colada_pela_leitura_de_a():
+    # B cortou à força no vão estreito entre "isolated" e "pawns": B não viu o vão, A viu.
+    lados = [ra.Ladrilho("B4", 1, 0, 10, 0), ra.Ladrilho("B8", 1, 11, 20, 1, colado=True),
+             ra.Ladrilho("B6", 1, 30, 40, 2), ra.Ladrilho("B1", 1, 41, 50, 3, colado=True)]
+    leituras = {"B4": "the isolated", "B8": "pawns on", "B6": "dange", "B1": "rous."}
+    assert ra.recompor(leituras, lados) == {1: "the isolatedpawns on dangerous."}
+    linhas_a = {1: "the isolated pawns on dangerous."}
+    assert ra.recompor(leituras, lados, linhas_a) == {1: "the isolated pawns on dangerous."}
+    # Sem linha de A para a linha, ou com A lendo junto, fica sem espaço.
+    assert ra.recompor(leituras, lados, {2: "outra"}) == {1: "the isolatedpawns on dangerous."}
+    assert ra.recompor(leituras, lados, {1: "the isolatedpawns on dange rous."}) == \
+        {1: "the isolatedpawns on dange rous."}
+    # Os trechos de B seguem a mesma recomposição.
+    linha = ra.recompor(leituras, lados, linhas_a)[1]
+    for rotulo, s, e in ra.trechos_de_b(leituras, lados, linhas_a)[1]:
+        assert linha[s:e] == leituras[rotulo]
+
+
 def test_linha_apertada_corta_no_vao_mais_largo():
     tinta = np.zeros((40, 400), dtype=bool)
     x = 0
@@ -212,6 +232,145 @@ def test_equivalencias_so_na_conta():
     assert ra.contar("♔e1", "♕e1")["por_familia"]["figurina"]["erros"] == 1
 
 
+def _comparacao(sem_espaco=False):
+    """Duas linhas de ladrilhos de B: em todos a transcrição e a verdade concordam, menos num."""
+    linhas = [["Black", "has", "achieved", "a", "promising", "variety", "of", "the", "gambit.", "He",
+               "has", "two", "difficult", "bishops"],
+              ["The", "resulting", "pawn", "structure", "is", "favourable", "for", "Black.", "White's",
+               "a-pawn", "is", "exposed", "to", "pressure", "25.♕b1", "♕d4+", "26.♔h2", "±"]]
+    lados, finais, verdade = [], {}, {}
+    for n, palavras in enumerate(linhas, start=1):
+        for k, p in enumerate(palavras):
+            la = ra.Ladrilho(f"B{100 * n + k}", n, 20 * k, 20 * k + 15, k)
+            lados.append(la)
+            finais[la.id] = p
+        verdade[n] = " ".join(palavras)
+    verdade[1] = verdade[1].replace("difficult", "difcult")   # o `.box` sem o `fi` da ligadura
+    return ra.comparacao_por_ladrilho(lados, finais, verdade, sem_espaco), verdade
+
+
+def test_auditoria_cega_com_canarios():
+    comparacao, _verdade = _comparacao()
+    assert [(c["lida"], c["verdade"]) for c in comparacao if c["lida"] != c["verdade"]] == \
+        [("difficult", "difcult")]
+    casos, chave = ra.casos_da_auditoria(comparacao, False, semente=7)
+    reais = [i for i, k in chave.items() if k["tipo"] == "real"]
+    canarios = [i for i, k in chave.items() if k["tipo"] == "canario"]
+    assert len(reais) == 1 and len(canarios) == ra.CANARIOS_POR_PAGINA
+    # A folha não diz a autoria nem o tipo: só o id e as duas leituras.
+    for caso in casos:
+        assert set(caso) == {"id", "leituras"} and len(caso["leituras"]) == 2
+    por_id = {c["id"]: c for c in casos}
+    assert sorted(por_id[reais[0]]["leituras"]) == ["difcult", "difficult"]
+    assert por_id[reais[0]]["leituras"][chave[reais[0]]["marcada"] - 1] == "difficult"
+    # O canário: uma leitura certa (a marcada) e uma plantada, que a normalização não desfaz.
+    for i in canarios:
+        certa = por_id[i]["leituras"][chave[i]["marcada"] - 1]
+        plantada = por_id[i]["leituras"][2 - chave[i]["marcada"]]
+        assert ra.normalizar(certa, False) != ra.normalizar(plantada, False)
+    # A ordem sorteada põe a marcada ora em 1, ora em 2.
+    assert {k["marcada"] for k in chave.values()} == {1, 2}
+
+
+def test_portao_dos_canarios():
+    comparacao, verdade = _comparacao()
+    casos, chave = ra.casos_da_auditoria(comparacao, False, semente=7)
+    real = next(i for i, k in chave.items() if k["tipo"] == "real")
+    acerta = {i: str(k["marcada"]) for i, k in chave.items()}   # escolhe sempre a marcada
+    corrigida, resumo = ra.aplicar_auditoria(comparacao, verdade, chave, acerta, False)
+    assert resumo["portao"] and resumo["atribuidos_a_verdade"] == 1
+    transcricao = " ".join(c["lida"] for c in comparacao)
+    assert ra.contar(corrigida, transcricao)["erros"] == 0
+    assert ra.contar(" ".join(verdade.values()), transcricao)["erros"] == 2
+    # Um canário errado fecha o portão: nada sai da verdade.
+    um_canario = next(i for i, k in chave.items() if k["tipo"] == "canario")
+    errado = dict(acerta, **{um_canario: str(3 - chave[um_canario]["marcada"])})
+    corrigida, resumo = ra.aplicar_auditoria(comparacao, verdade, chave, errado, False)
+    assert not resumo["portao"] and resumo["atribuidos_a_verdade"] == 0
+    assert ra.contar(corrigida, transcricao)["erros"] == 2
+    # Escolhida a verdade, ou nenhuma, a discordância fica.
+    for resposta in (str(3 - chave[real]["marcada"]), "⟦?⟧"):
+        corrigida, resumo = ra.aplicar_auditoria(comparacao, verdade, chave, dict(acerta, **{real: resposta}), False)
+        assert resumo["portao"] and resumo["atribuidos_a_verdade"] == 0
+        assert ra.contar(corrigida, transcricao)["erros"] == 2
+
+
+def test_auditoria_do_box_sem_espaco():
+    comparacao, verdade = _comparacao(sem_espaco=True)
+    _casos, chave = ra.casos_da_auditoria(comparacao, True, semente=3)
+    acerta = {i: str(k["marcada"]) for i, k in chave.items()}
+    corrigida, resumo = ra.aplicar_auditoria(comparacao, verdade, chave, acerta, True)
+    assert resumo["atribuidos_a_verdade"] == 1 and " " not in corrigida
+    assert ra.contar(corrigida, " ".join(c["lida"] for c in comparacao), sem_espaco=True)["erros"] == 0
+
+
+def test_validacao_sorteada_fora_do_piloto():
+    poucas = set()
+
+    def contar_linhas(spec):
+        return 10 if spec in poucas else 40
+
+    escolhidas, resorteadas = ra.paginas_da_validacao(22, contar_linhas)
+    assert resorteadas == [] and escolhidas == ra.paginas_da_validacao(22, contar_linhas)[0]
+    dvoretsky = [s for s in escolhidas if s.startswith("dvoretsky:")]
+    rotuladas = [s for s in escolhidas if s.startswith("rotulada:")]
+    assert len(dvoretsky) == 10 and len(rotuladas) == 12 and not set(escolhidas) & set(ra.PAGINAS_DO_PILOTO)
+    assert "dvoretsky:312:" not in " ".join(dvoretsky)
+    niveis = [s.split(":")[2] for s in dvoretsky]
+    assert {n: niveis.count(n) for n in ra.NIVEIS_DA_VALIDACAO} == {"N0": 3, "N1": 3, "N4_150": 2, "N4_134": 2}
+    caixas = [s.rsplit(":", 1) for s in rotuladas]
+    assert all(c[0][len("rotulada:"):] != ra.ROTULADAS_PROMOVIDAS[0] for c in caixas)
+    assert sorted(d for _c, d in caixas) == ["0"] * 6 + ["150"] * 6   # cada uma reamostrada e nítida
+    # A página curta dá lugar à seguinte do sorteio, e fica contada.
+    poucas.add(dvoretsky[0])
+    outras, resorteadas = ra.paginas_da_validacao(22, contar_linhas)
+    assert resorteadas == [dvoretsky[0]] and dvoretsky[0] not in outras and len(outras) == 22
+    # A família abaixo do n da L-22 traz mais Dvoretsky, de 2 em 2, na ordem do sorteio, até o teto.
+    poucas.clear()
+
+    def familias(sinais_por_pagina):
+        return lambda spec: {f: (sinais_por_pagina if f == "sinal" else 1000) for f in ra.FAMILIAS}
+
+    com_mais, _r = ra.paginas_da_validacao(22, contar_linhas, familias(13))   # 22 leituras × 13 < 300
+    assert com_mais[:10] == dvoretsky and len([s for s in com_mais if s.startswith("dvoretsky:")]) == 12
+    no_teto, _r = ra.paginas_da_validacao(22, contar_linhas, familias(0))
+    assert len([s for s in no_teto if s.startswith("dvoretsky:")]) == ra.MAXIMO_DO_DVORETSKY
+    assert ra.paginas_da_validacao(22, contar_linhas, familias(100))[0] == escolhidas
+
+
+def test_figurina_como_letra_so_na_convencao_do_box():
+    rotulada, dvoretsky = ra.Pagina("rotulada", "x.box"), ra.Pagina("dvoretsky", "175", "N0")
+    letras = [((0, 0, 1, 1), "Q"), ((1, 0, 2, 1), "a"), ((2, 0, 3, 1), "4")]
+    assert ra.figurina_como_letra(rotulada, letras)
+    assert not ra.figurina_como_letra(rotulada, letras + [((3, 0, 4, 1), "♘")])
+    assert not ra.figurina_como_letra(dvoretsky, letras)
+    # Nessas páginas a figurina lida casa com a letra do rótulo; a peça errada continua erro.
+    assert ra.contar("14.Qa4 Nd7", "14.♕a4 ♘d7", como_letra=True)["erros"] == 0
+    assert ra.contar("14.Qa4 Nd7", "14.♕a4 ♗d7", como_letra=True)["erros"] == 1
+    assert ra.contar("14.Qa4 Nd7", "14.♕a4 ♘d7")["erros"] == 2
+
+
+def test_ampliacao_ate_600_e_1200_dpi():
+    # A página de 150 dpi (e a do N4, na grade de 300): 4× e 8× o pixel, 600 e 1.200 dpi.
+    assert ra.escalas(150, 150) == (4, 8) and ra.escalas(150, 300) == (2, 4)
+    # A de 134 dpi fica nos 4× (536 dpi); a de 300 dpi para no teto, sem passar de 600 e 1.200.
+    assert ra.escalas(134, 300) == pytest.approx((4 * 134 / 300, 8 * 134 / 300))
+    assert ra.escalas(300, 300) == (2, 4)
+    assert ra.escalas(190, 190) == pytest.approx((600 / 190, 1200 / 190))
+
+
+def test_rotulada_nitida_e_dpi_sem_metadado():
+    nitida = ra.Pagina.de("rotulada:Box/AAGAARD - Practical Chess Defence_pg11.box:0")
+    assert nitida.dpi == 0 and nitida.nome.endswith("-nitida")
+    assert not ra._reamostra(nitida, 190) and ra._reamostra(ra.Pagina.de("rotulada:x.box"), 190)
+
+    class SemDpi:
+        info: dict = {}
+
+    assert ra._dpi_da_rotulada("Box/AAGAARD - Practical Chess Defence_pg11.box", SemDpi()) == 190
+    assert ra._dpi_da_rotulada("Box/boxes.box", SemDpi()) == 300
+
+
 def test_releitura_pede_figurina_e_sinal(tmp_path):
     assert ra.pede_releitura("8.♔g2 ♔f6")
     assert ra.pede_releitura("13.c5!") and ra.pede_releitura("a3–+") and ra.pede_releitura("Δ 3.h4")
@@ -234,4 +393,6 @@ def test_parser_tem_os_passos():
     assert p.parse_args(["--releitura", "piloto/x"]).releitura == "piloto/x"
     assert p.parse_args(["--disputas", "piloto/x"]).disputas == "piloto/x"
     assert p.parse_args(["--validar", "piloto/x"]).validar == "piloto/x"
+    assert p.parse_args(["--auditoria", "validacao/x"]).auditoria == "validacao/x"
+    assert p.parse_args(["--validacao"]).validacao is True
     assert p.parse_args([]).semente == 22
