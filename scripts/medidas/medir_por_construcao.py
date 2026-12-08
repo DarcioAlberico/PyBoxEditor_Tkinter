@@ -4,6 +4,8 @@
     python scripts/medidas/medir_por_construcao.py ler --braco producao --paginas fumaca
     python scripts/medidas/medir_por_construcao.py medir --braco producao --paginas fumaca --rotulo fumaca_producao
     python scripts/medidas/medir_por_construcao.py comparar fumaca_producao fumaca_recusado --dominio notation
+    python scripts/medidas/medir_por_construcao.py diagramas --fontes --rotulo diagramas_fontes
+    python scripts/medidas/medir_por_construcao.py diagramas --posicoes --rotulo diagramas_estratos
 
 **Por que existe.** O corpus real (4 páginas) decide se uma mudança piora, não se melhora. O Dvoretsky
 tem a verdade de cada caractere na camada (`core.por_construcao.verdade_da_pagina`); rasterizado e
@@ -26,6 +28,16 @@ degradado nos níveis da M-03, lido pelo OCR de produção, vira um corpus com g
   dela, B = 10.000), sobre a razão de somas do domínio pedido.
 
 A ME-02a não consulta o `teste`: o `ler` e o `medir` recusam a lista dele.
+
+**`diagramas`** (ME-02b, M-60): `--fontes` diz, pela regra da M-51, se cada fonte de diagrama do
+`core/dados/fontes_de_diagrama.json` (rastreada pelo git e com o SHA do mapa) ficou fora do treino do
+leitor de diagramas: as 24 casas (12 peças × 2 cores de casa), em 4 lados de casa × os 6 níveis, viram o
+resíduo que a base guarda (`diagrama._residuos`), e o pHash de cada uma vai contra as amostras da mesma
+peça nas bases de diagrama (`treino_diagrama.bases_de_pecas()`). `--posicoes` sorteia as posições de
+cada estrato de peças (`por_construcao.sortear_por_estrato`): os dois baixos dos FEN do Dvoretsky (a
+camada), os dois altos do replay das partidas do Kasparov (o EPUB, meios-lances 20 a 60); no git vão as
+contagens e o SHA-256 da lista, e a lista vai ao depósito. Desenha e lê só com fonte `fora_do_treino:
+true`; sem nenhuma, a L-20 e o τ da M-70 saem "sem fonte".
 """
 
 from __future__ import annotations
@@ -505,6 +517,198 @@ def conferir_l09(real: dict, medida: dict) -> dict:
     return saida
 
 
+LADOS_DE_CASA = (32, 40, 48, 56)
+
+
+def indice_das_bases_de_diagrama() -> dict:
+    """O pHash de cada amostra das bases de diagrama, pelo símbolo da peça (`K`… branca, `k`… preta)."""
+    import cv2
+    import numpy as np
+
+    from core.treino_diagrama import bases_de_pecas
+
+    saida: Dict[str, list] = {}
+    for base in bases_de_pecas():
+        for cor in ("branca", "preta"):
+            pasta = Path(base) / cor
+            if not pasta.is_dir():
+                continue
+            for sub in sorted(p for p in pasta.iterdir() if p.is_dir()):
+                simbolo = sub.name.upper() if cor == "branca" else sub.name.lower()
+                for arq in sorted(sub.glob("*.png")):
+                    img = cv2.imdecode(np.fromfile(str(arq), dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+                    if img is not None and img.size:
+                        saida.setdefault(simbolo, []).append(pc.phash(cv2.resize(img, (32, 32))))
+    return {s: np.array(v, dtype=np.uint64) for s, v in saida.items()}
+
+
+def fen_que_cobre(cor: str) -> str:
+    """As 12 peças, uma em cada casa da `cor`, nas filas 2 a 7 (o peão não vai à ponta).
+
+    O `_fen_de_cobertura` do `medir_fonte_diagrama` arruma a posição para o árbitro da `ler` e deixa
+    os peões de fora; aqui o resíduo sai direto do `_residuos`, sem árbitro, e a posição só precisa
+    cobrir as 24 casas."""
+    from core import render_diagrama as rd
+
+    grade = [[None] * 8 for _ in range(8)]
+    alvos = [(i, j) for i in range(1, 7) for j in range(8) if rd.cor_da_casa(i, j) == cor]
+    for peca, (i, j) in zip("KkQqRrBbNnPp", alvos[::2]):
+        grade[i][j] = peca
+    filas = []
+    for linha in grade:
+        fila, vazias = "", 0
+        for casa in linha:
+            if casa is None:
+                vazias += 1
+                continue
+            fila += (str(vazias) if vazias else "") + casa
+            vazias = 0
+        filas.append(fila + (str(vazias) if vazias else ""))
+    return "/".join(filas) + " w - - 0 1"
+
+
+def variantes_das_casas(nome: str) -> Dict[tuple, list]:
+    """{(peça, cor da casa): [pHash]} — as 24 casas da fonte, em 4 lados × 6 níveis, como resíduo."""
+    import io
+
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    from core import diagrama as diag
+    from core import render_diagrama as rd
+
+    saida: Dict[tuple, list] = {}
+    for cor in ("clara", "escura"):
+        fen = fen_que_cobre(cor)
+        grade = rd._casas_do_fen(fen)
+        for lado in LADOS_DE_CASA:
+            png, _l, _a = rd.desenhar(fen, fonte=nome, lado_px=8 * lado, moldura=False, coordenadas=False)
+            limpa = np.array(Image.open(io.BytesIO(png)).convert("L"))
+            for nivel in pc.NIVEIS:
+                img, _afim = pc.degradar(limpa, nivel, SEMENTE_DO_CONJUNTO, f"{nome}|{cor}|{lado}")
+                residuo = diag._residuos(diag._casas_do_recorte(img))
+                for (linha, coluna), quadro in residuo.items():
+                    peca = grade[linha][coluna]
+                    if peca is None:
+                        continue
+                    amostra = np.clip(quadro + 128.0, 0, 255).astype(np.uint8)
+                    saida.setdefault((peca, rd.cor_da_casa(linha, coluna)), []).append(
+                        pc.phash(cv2.resize(amostra, (32, 32))))
+    return saida
+
+
+def fontes_de_diagrama_fora_do_treino() -> dict:
+    """A M-60 pela regra da M-51: cada fonte do mapa, casa a casa, e o veredito `fora_do_treino`."""
+    import subprocess
+
+    rastreadas = set(subprocess.run(["git", "ls-files", "fonts"], cwd=RAIZ, capture_output=True, text=True,
+                                    encoding="utf-8").stdout.split())
+    mapa = json.loads((RAIZ / "core" / "dados" / "fontes_de_diagrama.json").read_text(encoding="utf-8"))
+    base = indice_das_bases_de_diagrama()
+    saida = {"base": {s: int(len(v)) for s, v in sorted(base.items())}, "fontes": {}}
+    for nome, dado in mapa["fontes"].items():
+        arquivo = RAIZ / dado["arquivo"]
+        linha = {"arquivo": dado["arquivo"], "rastreada": dado["arquivo"] in rastreadas,
+                 "sha_confere": arquivo.is_file() and sha256_do_arquivo(arquivo) == dado["sha256"]}
+        if not (linha["rastreada"] and linha["sha_confere"]):
+            linha["fora_do_treino"] = "desconhecida"
+            saida["fontes"][nome] = linha
+            continue
+        casas = {}
+        for (peca, cor), hashes in sorted(variantes_das_casas(nome).items()):
+            f = pc.fracao_com_gemeo(hashes, base.get(peca))
+            casas[f"{peca}|{cor}"] = {"variantes": len(hashes), "f": round(f, 4), "classe": pc.classe_da_fonte(f)}
+        classes = {c["classe"] for c in casas.values()}
+        linha["casas"] = casas
+        linha["fora_do_treino"] = (True if classes == {pc.NAO_VISTA} and len(casas) == 24
+                                   else False if pc.VISTA in classes else "desconhecida")
+        saida["fontes"][nome] = linha
+    return saida
+
+
+MEIOS_LANCES_DO_KASPAROV = (20, 60)
+
+
+def fens_do_dvoretsky(pdf: Path) -> List[str]:
+    """Os FEN dos diagramas do Dvoretsky pela camada (o `pdf_nativo`)."""
+    from core import pdf_nativo
+    from scripts.medidas import medir_estrutura as me
+
+    paginas = pdf_nativo.extrair(str(pdf), diagramas="recorte").paginas
+    return [b.fen for b in me.blocos_das_paginas(paginas) if b.tipo == "figura" and b.fen]
+
+
+def kasparov_epub() -> Path:
+    return RAIZ / "Kasparov - The Dynamic Benko Gambit (2012).epub"
+
+
+def fens_do_kasparov(epub: Path, meios_lances=MEIOS_LANCES_DO_KASPAROV) -> List[str]:
+    """As posições das partidas do Kasparov pelo replay estrito, entre os meios-lances pedidos da partida.
+
+    O meio-lance é o do número do lance (`board.ply()`): o replay numera a linha que nasce de um
+    diagrama pelo primeiro número de lance que casa com ela. Contar só a linha que nasce da posição
+    inicial dá 133 posições — o livro recomeça as linhas nos 532 diagramas, e da posição inicial o
+    replay quase nunca passa do meio-lance 30."""
+    from core.editor import epub as leitor
+    from core.editor import modelo
+    from scripts.medidas import medir_estrutura as me
+    from scripts.medidas.medir_tokens import tokens_do_nucleo
+
+    livro, _relatorio = leitor.ler(str(epub))
+    blocos = []
+    for capitulo in livro.capitulos:
+        blocos.append(me.Bloco(0, "titulo", texto=capitulo.titulo))
+        for bloco in capitulo.blocos:
+            if isinstance(bloco, modelo.Diagrama):
+                blocos.append(me.Bloco(0, "figura", fen=bloco.fen))
+            elif isinstance(bloco, modelo.Titulo):
+                blocos.append(me.Bloco(0, "titulo", texto=modelo.texto_de(bloco)))
+            elif isinstance(bloco, modelo.Paragrafo):
+                blocos.append(me.Bloco(0, "texto", texto=modelo.texto_de(bloco)))
+    de, ate = meios_lances
+    saida: List[str] = []
+
+    def ao_jogar(board) -> None:
+        if de <= board.ply() <= ate:
+            saida.append(board.fen())
+
+    me.replay_estrito(blocos, tokenizador=tokens_do_nucleo, ao_jogar=ao_jogar)
+    return saida
+
+
+def posicoes_por_estrato(pdf: Path, epub: Path) -> dict:
+    """A M-60 sem desenho: as posições de cada estrato, a cota de cada cela e as fontes que desenhariam."""
+    from config.paths import deposito_de_predicoes
+
+    baixos = pc.sortear_por_estrato(fens_do_dvoretsky(pdf), ["ate_8", "9_a_16"])
+    altos = pc.sortear_por_estrato(fens_do_kasparov(epub), ["17_a_24", "25_a_32"]) if epub.is_file() else {}
+    estratos = {**baixos, **altos}
+    deposito = deposito_de_predicoes() / "diagramas_por_construcao"
+    deposito.mkdir(parents=True, exist_ok=True)
+    saida = {"origem": {"dvoretsky_sha256": sha256_do_arquivo(pdf),
+                        "kasparov_sha256": sha256_do_arquivo(epub) if epub.is_file() else None,
+                        "meios_lances_do_kasparov": list(MEIOS_LANCES_DO_KASPAROV)},
+             "cota_por_cela": pc.COTA_POR_CELA, "teto": pc.TETO_DE_POSICOES, "estratos": {}}
+    for nome, _minimo, _maximo in pc.ESTRATOS_DE_PECAS:
+        if nome not in estratos:
+            saida["estratos"][nome] = {"sem_fonte_de_posicoes": True}
+            continue
+        e = estratos[nome]
+        lista = "\n".join(e["fens"]) + "\n"
+        sha = hashlib.sha256(lista.encode("utf-8")).hexdigest()
+        (deposito / f"{nome}_{sha[:16]}.txt").write_text(lista, encoding="utf-8", newline="\n")
+        faltam = {c: n for c, n in e["celas"].items() if n < pc.COTA_POR_CELA}
+        saida["estratos"][nome] = {"candidatas": e["candidatas"], "posicoes": len(e["fens"]),
+                                   "cota_cumprida": e["cota_cumprida"], "celas_abaixo_da_cota": faltam,
+                                   "celas": e["celas"], "fens_sha256": sha}
+    fontes = pc.fontes_fora_do_treino()
+    saida["fontes_fora_do_treino"] = fontes
+    if not fontes:
+        saida["l20"] = saida["tau"] = "sem fonte"
+    return saida
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="comando", required=True)
@@ -524,7 +728,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("a")
     p.add_argument("b")
     p.add_argument("--dominio", default="notation", choices=("prose", "notation", "total"))
+    p = sub.add_parser("diagramas")
+    qual = p.add_mutually_exclusive_group(required=True)
+    qual.add_argument("--fontes", action="store_true", help="as fontes de diagrama fora do treino (M-60 pela M-51)")
+    qual.add_argument("--posicoes", action="store_true", help="as posições de cada estrato de peças (M-60)")
+    p.add_argument("--pdf")
+    p.add_argument("--epub", type=Path, default=None, help="o EPUB do Kasparov (os estratos altos)")
+    p.add_argument("--rotulo", required=True)
     args = ap.parse_args(argv)
+
+    if args.comando == "diagramas":
+        inicio = time.time()
+        if args.fontes:
+            saida = fontes_de_diagrama_fora_do_treino()
+            resumo = {n: f["fora_do_treino"] for n, f in saida["fontes"].items()}
+        else:
+            saida = posicoes_por_estrato(pdf_do_dvoretsky(args.pdf), args.epub or kasparov_epub())
+            resumo = {n: (e.get("posicoes"), e.get("cota_cumprida")) for n, e in saida["estratos"].items()}
+        saida["segundos"] = round(time.time() - inicio, 1)
+        gravar_json(PASTA_DE_SAIDA / f"{args.rotulo}.json", saida)
+        print(json.dumps(resumo, ensure_ascii=False))
+        return 0
 
     if args.comando == "conjunto":
         if CONJUNTO.is_file():

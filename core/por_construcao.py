@@ -797,3 +797,251 @@ def conferir_versoes(caminho: Optional[Path] = None) -> Dict[str, str]:
         raise VersaoForaDoConstraints("as imagens degradadas não sairiam iguais: " + "; ".join(erradas)
                                       + " — rode com o .venv do projeto")
     return instaladas
+
+
+# ----------------------------------------------------------------------
+# A fonte vista (ME-02b do motor de estrutura, M-51)
+# ----------------------------------------------------------------------
+#
+# A proveniência não prova que uma fonte ficou fora do treino (58% da base tem nome sem origem, e a
+# fonte proibida é feita de duas do repositório). A prova é por medida: as variantes de cada glifo da
+# fonte, reduzidas aos 32×32 que a rede recebe, contra a base inteira da mesma classe, pelo pHash.
+
+#: Os corpos das variantes, em pontos a 300 dpi; com os 6 níveis da M-03, 24 variantes por glifo.
+CORPOS_DAS_VARIANTES = (8, 9, 10, 11)
+
+#: A distância de Hamming (em 64 bits) até a qual dois pHash são gêmeos.
+RAIO_DO_GEMEO = 4
+
+#: A fração de variantes com gêmeo a partir da qual o par (fonte, classe) é visto.
+FRACAO_DA_VISTA = 0.5
+
+#: A fração das classes `a`–`z` em que a Times tem de sair vista para a régua valer.
+CALIBRACAO_MINIMA = 0.9
+
+VISTA = "vista"
+NAO_VISTA = "nao_vista"
+DESCONHECIDA = "desconhecida"
+
+
+def phash(img: np.ndarray) -> int:
+    """O pHash de 64 bits: a DCT 8×8 de baixa frequência dos 32×32, cada coeficiente contra a mediana."""
+    import cv2
+
+    a = np.asarray(img, dtype=np.float32)
+    if a.shape != (32, 32):
+        a = cv2.resize(a, (32, 32), interpolation=cv2.INTER_AREA)
+    baixa = cv2.dct(a)[:8, :8].flatten()
+    bits = baixa > np.median(baixa[1:])
+    return int(np.packbits(bits.astype(np.uint8)).view(">u8")[0])
+
+
+def distancias(h: int, base: np.ndarray) -> np.ndarray:
+    """A distância de Hamming de `h` a cada pHash de `base` (`uint64`)."""
+    x = np.bitwise_xor(np.asarray(base, dtype=np.uint64), np.uint64(h))
+    return np.unpackbits(x.view(np.uint8).reshape(-1, 8), axis=1).sum(axis=1)
+
+
+def fracao_com_gemeo(variantes: Sequence[int], base: np.ndarray, raio: int = RAIO_DO_GEMEO) -> float:
+    """A fração das variantes com algum gêmeo na base a Hamming ≤ `raio`; 0 sem base."""
+    if not len(variantes):
+        return 0.0
+    if base is None or not len(base):
+        return 0.0
+    return float(np.mean([bool((distancias(h, base) <= raio).any()) for h in variantes]))
+
+
+def classe_da_fonte(fracao: float) -> str:
+    """`nao_vista` sem gêmeo nenhum; `vista` com gêmeo em metade das variantes ou mais; senão `desconhecida`."""
+    if fracao <= 0.0:
+        return NAO_VISTA
+    if fracao >= FRACAO_DA_VISTA:
+        return VISTA
+    return DESCONHECIDA
+
+
+def calibracao_vale(fracoes_da_times: Dict[str, float]) -> bool:
+    """A régua só vale se a Times, que se sabe vista, sai `vista` em ≥ 90% das classes `a`–`z`."""
+    letras = [c for c in "abcdefghijklmnopqrstuvwxyz" if c in fracoes_da_times]
+    if len(letras) < 26:
+        return False
+    vistas = sum(classe_da_fonte(fracoes_da_times[c]) == VISTA for c in letras)
+    return vistas / len(letras) >= CALIBRACAO_MINIMA
+
+
+def classificar_fontes(fracoes: Dict[str, Dict[str, float]], fonte_da_calibracao: str) -> Dict[str, Dict[str, str]]:
+    """{fonte: {classe: vista|nao_vista|desconhecida}}; tudo `desconhecida` se a calibração não vale."""
+    vale = calibracao_vale(fracoes.get(fonte_da_calibracao, {}))
+    if not vale:
+        log.info("a calibração na %s não vale: todo par fica desconhecido", fonte_da_calibracao)
+    return {fonte: {c: (classe_da_fonte(f) if vale else DESCONHECIDA) for c, f in por_classe.items()}
+            for fonte, por_classe in fracoes.items()}
+
+
+def tinta_recortada(img: np.ndarray, janela: Tuple[int, int, int, int], limiar: int = 128) -> Optional[np.ndarray]:
+    """O recorte justo da tinta (pixels < `limiar`) dentro da janela; `None` se a janela ficou em branco."""
+    x0, y0, x1, y1 = (max(0, int(v)) for v in janela)
+    parte = img[y0:y1, x0:x1]
+    ys, xs = np.nonzero(parte < limiar)
+    if not len(ys):
+        return None
+    return parte[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def variantes_do_glifo(fonte, texto: str, semente: int = 2, rotulo: str = "",
+                       corpos: Sequence[int] = CORPOS_DAS_VARIANTES,
+                       niveis: Sequence[str] = tuple(NIVEIS)) -> List[np.ndarray]:
+    """Os recortes de 32×32 do `texto` desenhado na `fonte` em cada corpo e em cada nível da M-03.
+
+    `fonte` é `(caminho, índice da face)`. O glifo vai ao meio de uma folha branca a 300 dpi, a folha
+    passa pelo `degradar` (a semente é a de (`semente`, `rotulo`/corpo, nível)), e o recorte é a tinta
+    dentro da caixa do glifo levada pela afim, com folga. A variante em que a degradação apagou o glifo
+    não entra.
+    """
+    import cv2
+    from PIL import ImageDraw, ImageFont
+
+    caminho, indice = fonte
+    saida: List[np.ndarray] = []
+    for corpo in corpos:
+        px = max(1, round(corpo * DPI / 72))
+        try:
+            face = ImageFont.truetype(str(caminho), px, index=int(indice))
+        except OSError:
+            log.debug("a fonte %s (face %s) não abriu no corpo %s", caminho, indice, corpo)
+            continue
+        largura, altura = px * (2 + len(texto)), px * 3
+        folha = Image.new("L", (largura, altura), 255)
+        x, y = px, px
+        ImageDraw.Draw(folha).text((x, y), texto, font=face, fill=0)
+        caixa = face.getbbox(texto)
+        caixa = (x + caixa[0], y + caixa[1], x + caixa[2], y + caixa[3])
+        limpa = np.asarray(folha, dtype=np.uint8)
+        for nivel in niveis:
+            img, afim = degradar(limpa, nivel, semente, f"{rotulo}|{corpo}")
+            levada = aplicar_afim(afim, caixa)
+            folga = max(2, px // 10)
+            recorte = tinta_recortada(img, (levada[0] - folga, levada[1] - folga,
+                                            levada[2] + folga, levada[3] + folga))
+            if recorte is not None:
+                saida.append(cv2.resize(recorte, (32, 32)))
+    return saida
+
+
+# ----------------------------------------------------------------------
+# Os diagramas por construção (ME-02b, M-60)
+# ----------------------------------------------------------------------
+
+#: Os estratos por número de peças: (nome, mínimo, máximo). O Dvoretsky tem mediana de 7 peças, e
+#: um livro de meio-jogo, outra mistura; o FEN exato e o τ da M-70 se decidem por estrato.
+ESTRATOS_DE_PECAS = (("ate_8", 2, 8), ("9_a_16", 9, 16), ("17_a_24", 17, 24), ("25_a_32", 25, 32))
+#: Cada cela (peça × cor da casa) com pelo menos isto em cada estrato.
+COTA_POR_CELA = 50
+#: Posições por estrato, no máximo, quando a cota não fecha antes.
+TETO_DE_POSICOES = 2000
+PECAS_DO_DIAGRAMA = "KQRBNPkqrbnp"
+CORES_DA_CASA = ("clara", "escura")
+#: O lado do tabuleiro desenhado, o da `ida_e_volta` do `medir_fonte_diagrama`.
+LADO_DO_DIAGRAMA = 352
+
+
+class FonteVistaNoTreino(ValueError):
+    """A fonte de diagrama não está provada fora do treino (`fora_do_treino` não é `true`)."""
+
+
+def _filas(fen: str) -> List[str]:
+    filas = str(fen).split()[0].split("/")
+    if len(filas) != 8:
+        raise ValueError(f"FEN com {len(filas)} filas: {fen!r}")
+    return filas
+
+
+def celas_do_fen(fen: str) -> Dict[Tuple[str, str], int]:
+    """{(peça, cor da casa): quantas} — a8 é clara, como em `render_diagrama.cor_da_casa`."""
+    saida: Dict[Tuple[str, str], int] = {}
+    for linha, fila in enumerate(_filas(fen)):
+        coluna = 0
+        for ch in fila:
+            if ch.isdigit():
+                coluna += int(ch)
+                continue
+            cor = CORES_DA_CASA[(linha + coluna) % 2]
+            saida[(ch, cor)] = saida.get((ch, cor), 0) + 1
+            coluna += 1
+    return saida
+
+
+def pecas_do_fen(fen: str) -> int:
+    return sum(celas_do_fen(fen).values())
+
+
+def com_os_dois_reis(fen: str) -> bool:
+    celas = celas_do_fen(fen)
+    return all(sum(celas.get((rei, cor), 0) for cor in CORES_DA_CASA) == 1 for rei in "Kk")
+
+
+def estrato_do_fen(fen: str) -> Optional[str]:
+    n = pecas_do_fen(fen)
+    for nome, minimo, maximo in ESTRATOS_DE_PECAS:
+        if minimo <= n <= maximo:
+            return nome
+    return None
+
+
+def sortear_por_estrato(fens: Iterable[str], estratos: Optional[Sequence[str]] = None, *,
+                        semente: int = 2, cota: int = COTA_POR_CELA,
+                        teto: int = TETO_DE_POSICOES) -> Dict[str, dict]:
+    """As posições de cada estrato, sorteadas pela `semente` até toda cela ter `cota`, ou até o `teto`.
+
+    Os FEN sem os dois reis não entram, e a mesma disposição de peças entra uma vez. `estratos`
+    limita os estratos que esta fonte de posições preenche (o Dvoretsky, os dois baixos; o Kasparov,
+    os dois altos). Cada estrato sai com as posições, a contagem das 24 celas, as candidatas e se a
+    cota fechou."""
+    import random
+
+    nomes = [e[0] for e in ESTRATOS_DE_PECAS] if estratos is None else list(estratos)
+    candidatas: Dict[str, Dict[str, str]] = {nome: {} for nome in nomes}
+    for fen in fens:
+        if not com_os_dois_reis(fen):
+            continue
+        estrato = estrato_do_fen(fen)
+        if estrato in candidatas:
+            candidatas[estrato].setdefault(str(fen).split()[0], str(fen))
+    saida: Dict[str, dict] = {}
+    for nome in nomes:
+        ordem = sorted(candidatas[nome].values())
+        random.Random(f"{semente}|{nome}").shuffle(ordem)
+        celas = {(p, c): 0 for p in PECAS_DO_DIAGRAMA for c in CORES_DA_CASA}
+        escolhidas: List[str] = []
+        for fen in ordem:
+            if len(escolhidas) >= teto or min(celas.values()) >= cota:
+                break
+            escolhidas.append(fen)
+            for chave, n in celas_do_fen(fen).items():
+                celas[chave] += n
+        saida[nome] = {"fens": escolhidas, "candidatas": len(ordem),
+                       "celas": {f"{p}|{c}": n for (p, c), n in celas.items()},
+                       "cota_cumprida": min(celas.values()) >= cota}
+    return saida
+
+
+def fontes_fora_do_treino(caminho: Optional[Path] = None) -> List[str]:
+    """As fontes do `fontes_de_diagrama.json` com `fora_do_treino: true` (a M-51 aplicada às casas)."""
+    caminho = caminho or Path(__file__).resolve().parent / "dados" / "fontes_de_diagrama.json"
+    with open(caminho, encoding="utf-8") as f:
+        fontes = json.load(f)["fontes"]
+    return sorted(nome for nome, dado in fontes.items() if dado.get("fora_do_treino") is True)
+
+
+def diagrama_por_construcao(fen: str, fonte: str, nivel: str, semente: int = 2,
+                            lado_px: int = LADO_DO_DIAGRAMA) -> Tuple[np.ndarray, str]:
+    """(a imagem, o FEN dela): a posição desenhada na `fonte`, com a hachura dela, e degradada pelo
+    `nivel` da M-03 (o giro vem do nível). Recusa a fonte que não está provada fora do treino."""
+    from core import render_diagrama as rd
+
+    if fonte not in fontes_fora_do_treino():
+        raise FonteVistaNoTreino(f"a fonte {fonte!r} não está provada fora do treino (M-60)")
+    png, _l, _a = rd.desenhar(fen, fonte=fonte, lado_px=lado_px, moldura=False, coordenadas=False)
+    limpa = np.asarray(Image.open(io.BytesIO(png)).convert("L"), dtype=np.uint8)
+    img, _afim = degradar(limpa, nivel, semente, f"{fonte}|{str(fen).split()[0]}")
+    return img, str(fen)

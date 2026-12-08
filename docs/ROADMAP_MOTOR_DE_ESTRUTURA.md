@@ -765,10 +765,10 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00a | fechada | `facfaf8`: 47 erros de caractere (16/0/9/22), CER 0,91% | L-02 (`facfaf8`) | `facfaf8`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00b | fechada | `9d55632` (a da ME-00a: 47 erros) | controle negativo, L-01 (conserto) | o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
-| ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
+| ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | PD-31 (o τ da M-70; a ME-02b fechou sem fonte de diagrama fora do treino) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
-| ME-02b | em andamento | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe; o par de 11-09 continua recusado), a fonte vista da M-51, L-13, L-20, o τ da M-70 | o deste registro | — | — |
+| ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
 | ME-02c | parada: a L-22 não passa na validação (42 discordâncias em 11.092 caracteres, 3,79 a cada 1.000, nas 10 primeiras das 28 leituras) | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou) | `4e4e34c`, `ae869b5`, `43b05a4`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
@@ -980,7 +980,8 @@ padrão).
 ### Registro da ME-00e
 
 **Fechada em 2026-12-04, saída "entra (conserto)", pendente da ME-02b** (o τ da M-70, que a M-60
-mede). Entregues:
+mede; a ME-02b fechou em 2026-12-08 sem fonte de diagrama fora do treino, e o τ foi com o desenho da M-60
+para a PD-31). Entregues:
 
 - **M-54.** `pdf_nativo.FIGURINAS_SKAKNEW`, antes da `figurine` genérica: as peças (`p` é o peão;
   o `P` é `‖`), o `X` da captura e os símbolos, pela tabela da p. 2 de `fonts/SkakNew.pdf`. A
@@ -2839,8 +2840,9 @@ diagramas, e o portão da L-07 só recusa. Os nomes da §4.7 desta fase existem 
 
 ### Registro da ME-02b
 
-**Em andamento** (começou em 2026-12-08, a pedido do usuário — "Continua com as implementações" —,
-depois de a ME-02c parar). A ME-02b depende só da ME-02a, fechada. A ME-11a, a ME-12, a ME-14 e a ME-10
+**Fechada em 2026-12-08** (começou no mesmo dia, a pedido do usuário — "Continua com as
+implementações" —, depois de a ME-02c parar; os limiares em `d5f7415`). A ME-02b depende só da ME-02a,
+fechada. A ME-11a, a ME-12, a ME-14 e a ME-10
 pedem também a ME-02c, e esperam a decisão do usuário sobre ela.
 
 **O que muda:**
@@ -2961,6 +2963,97 @@ pedem também a ME-02c, e esperam a decisão do usuário sobre ela.
      promoções em casa errada nas posições inteiras, por estrato. O do estrato ≤ 8 (o do Dvoretsky, o
      livro da série) vai à produção como conserto, com o L-01 no corpus e o L-02 fora dos diagramas que
      ele mexe; o dos outros estratos, descritivo.
+
+**O depois** (medido em 2026-12-08 com o código desta fase; o anterior é sempre o `6b613d…`):
+
+1. **O portão por classe (L-07).**
+   - **O conjunto** (`medir_simbolos.py --portao --paginas dev`, 924 s): 33.516 recortes de 32×32 das 80
+     páginas do `dev` nos seis níveis, até 200 por classe e nível (`benchmarks/por_construcao/portao_dev.json`;
+     os recortes, no depósito). Das 49 classes, 33 têm régua real e 16 ficam sem régua (as mesmas 16 sem
+     real da base).
+   - **O n mínimo de cada classe** (n do conjunto / n mínimo, com o erro do `6b613d…`). **Decidem 21**, com
+     n ≥ mínimo: `♕` 1.200/770 (7,2%); `♖` 1.200/630 (5,0%); `♗` 1.001/730 (6,6%); `♘` 1.152/470 (2,6%);
+     `!` 1.200/420 (2,0%); `?` 1.200/1.090 (12,3%); `+` 1.200/500 (3,1%); `a` 1.200/1.090 (12,2%); `b`
+     1.200/860 (8,7%); `c` 1.200/710 (6,2%); `d` 1.200/930 (9,8%); `e` 1.200/1.060 (11,8%); `g` 1.200/720
+     (6,4%); `2` 1.200/610 (4,8%); `3` 1.200/510 (3,3%); `4` 1.200/390 (1,5%); `5` 1.200/400 (1,7%); `6`
+     1.200/750 (6,9%); `7` 1.200/400 (1,7%); `8` 1.200/690 (6,0%); `.` 1.200/480 (2,8%). **Ficam abaixo,
+     com o efeito mínimo detectável, 10**: `♔` 1.200/2.990 (42,8%; 8,5 pontos); `=` 873/2.810 (40,0%; 9,5);
+     `x` 1.200/1.450 (18,1%; 6,0); `f` 1.200/1.220 (14,4%; 5,5); `h` 1.200/1.370 (16,8%; 5,5); `1`
+     1.200/2.450 (34,2%; 7,5); `0` 1.200/2.780 (39,6%; 8,0); `#` 24/250 (0%; 48,5); `⩲` e `∞` 6/250 (0%;
+     nenhum efeito até 100 pontos se detecta com 6). **E 2 não podem piorar**: o `Δ` (240) e o `⨀` (214), que o
+     `6b613d…` erra em 100% — o n mínimo não existe, e elas não decidem. O teto de 200 por nível é o que
+     segura as classes de erro alto abaixo do mínimo: o `dev` tem 11.531 recortes de `♔` e 1.267 de `0`.
+   - **O par de 11-09 no conjunto** (`--par`, `benchmarks/por_construcao/par_11_09.json`): **recusado pelo
+     L-07, pela classe `c`** — 6,25% → 9,50% de erro, b = 51 e c = 12, p ajustado 1,2·10⁻⁵, n 1.200 ≥ 710. O
+     `f` (14,4% → 18,8%, p ajustado 8,8·10⁻⁹) e o `x` (18,1% → 21,4%, p ajustado 3,7·10⁻⁴) saem
+     **marcados**: pioram com p < 0,05, mas abaixo do n mínimo, e não recusam. O `0` e o `.`, que o peso de
+     11-09 quebrou no corpus de 4 páginas, não pioram no Dvoretsky (o `0` vai de 39,6% a 35,9%; o `.`, de
+     2,8% a 2,5%); o `⨀` sai de 100% a 44,4% de erro, e o `h` lido `b` da PD-16 não aparece aqui (16,8% →
+     17,0%).
+   - **O par de 11-09 no corpus** (o L-01 da linha de melhoria; a régua antiga ao lado): **recusado pelo
+     L-01**: três páginas ganham mais de 1 erro de caractere — a Aagaard p30 16 → 21, a Yusupov p34 9 → 14
+     e a p47 22 → 28 (a Nunn p237 fica em 0) —, e o total vai de 47 a 63 (CER
+     0,91% → 1,22%; a notação, 0,91% → 1,93%). A régua antiga, 0,1 ponto de CER, recusa as mesmas três
+     páginas; a medida de 11-12 (1,24% → 1,47%) era a do código de então
+     (`benchmarks/por_construcao/par_11_09_corpus.json`).
+
+2. **A fonte vista (M-51).**
+   - `medir_simbolos.py --fontes` (39 min; `benchmarks/por_construcao/fontes_m51.json`): 581 faces
+     candidatas (o Windows, `assets/fonts/` e as `fonts/` do git, fora a `SimbolosDeXadrez.ttf` e as de `cmap`
+     só de símbolo), 18.683 pares (face, classe) com tinta em ≥ 12 variantes, contra o pHash de 649.824
+     recortes da base e das quarentenas (o índice e a medida completa, no depósito; no git, o f de cada par
+     e o SHA de cada face).
+   - **A calibração não passa**: a Times New Roman sai `vista` em 2 das 26 letras (o `f` e o `m`, f = 0,50 e
+     0,54); nas outras, f vai de 0 (`j`, `z`) a 0,42. Com a degradação dos seis níveis e uma base de recortes
+     de livros digitalizados, o gêmeo a Hamming ≤ 4 quase nunca aparece, nem o da fonte que se sabe vista.
+     Pela regra, **todo par sai `desconhecida`**, e nenhuma fonte vai ao renderizado. Dos 4.475 pares das 16
+     classes sem real, 3.866 têm f = 0 — os que esta régua diria `nao_vista`, se a calibração passasse — e
+     5 têm f ≥ 0,5.
+   - Nos diagramas o veredito não muda: a calibração protege contra o `nao_vista` que a régua dá por não
+     saber achar o gêmeo; o `vista` é achado — o gêmeo a Hamming ≤ 4 está nas bases —, e a régua estrita o
+     torna mais forte, não mais fraco.
+
+3. **O renderizado (M-51) e a L-13.** Sem par `nao_vista`, **nada renderizado entra**: o `--renderizado`
+   não se escreve, a L-13 não se confere, e as 16 classes sem real ficam "sem régua" no portão (o veredito
+   as lista). A outra régua que a M-51 admite — o cosseno da penúltima camada, com o limiar calibrado na
+   Times — vai com o renderizado para a **PD-32**.
+
+4. **Os diagramas por construção (M-60, L-20) e o τ.**
+   - **A fonte** (`medir_por_construcao.py diagramas --fontes`, 42 s): as duas fontes do mapa, rastreadas e
+     com o SHA conferido, saem **`fora_do_treino: false`** — o cavalo na casa clara é `vista` nas duas
+     (f = 0,67 e 0,67 na Merida, 0,71 e 0,67 na SkakNew, o branco e o preto), 9 casas ficam `desconhecida`
+     (o cavalo na escura, f 0,38 a 0,46; peões, bispos, o rei preto e, na SkakNew, a dama preta, com f até 0,17) e 13 `nao_vista`. As bases
+     de diagrama têm 44.718 resíduos (de 1.310 da dama preta a 11.784 do peão preto). A chave
+     `fora_do_treino: false` vai às duas no `core/dados/fontes_de_diagrama.json`. A primeira rodada usou o
+     `_fen_de_cobertura` do `medir_fonte_diagrama`, que deixa os peões de fora (20 casas); a que vale cobre
+     as 24 com um FEN próprio (`fen_que_cobre`), e o veredito não mudou.
+   - **Sem fonte, nenhum diagrama**: o `por_construcao.diagrama_por_construcao` recusa a fonte que não é
+     `fora_do_treino: true` (`FonteVistaNoTreino`), a L-20 sai **"sem fonte"**, o τ da M-70 também, o
+     `_PISO_DO_REI_PROMOVIDO` fica 0, e a pendência da ME-00e vai com o desenho para a **PD-31**.
+   - **As posições, que não dependem da fonte** (`diagramas --posicoes`, 115 s;
+     `benchmarks/por_construcao/diagramas_estratos.json`, com as contagens e o SHA-256 de cada lista; as
+     listas no depósito). Pelo `sortear_por_estrato`, semente 2, cota 50 por cela, teto 2.000:
+     - **até 8 peças**: 760 posições (todas as candidatas do Dvoretsky com os dois reis), **cota curta**
+       em sete celas de dama e de cavalo (de 15, a dama preta na casa escura, a 44);
+     - **9 a 16**: 493 (todas), **cota curta** nas oito celas de dama e de cavalo (de 19 a 41);
+     - **17 a 24**: 275 das 988 candidatas do Kasparov, **cota cumprida**;
+     - **25 a 32**: 628 (todas), **cota curta** só no rei preto na casa escura (31).
+     O meio-lance do Kasparov é o da partida (`board.ply()`, o número que o replay casa com a linha); a
+     primeira rodada contou só a linha que nasce da posição inicial e achou 133 posições (6 e 127 nos dois
+     estratos altos), porque o livro recomeça as linhas nos 532 diagramas e, da posição inicial, o replay
+     quase nunca passa do meio-lance 30. Que o Dvoretsky sozinho não feche a cota das damas e dos cavalos
+     nos dois estratos baixos é o que a M-60 previa ("1.123 sem dama"); o PGN da D-6 é a outra fonte.
+   - Os testes: `test_diagrama_redesenhado_tem_o_fen` (o leitor de produção relê o FEN no N0, com a
+     recusa conferida antes e a fonte liberada por `monkeypatch` só no teste) e `test_cota_por_estrato`.
+
+**Os limiares, no fecho:** 1 passa — o `test_par_sintetico_que_so_cai_numa_classe` [CI], o n mínimo por
+classe neste registro e o par de 11-09 recusado pelo L-07 (e pelo L-01 no corpus, 47 → 63 erros); 2 passa como medida — cada par classificado, e todos `desconhecida`, porque a calibração na Times não passa (2 de 26); 3
+sem fonte: nada renderizado entra, e a L-13 não se confere (PD-32); 4: a M-60 sem fonte — as posições por estrato prontas, o desenho, a L-20 e o τ
+transferidos (PD-31). O AbbyChessCraft fica em 6 → 6, o mesmo conjunto: ele não chama o portão nem o
+`por_construcao`.
+
+**Fechada em 2026-12-08**, com o portão por classe e a medida da fonte vista feitos, o renderizado sem fonte (PD-32) e
+o desenho da M-60 transferido (PD-31). Suíte da exportação limpa: 4.819 passed.
 
 ### Registro da ME-02c
 

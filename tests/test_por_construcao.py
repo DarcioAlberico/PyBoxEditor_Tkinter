@@ -1,4 +1,5 @@
-"""O corpus por construção (ME-02a do motor de estrutura: M-03, M-09, M-26, M-69).
+"""O corpus por construção (ME-02a do motor de estrutura: M-03, M-09, M-26, M-69; ME-02b: a fonte vista
+da M-51).
 
 As páginas sintéticas são montadas aqui, em `tmp_path` ou em memória, só com `insert_font` e
 `insert_text`, com a `SkakNew-Figurine` e a `NotoSansSymbols2` do repositório: nenhum livro.
@@ -231,3 +232,89 @@ def test_promover_preserva_a_origem(tmp_path):
     assert promocao.aprendidos == 1
     na_base = [nome for _raiz, _pastas, nomes in os.walk(base) for nome in nomes if nome.endswith(".png")]
     assert len(na_base) == 1 and f"_o{sha[:coleta.DIGITOS_DA_ORIGEM]}_" in na_base[0]
+
+
+def test_fonte_vista_por_medida():
+    """M-51: o par (fonte, classe) é visto pela medida, com a régua calibrada numa fonte que se sabe vista.
+
+    A base sintética tem o cavalo da `SkakNew-Figurine` (a tecla `N`) na classe `♘`. A própria fonte,
+    desenhada de novo com outra semente, sai `vista`; o cavalo da `NotoSansSymbols2`, que a base não
+    tem, sai `nao_vista`. A calibração faz o papel da Times: se a fonte que se sabe vista não sai vista
+    em ≥ 90% das letras, nenhum par vale, e todos ficam `desconhecida`.
+    """
+    skak = (recurso("fonts/SkakNew-Figurine.otf"), 0)
+    noto = (recurso("assets/fonts/NotoSansSymbols2-Regular.ttf"), 0)
+    base = np.array([pc.phash(v) for v in pc.variantes_do_glifo(skak, "N", rotulo="base")], dtype=np.uint64)
+    assert len(base) == 24
+
+    vista = pc.fracao_com_gemeo([pc.phash(v) for v in pc.variantes_do_glifo(skak, "N", rotulo="outra")], base)
+    nao = pc.fracao_com_gemeo([pc.phash(v) for v in pc.variantes_do_glifo(noto, "♘", rotulo="outra")], base)
+    assert pc.classe_da_fonte(vista) == pc.VISTA
+    assert pc.classe_da_fonte(nao) == pc.NAO_VISTA
+    assert pc.classe_da_fonte(0.25) == pc.DESCONHECIDA
+
+    letras = "abcdefghijklmnopqrstuvwxyz"
+    calibrada = {"times": {c: 1.0 for c in letras}, "skak": {"♘": vista}, "noto": {"♘": nao}}
+    assert pc.classificar_fontes(calibrada, "times")["noto"]["♘"] == pc.NAO_VISTA
+    # a Times vista em só 20 das 26 letras: a régua não separa, e nada entra
+    torta = dict(calibrada, times={c: (1.0 if i < 20 else 0.0) for i, c in enumerate(letras)})
+    assert set(pc.classificar_fontes(torta, "times")["noto"].values()) == {pc.DESCONHECIDA}
+
+
+#: Uma posição de meio-jogo com as 12 peças (31 peças: o estrato de 25 a 32).
+FEN_DO_MEIO_JOGO = "r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP2BPPP/R1BQ1RK1 w - - 0 9"
+
+
+def test_diagrama_redesenhado_tem_o_fen(monkeypatch):
+    """M-60: a imagem por construção é a do FEN que vai com ela — o leitor de produção relê a posição
+    no N0 —, e a fonte que não está provada fora do treino é recusada antes de desenhar."""
+    from core import diagrama as diag
+    from core import render_diagrama as rd
+
+    with pytest.raises(pc.FonteVistaNoTreino):
+        pc.diagrama_por_construcao(FEN_DO_MEIO_JOGO, "SkakNew-Diagram", "N0")
+
+    monkeypatch.setattr(pc, "fontes_fora_do_treino", lambda caminho=None: ["SkakNew-Diagram"])
+    img, fen = pc.diagrama_por_construcao(FEN_DO_MEIO_JOGO, "SkakNew-Diagram", "N0")
+    assert fen == FEN_DO_MEIO_JOGO
+    assert img.shape == (pc.LADO_DO_DIAGRAMA, pc.LADO_DO_DIAGRAMA)
+    lidas = {(c.linha, c.coluna): c.simbolo for c in diag.ler(img).casas}
+    grade = rd._casas_do_fen(fen)
+    assert lidas == {(i, j): grade[i][j] for i in range(8) for j in range(8)}
+    # o nível degrada a mesma posição, pela semente: duas vezes o mesmo, e outra imagem que o N0
+    n3, _ = pc.diagrama_por_construcao(FEN_DO_MEIO_JOGO, "SkakNew-Diagram", "N3")
+    assert np.array_equal(n3, pc.diagrama_por_construcao(FEN_DO_MEIO_JOGO, "SkakNew-Diagram", "N3")[0])
+    assert not np.array_equal(n3, img)
+
+
+def test_cota_por_estrato():
+    """M-60: cada estrato de peças junta posições, pela semente, até toda cela (peça × cor da casa) ter
+    a cota, ou até o teto; sem os dois reis e a disposição repetida não entram."""
+    assert [e[0] for e in pc.ESTRATOS_DE_PECAS] == ["ate_8", "9_a_16", "17_a_24", "25_a_32"]
+    assert pc.estrato_do_fen("8/8/4k3/8/8/4K3/8/8 w - - 0 1") == "ate_8"
+    assert pc.estrato_do_fen(FEN_DO_MEIO_JOGO) == "25_a_32"
+    assert pc.celas_do_fen("k7/8/8/8/8/8/8/7K w - - 0 1") == {("k", "clara"): 1, ("K", "clara"): 1}
+    assert not pc.com_os_dois_reis("8/8/8/8/8/8/8/7K w - - 0 1")
+
+    # as 12 peças em casas de uma cor, e o tabuleiro espelhado põe as mesmas na outra
+    clara = "8/1K3k2/Q3q3/1R3r2/B3b3/1N3n2/P3p3/8 w - - 0 1"
+    escura = "8/K3k3/1Q3q2/R3r3/1B3b2/N3n3/1P3p2/8 w - - 0 1"
+    assert set(pc.celas_do_fen(clara)) == {(p, "clara") for p in pc.PECAS_DO_DIAGRAMA}
+    assert set(pc.celas_do_fen(escura)) == {(p, "escura") for p in pc.PECAS_DO_DIAGRAMA}
+
+    # a mesma disposição em 30 FEN (só o relógio muda) entra uma vez; a sem rei fica fora
+    repetidas = [f"{fen.split()[0]} w - - {n} 1" for fen in (clara, escura) for n in range(30)]
+    sorteio = pc.sortear_por_estrato(repetidas + ["8/8/8/8/8/8/8/7K w - - 0 1"], ["9_a_16"],
+                                     semente=2, cota=1, teto=10)
+    estrato = sorteio["9_a_16"]
+    assert estrato["candidatas"] == 2   # 60 FEN, duas disposições; o sem rei fica fora
+    assert estrato["cota_cumprida"] and len(estrato["fens"]) == 2
+    assert all(n == 1 for n in estrato["celas"].values())
+
+    # a cota de 2 não fecha com duas disposições: o estrato sai marcado, com as duas
+    curta = pc.sortear_por_estrato([clara, escura], ["9_a_16"], cota=2)["9_a_16"]
+    assert not curta["cota_cumprida"] and len(curta["fens"]) == 2
+    # o teto corta antes da cota, e a mesma semente sorteia a mesma ordem
+    um = pc.sortear_por_estrato([clara, escura], ["9_a_16"], cota=1, teto=1)["9_a_16"]
+    assert len(um["fens"]) == 1 and not um["cota_cumprida"]
+    assert um == pc.sortear_por_estrato([escura, clara], ["9_a_16"], cota=1, teto=1)["9_a_16"]
