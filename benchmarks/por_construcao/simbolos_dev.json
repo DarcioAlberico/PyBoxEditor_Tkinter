@@ -1,0 +1,8653 @@
+{
+ "calibracao": {
+  "fora": [
+   "A Matter of Endgame Technique – Jacob Aagaard_pg100.png",
+   "AAGAARD - Practical Chess Defence.png",
+   "AAGAARD - Practical Chess Defence_pg11.png",
+   "Aagaard, Jacob - Grandmaster versus Amateur_pg012.png",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0013.jpg",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0014.jpg",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0020.jpg",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0033.jpg",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0057.jpg",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0108.jpg",
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0128.jpg"
+  ],
+  "intervalo_dos_niveis": [
+   0.653928,
+   0.935961
+  ],
+  "paginas": {
+   "A Matter of Endgame Technique – Jacob Aagaard_pg100.png": {
+    "acuracia": 0.957011,
+    "fora": true,
+    "n": 977,
+    "nivel": "N0"
+   },
+   "AAGAARD - Practical Chess Defence.png": {
+    "acuracia": 0.96633,
+    "fora": true,
+    "n": 297,
+    "nivel": "N0"
+   },
+   "AAGAARD - Practical Chess Defence_pg11.png": {
+    "acuracia": 0.960247,
+    "fora": true,
+    "n": 1132,
+    "nivel": "N0"
+   },
+   "Aagaard, Jacob - Grandmaster versus Amateur_pg012.png": {
+    "acuracia": 0.961802,
+    "fora": true,
+    "n": 2042,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0013.jpg": {
+    "acuracia": 0.972117,
+    "fora": true,
+    "n": 1578,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0014.jpg": {
+    "acuracia": 0.97006,
+    "fora": true,
+    "n": 1002,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0020.jpg": {
+    "acuracia": 0.942255,
+    "fora": true,
+    "n": 1091,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0022.jpg": {
+    "acuracia": 0.909627,
+    "fora": false,
+    "n": 509,
+    "nivel": "N1"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0033.jpg": {
+    "acuracia": 0.972994,
+    "fora": true,
+    "n": 1259,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0057.jpg": {
+    "acuracia": 0.978956,
+    "fora": true,
+    "n": 1188,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0108.jpg": {
+    "acuracia": 0.969198,
+    "fora": true,
+    "n": 1396,
+    "nivel": "N0"
+   },
+   "Kasparov - The Dynamic Benko Gambit (2012)_page-0128.jpg": {
+    "acuracia": 0.961644,
+    "fora": true,
+    "n": 1095,
+    "nivel": "N0"
+   }
+  }
+ },
+ "niveis": {
+  "N0": {
+   "acuracia": 0.935961,
+   "auroc": 0.852376,
+   "confusao": [
+    [
+     "♔→⩲",
+     1291
+    ],
+    [
+     "m→I",
+     865
+    ],
+    [
+     "v→V",
+     541
+    ],
+    [
+     "o→0",
+     253
+    ],
+    [
+     "W→w",
+     235
+    ],
+    [
+     "s→S",
+     206
+    ],
+    [
+     "-→—",
+     133
+    ],
+    [
+     "0→O",
+     128
+    ],
+    [
+     "–→■",
+     119
+    ],
+    [
+     "f→ft",
+     82
+    ],
+    [
+     "z→Z",
+     80
+    ],
+    [
+     "f→fi",
+     74
+    ],
+    [
+     "–→—",
+     67
+    ],
+    [
+     "n→1",
+     62
+    ],
+    [
+     "r→rt",
+     60
+    ],
+    [
+     "u→1",
+     55
+    ],
+    [
+     "H→F",
+     47
+    ],
+    [
+     ":→.",
+     45
+    ],
+    [
+     "Δ→△",
+     40
+    ],
+    [
+     "N→T",
+     36
+    ]
+   ],
+   "ece": 0.05222,
+   "n": 77687,
+   "por_classe": {
+    "!": {
+     "n": 520,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "#": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "&": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 349,
+     "precisao": 0.9332,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 347,
+     "precisao": 0.983,
+     "recall": 1.0
+    },
+    "*": {
+     "n": 5,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "+": {
+     "n": 846,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 691,
+     "precisao": 0.9774,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 320,
+     "precisao": 1.0,
+     "recall": 0.5437
+    },
+    ".": {
+     "n": 4980,
+     "precisao": 0.991,
+     "recall": 1.0
+    },
+    "/": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 215,
+     "precisao": 0.2544,
+     "recall": 0.4047
+    },
+    "1": {
+     "n": 1761,
+     "precisao": 0.9171,
+     "recall": 0.9994
+    },
+    "2": {
+     "n": 1028,
+     "precisao": 0.9981,
+     "recall": 0.9981
+    },
+    "3": {
+     "n": 1064,
+     "precisao": 0.999,
+     "recall": 0.9812
+    },
+    "4": {
+     "n": 1183,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 1204,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 1146,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 968,
+     "precisao": 1.0,
+     "recall": 0.9938
+    },
+    "8": {
+     "n": 776,
+     "precisao": 1.0,
+     "recall": 0.9974
+    },
+    "9": {
+     "n": 358,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 134,
+     "precisao": 0.9082,
+     "recall": 0.6642
+    },
+    ";": {
+     "n": 61,
+     "precisao": 0.5357,
+     "recall": 0.7377
+    },
+    "=": {
+     "n": 148,
+     "precisao": 1.0,
+     "recall": 0.9932
+    },
+    "?": {
+     "n": 324,
+     "precisao": 0.9969,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 129,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 264,
+     "precisao": 1.0,
+     "recall": 0.9962
+    },
+    "C": {
+     "n": 34,
+     "precisao": 0.7619,
+     "recall": 0.9412
+    },
+    "D": {
+     "n": 32,
+     "precisao": 1.0,
+     "recall": 0.4062
+    },
+    "E": {
+     "n": 27,
+     "precisao": 0.5094,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 31,
+     "precisao": 0.36,
+     "recall": 0.871
+    },
+    "G": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 0.3333
+    },
+    "H": {
+     "n": 53,
+     "precisao": 1.0,
+     "recall": 0.0566
+    },
+    "I": {
+     "n": 97,
+     "precisao": 0.0973,
+     "recall": 1.0
+    },
+    "J": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 55,
+     "precisao": 1.0,
+     "recall": 0.1455
+    },
+    "L": {
+     "n": 43,
+     "precisao": 0.9773,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 31,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 41,
+     "precisao": 0.125,
+     "recall": 0.0976
+    },
+    "O": {
+     "n": 28,
+     "precisao": 0.1277,
+     "recall": 0.8571
+    },
+    "P": {
+     "n": 50,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 0.7368
+    },
+    "S": {
+     "n": 71,
+     "precisao": 0.2563,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 196,
+     "precisao": 0.8099,
+     "recall": 1.0
+    },
+    "U": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 0.1818
+    },
+    "V": {
+     "n": 18,
+     "precisao": 0.0322,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 267,
+     "precisao": 0.7941,
+     "recall": 0.1011
+    },
+    "Y": {
+     "n": 8,
+     "precisao": 0.8889,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 8,
+     "precisao": 0.0889,
+     "recall": 1.0
+    },
+    "[": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "]": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 4535,
+     "precisao": 0.9991,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 1198,
+     "precisao": 0.9992,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 2037,
+     "precisao": 1.0,
+     "recall": 0.9951
+    },
+    "d": {
+     "n": 2154,
+     "precisao": 1.0,
+     "recall": 0.9977
+    },
+    "e": {
+     "n": 6572,
+     "precisao": 1.0,
+     "recall": 0.9998
+    },
+    "f": {
+     "n": 1734,
+     "precisao": 0.9994,
+     "recall": 0.8962
+    },
+    "g": {
+     "n": 1948,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 3339,
+     "precisao": 0.9985,
+     "recall": 0.9895
+    },
+    "i": {
+     "n": 3633,
+     "precisao": 0.9989,
+     "recall": 0.9994
+    },
+    "j": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 837,
+     "precisao": 1.0,
+     "recall": 0.9403
+    },
+    "l": {
+     "n": 1781,
+     "precisao": 0.9818,
+     "recall": 0.9989
+    },
+    "m": {
+     "n": 906,
+     "precisao": 1.0,
+     "recall": 0.0453
+    },
+    "n": {
+     "n": 3742,
+     "precisao": 1.0,
+     "recall": 0.9781
+    },
+    "o": {
+     "n": 3588,
+     "precisao": 1.0,
+     "recall": 0.9245
+    },
+    "p": {
+     "n": 1204,
+     "precisao": 0.9817,
+     "recall": 0.9809
+    },
+    "q": {
+     "n": 123,
+     "precisao": 1.0,
+     "recall": 0.9675
+    },
+    "r": {
+     "n": 2448,
+     "precisao": 0.9966,
+     "recall": 0.9506
+    },
+    "s": {
+     "n": 3291,
+     "precisao": 1.0,
+     "recall": 0.9374
+    },
+    "t": {
+     "n": 4085,
+     "precisao": 0.987,
+     "recall": 0.9998
+    },
+    "u": {
+     "n": 1084,
+     "precisao": 0.999,
+     "recall": 0.9446
+    },
+    "v": {
+     "n": 592,
+     "precisao": 0.9355,
+     "recall": 0.049
+    },
+    "w": {
+     "n": 1240,
+     "precisao": 0.8397,
+     "recall": 0.9927
+    },
+    "x": {
+     "n": 579,
+     "precisao": 0.9948,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 621,
+     "precisao": 1.0,
+     "recall": 0.9855
+    },
+    "z": {
+     "n": 100,
+     "precisao": 0.9091,
+     "recall": 0.2
+    },
+    "à": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "á": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "é": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ü": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Δ": {
+     "n": 40,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "–": {
+     "n": 186,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "∞": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1925,
+     "precisao": 0.9984,
+     "recall": 0.3294
+    },
+    "♕": {
+     "n": 381,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 1317,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 167,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 192,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "⨀": {
+     "n": 36,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "⩲": {
+     "n": 1,
+     "precisao": 0.0008,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.983613,
+     "auroc": 0.859718,
+     "ece": 0.011969,
+     "n": 9703
+    },
+    "figurina": {
+     "acuracia": 0.675791,
+     "auroc": 1.0,
+     "ece": 0.274659,
+     "n": 3982
+    },
+    "letra": {
+     "acuracia": 0.943844,
+     "auroc": 0.816325,
+     "ece": 0.052695,
+     "n": 55007
+    },
+    "pontuação": {
+     "acuracia": 0.950585,
+     "auroc": 0.903742,
+     "ece": 0.033872,
+     "n": 7953
+    },
+    "símbolo": {
+     "acuracia": 0.958733,
+     "auroc": 0.757106,
+     "ece": 0.109779,
+     "n": 1042
+    }
+   },
+   "segmentacao": 178,
+   "sem_box": 350,
+   "temperatura": 1.8251
+  },
+  "N1": {
+   "acuracia": 0.907757,
+   "auroc": 0.93684,
+   "confusao": [
+    [
+     "s→S",
+     2133
+    ],
+    [
+     "♔→⩲",
+     1285
+    ],
+    [
+     "m→I",
+     857
+    ],
+    [
+     "v→V",
+     550
+    ],
+    [
+     "W→w",
+     256
+    ],
+    [
+     "o→0",
+     233
+    ],
+    [
+     "0→O",
+     157
+    ],
+    [
+     "-→—",
+     148
+    ],
+    [
+     "=→:",
+     148
+    ],
+    [
+     "f→ft",
+     82
+    ],
+    [
+     "z→Z",
+     81
+    ],
+    [
+     "f→fi",
+     80
+    ],
+    [
+     "–→■",
+     69
+    ],
+    [
+     "n→1",
+     62
+    ],
+    [
+     "r→rt",
+     62
+    ],
+    [
+     "u→1",
+     56
+    ],
+    [
+     "–→.",
+     52
+    ],
+    [
+     "-→■",
+     46
+    ],
+    [
+     "H→I",
+     45
+    ],
+    [
+     ":→.",
+     42
+    ]
+   ],
+   "ece": 0.038674,
+   "n": 77274,
+   "por_classe": {
+    "!": {
+     "n": 520,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "#": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "&": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 348,
+     "precisao": 0.9482,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 346,
+     "precisao": 0.9914,
+     "recall": 1.0
+    },
+    "*": {
+     "n": 4,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "+": {
+     "n": 846,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 691,
+     "precisao": 0.9774,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 319,
+     "precisao": 1.0,
+     "recall": 0.326
+    },
+    ".": {
+     "n": 4976,
+     "precisao": 0.9807,
+     "recall": 1.0
+    },
+    "/": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 215,
+     "precisao": 0.1877,
+     "recall": 0.2698
+    },
+    "1": {
+     "n": 1752,
+     "precisao": 0.9323,
+     "recall": 0.9983
+    },
+    "2": {
+     "n": 1026,
+     "precisao": 0.999,
+     "recall": 0.9961
+    },
+    "3": {
+     "n": 1062,
+     "precisao": 0.999,
+     "recall": 0.9859
+    },
+    "4": {
+     "n": 1182,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 1204,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 1143,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 961,
+     "precisao": 0.999,
+     "recall": 0.9938
+    },
+    "8": {
+     "n": 774,
+     "precisao": 1.0,
+     "recall": 0.9974
+    },
+    "9": {
+     "n": 352,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 134,
+     "precisao": 0.368,
+     "recall": 0.6866
+    },
+    ";": {
+     "n": 61,
+     "precisao": 0.5172,
+     "recall": 0.7377
+    },
+    "=": {
+     "n": 148,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "?": {
+     "n": 324,
+     "precisao": 0.9939,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 126,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 262,
+     "precisao": 1.0,
+     "recall": 0.9962
+    },
+    "C": {
+     "n": 32,
+     "precisao": 0.75,
+     "recall": 0.9375
+    },
+    "D": {
+     "n": 31,
+     "precisao": 0.9286,
+     "recall": 0.4194
+    },
+    "E": {
+     "n": 27,
+     "precisao": 0.5294,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 30,
+     "precisao": 0.8387,
+     "recall": 0.8667
+    },
+    "G": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 0.3182
+    },
+    "H": {
+     "n": 51,
+     "precisao": 1.0,
+     "recall": 0.0588
+    },
+    "I": {
+     "n": 97,
+     "precisao": 0.0919,
+     "recall": 1.0
+    },
+    "J": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 47,
+     "precisao": 0.6875,
+     "recall": 0.4681
+    },
+    "L": {
+     "n": 41,
+     "precisao": 0.9535,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 30,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 39,
+     "precisao": 0.0714,
+     "recall": 0.0513
+    },
+    "O": {
+     "n": 28,
+     "precisao": 0.1106,
+     "recall": 0.8571
+    },
+    "P": {
+     "n": 43,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 0.9211
+    },
+    "S": {
+     "n": 65,
+     "precisao": 0.0296,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 195,
+     "precisao": 0.8125,
+     "recall": 1.0
+    },
+    "U": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 0.0909
+    },
+    "V": {
+     "n": 15,
+     "precisao": 0.0265,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 267,
+     "precisao": 0.4,
+     "recall": 0.0225
+    },
+    "Y": {
+     "n": 6,
+     "precisao": 0.8571,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 7,
+     "precisao": 0.0729,
+     "recall": 1.0
+    },
+    "[": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "]": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 4502,
+     "precisao": 0.9991,
+     "recall": 0.9964
+    },
+    "b": {
+     "n": 1194,
+     "precisao": 0.9983,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 2031,
+     "precisao": 0.999,
+     "recall": 0.9951
+    },
+    "d": {
+     "n": 2146,
+     "precisao": 1.0,
+     "recall": 0.9991
+    },
+    "e": {
+     "n": 6544,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 1735,
+     "precisao": 0.9981,
+     "recall": 0.8899
+    },
+    "g": {
+     "n": 1944,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 3327,
+     "precisao": 0.9988,
+     "recall": 0.9958
+    },
+    "i": {
+     "n": 3602,
+     "precisao": 0.9989,
+     "recall": 0.9992
+    },
+    "j": {
+     "n": 20,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 829,
+     "precisao": 1.0,
+     "recall": 0.9276
+    },
+    "l": {
+     "n": 1762,
+     "precisao": 0.9686,
+     "recall": 0.9966
+    },
+    "m": {
+     "n": 897,
+     "precisao": 1.0,
+     "recall": 0.0446
+    },
+    "n": {
+     "n": 3719,
+     "precisao": 1.0,
+     "recall": 0.9771
+    },
+    "o": {
+     "n": 3559,
+     "precisao": 1.0,
+     "recall": 0.9317
+    },
+    "p": {
+     "n": 1197,
+     "precisao": 0.9816,
+     "recall": 0.9808
+    },
+    "q": {
+     "n": 122,
+     "precisao": 1.0,
+     "recall": 0.9672
+    },
+    "r": {
+     "n": 2421,
+     "precisao": 0.9974,
+     "recall": 0.9488
+    },
+    "s": {
+     "n": 3273,
+     "precisao": 1.0,
+     "recall": 0.3483
+    },
+    "t": {
+     "n": 4064,
+     "precisao": 0.9897,
+     "recall": 0.9968
+    },
+    "u": {
+     "n": 1080,
+     "precisao": 1.0,
+     "recall": 0.9426
+    },
+    "v": {
+     "n": 580,
+     "precisao": 0.875,
+     "recall": 0.0121
+    },
+    "w": {
+     "n": 1240,
+     "precisao": 0.8277,
+     "recall": 0.9919
+    },
+    "x": {
+     "n": 579,
+     "precisao": 0.9966,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 618,
+     "precisao": 0.9984,
+     "recall": 0.9854
+    },
+    "z": {
+     "n": 99,
+     "precisao": 1.0,
+     "recall": 0.1818
+    },
+    "à": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "á": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "é": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ü": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Δ": {
+     "n": 40,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "–": {
+     "n": 170,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "∞": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1925,
+     "precisao": 0.9984,
+     "recall": 0.3294
+    },
+    "♕": {
+     "n": 381,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 1317,
+     "precisao": 0.9955,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 167,
+     "precisao": 0.994,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 192,
+     "precisao": 0.9897,
+     "recall": 1.0
+    },
+    "⨀": {
+     "n": 36,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "⩲": {
+     "n": 1,
+     "precisao": 0.0008,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.980664,
+     "auroc": 0.798415,
+     "ece": 0.053131,
+     "n": 9671
+    },
+    "figurina": {
+     "acuracia": 0.675791,
+     "auroc": 1.0,
+     "ece": 0.173772,
+     "n": 3982
+    },
+    "letra": {
+     "acuracia": 0.908199,
+     "auroc": 0.92199,
+     "ece": 0.044669,
+     "n": 54651
+    },
+    "pontuação": {
+     "acuracia": 0.944003,
+     "auroc": 0.948806,
+     "ece": 0.022659,
+     "n": 7929
+    },
+    "símbolo": {
+     "acuracia": 0.818444,
+     "auroc": 0.999758,
+     "ece": 0.155453,
+     "n": 1041
+    }
+   },
+   "segmentacao": 178,
+   "sem_box": 763,
+   "temperatura": 1.8251
+  },
+  "N2": {
+   "acuracia": 0.653928,
+   "auroc": 0.790316,
+   "confusao": [
+    [
+     "s→S",
+     1585
+    ],
+    [
+     "e→:",
+     1081
+    ],
+    [
+     "1→l",
+     1019
+    ],
+    [
+     "o→(",
+     999
+    ],
+    [
+     "n→]",
+     936
+    ],
+    [
+     "a→1",
+     726
+    ],
+    [
+     "r→I",
+     726
+    ],
+    [
+     "h→l",
+     714
+    ],
+    [
+     "i→l",
+     526
+    ],
+    [
+     "e→c",
+     509
+    ],
+    [
+     "♔→⩲",
+     509
+    ],
+    [
+     "c→(",
+     505
+    ],
+    [
+     "h→]",
+     490
+    ],
+    [
+     "o→)",
+     468
+    ],
+    [
+     "u→L",
+     451
+    ],
+    [
+     "d→(",
+     420
+    ],
+    [
+     "a→z",
+     415
+    ],
+    [
+     "h→1",
+     392
+    ],
+    [
+     "d→1",
+     338
+    ],
+    [
+     "p→)",
+     324
+    ]
+   ],
+   "ece": 0.230993,
+   "n": 74522,
+   "por_classe": {
+    "!": {
+     "n": 520,
+     "precisao": 0.6451,
+     "recall": 0.8635
+    },
+    "#": {
+     "n": 4,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "&": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 344,
+     "precisao": 0.1192,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 346,
+     "precisao": 0.2173,
+     "recall": 1.0
+    },
+    "*": {
+     "n": 2,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "+": {
+     "n": 846,
+     "precisao": 0.8416,
+     "recall": 0.8983
+    },
+    ",": {
+     "n": 682,
+     "precisao": 0.9972,
+     "recall": 0.522
+    },
+    "-": {
+     "n": 310,
+     "precisao": 0.5738,
+     "recall": 0.2258
+    },
+    ".": {
+     "n": 4944,
+     "precisao": 0.9151,
+     "recall": 0.9721
+    },
+    "/": {
+     "n": 33,
+     "precisao": 0.1707,
+     "recall": 0.8485
+    },
+    "0": {
+     "n": 207,
+     "precisao": 0.361,
+     "recall": 0.4203
+    },
+    "1": {
+     "n": 1731,
+     "precisao": 0.2257,
+     "recall": 0.3374
+    },
+    "2": {
+     "n": 980,
+     "precisao": 0.9881,
+     "recall": 0.7622
+    },
+    "3": {
+     "n": 1028,
+     "precisao": 0.8936,
+     "recall": 0.9397
+    },
+    "4": {
+     "n": 1155,
+     "precisao": 0.9936,
+     "recall": 0.9463
+    },
+    "5": {
+     "n": 1199,
+     "precisao": 0.9897,
+     "recall": 0.9608
+    },
+    "6": {
+     "n": 1139,
+     "precisao": 0.9659,
+     "recall": 0.6708
+    },
+    "7": {
+     "n": 952,
+     "precisao": 0.9882,
+     "recall": 0.9664
+    },
+    "8": {
+     "n": 764,
+     "precisao": 0.9964,
+     "recall": 0.7212
+    },
+    "9": {
+     "n": 333,
+     "precisao": 0.9405,
+     "recall": 0.7117
+    },
+    ":": {
+     "n": 134,
+     "precisao": 0.058,
+     "recall": 0.5672
+    },
+    ";": {
+     "n": 60,
+     "precisao": 0.2578,
+     "recall": 0.55
+    },
+    "=": {
+     "n": 136,
+     "precisao": 0.8889,
+     "recall": 0.5294
+    },
+    "?": {
+     "n": 324,
+     "precisao": 0.9553,
+     "recall": 0.5278
+    },
+    "A": {
+     "n": 125,
+     "precisao": 0.9837,
+     "recall": 0.968
+    },
+    "B": {
+     "n": 254,
+     "precisao": 1.0,
+     "recall": 0.5945
+    },
+    "C": {
+     "n": 29,
+     "precisao": 0.0798,
+     "recall": 0.5172
+    },
+    "D": {
+     "n": 29,
+     "precisao": 0.5625,
+     "recall": 0.6207
+    },
+    "E": {
+     "n": 23,
+     "precisao": 0.0724,
+     "recall": 0.6957
+    },
+    "F": {
+     "n": 31,
+     "precisao": 0.3827,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 19,
+     "precisao": 0.4444,
+     "recall": 0.4211
+    },
+    "H": {
+     "n": 47,
+     "precisao": 0.8,
+     "recall": 0.5106
+    },
+    "I": {
+     "n": 98,
+     "precisao": 0.0823,
+     "recall": 0.949
+    },
+    "J": {
+     "n": 4,
+     "precisao": 0.3333,
+     "recall": 0.5
+    },
+    "K": {
+     "n": 44,
+     "precisao": 0.1171,
+     "recall": 0.5227
+    },
+    "L": {
+     "n": 36,
+     "precisao": 0.0558,
+     "recall": 0.9722
+    },
+    "M": {
+     "n": 25,
+     "precisao": 0.8462,
+     "recall": 0.44
+    },
+    "N": {
+     "n": 40,
+     "precisao": 0.1654,
+     "recall": 0.55
+    },
+    "O": {
+     "n": 28,
+     "precisao": 0.0667,
+     "recall": 0.1071
+    },
+    "P": {
+     "n": 41,
+     "precisao": 0.8,
+     "recall": 0.5854
+    },
+    "Q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "R": {
+     "n": 35,
+     "precisao": 0.963,
+     "recall": 0.7429
+    },
+    "S": {
+     "n": 58,
+     "precisao": 0.0304,
+     "recall": 0.8621
+    },
+    "T": {
+     "n": 192,
+     "precisao": 0.278,
+     "recall": 0.9427
+    },
+    "U": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.4444
+    },
+    "V": {
+     "n": 12,
+     "precisao": 0.086,
+     "recall": 0.6667
+    },
+    "W": {
+     "n": 266,
+     "precisao": 0.2948,
+     "recall": 0.5376
+    },
+    "Y": {
+     "n": 7,
+     "precisao": 0.0565,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 5,
+     "precisao": 0.0656,
+     "recall": 0.8
+    },
+    "[": {
+     "n": 1,
+     "precisao": 0.0045,
+     "recall": 1.0
+    },
+    "]": {
+     "n": 1,
+     "precisao": 0.0005,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 4076,
+     "precisao": 0.9979,
+     "recall": 0.4659
+    },
+    "b": {
+     "n": 1193,
+     "precisao": 0.9906,
+     "recall": 0.6211
+    },
+    "c": {
+     "n": 1981,
+     "precisao": 0.7101,
+     "recall": 0.6825
+    },
+    "d": {
+     "n": 2139,
+     "precisao": 0.9885,
+     "recall": 0.5227
+    },
+    "e": {
+     "n": 6398,
+     "precisao": 0.9995,
+     "recall": 0.638
+    },
+    "f": {
+     "n": 1413,
+     "precisao": 0.7059,
+     "recall": 0.7679
+    },
+    "g": {
+     "n": 1917,
+     "precisao": 0.9599,
+     "recall": 0.699
+    },
+    "h": {
+     "n": 3319,
+     "precisao": 0.9819,
+     "recall": 0.3429
+    },
+    "i": {
+     "n": 3417,
+     "precisao": 0.9768,
+     "recall": 0.8019
+    },
+    "j": {
+     "n": 19,
+     "precisao": 0.8333,
+     "recall": 0.5263
+    },
+    "k": {
+     "n": 823,
+     "precisao": 0.95,
+     "recall": 0.9004
+    },
+    "l": {
+     "n": 1733,
+     "precisao": 0.3569,
+     "recall": 0.8748
+    },
+    "m": {
+     "n": 884,
+     "precisao": 0.8707,
+     "recall": 0.457
+    },
+    "n": {
+     "n": 3522,
+     "precisao": 0.8934,
+     "recall": 0.4901
+    },
+    "o": {
+     "n": 3517,
+     "precisao": 0.966,
+     "recall": 0.5004
+    },
+    "p": {
+     "n": 1196,
+     "precisao": 0.9985,
+     "recall": 0.5711
+    },
+    "q": {
+     "n": 121,
+     "precisao": 1.0,
+     "recall": 0.5289
+    },
+    "r": {
+     "n": 1976,
+     "precisao": 0.8631,
+     "recall": 0.4848
+    },
+    "s": {
+     "n": 3192,
+     "precisao": 0.9859,
+     "recall": 0.4831
+    },
+    "t": {
+     "n": 3746,
+     "precisao": 0.88,
+     "recall": 0.9514
+    },
+    "u": {
+     "n": 1054,
+     "precisao": 0.9852,
+     "recall": 0.4421
+    },
+    "v": {
+     "n": 572,
+     "precisao": 0.7435,
+     "recall": 0.5979
+    },
+    "w": {
+     "n": 1221,
+     "precisao": 0.9883,
+     "recall": 0.208
+    },
+    "x": {
+     "n": 548,
+     "precisao": 0.9194,
+     "recall": 0.562
+    },
+    "y": {
+     "n": 611,
+     "precisao": 0.9845,
+     "recall": 0.9345
+    },
+    "z": {
+     "n": 69,
+     "precisao": 0.0446,
+     "recall": 0.2899
+    },
+    "à": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "á": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "é": {
+     "n": 4,
+     "precisao": 0.75,
+     "recall": 0.75
+    },
+    "ü": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "Δ": {
+     "n": 40,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "–": {
+     "n": 160,
+     "precisao": 0.1343,
+     "recall": 0.0563
+    },
+    "∞": {
+     "n": 1,
+     "precisao": 0.25,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1925,
+     "precisao": 0.9964,
+     "recall": 0.5808
+    },
+    "♕": {
+     "n": 381,
+     "precisao": 0.9874,
+     "recall": 0.6194
+    },
+    "♖": {
+     "n": 1317,
+     "precisao": 0.9149,
+     "recall": 0.7593
+    },
+    "♗": {
+     "n": 167,
+     "precisao": 0.7074,
+     "recall": 0.7964
+    },
+    "♘": {
+     "n": 192,
+     "precisao": 0.9762,
+     "recall": 0.8542
+    },
+    "⨀": {
+     "n": 36,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "⩲": {
+     "n": 1,
+     "precisao": 0.0012,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.748419,
+     "auroc": 0.823412,
+     "ece": 0.183938,
+     "n": 9488
+    },
+    "figurina": {
+     "acuracia": 0.665746,
+     "auroc": 0.955922,
+     "ece": 0.216905,
+     "n": 3982
+    },
+    "letra": {
+     "acuracia": 0.602921,
+     "auroc": 0.768375,
+     "ece": 0.270336,
+     "n": 52166
+    },
+    "pontuação": {
+     "acuracia": 0.851253,
+     "auroc": 0.865551,
+     "ece": 0.054369,
+     "n": 7859
+    },
+    "símbolo": {
+     "acuracia": 0.815969,
+     "auroc": 0.808772,
+     "ece": 0.074329,
+     "n": 1027
+    }
+   },
+   "segmentacao": 177,
+   "sem_box": 3516,
+   "temperatura": 1.8251
+  },
+  "N3": {
+   "acuracia": 0.789799,
+   "auroc": 0.846553,
+   "confusao": [
+    [
+     "s→S",
+     1466
+    ],
+    [
+     "1→l",
+     1210
+    ],
+    [
+     "e→c",
+     738
+    ],
+    [
+     "o→O",
+     572
+    ],
+    [
+     "o→0",
+     482
+    ],
+    [
+     "♔→⩲",
+     402
+    ],
+    [
+     ".→*",
+     242
+    ],
+    [
+     "o→(",
+     198
+    ],
+    [
+     "x→X",
+     195
+    ],
+    [
+     "h→l",
+     193
+    ],
+    [
+     "a→1",
+     158
+    ],
+    [
+     "l→I",
+     155
+    ],
+    [
+     "m→T",
+     149
+    ],
+    [
+     "u→L",
+     147
+    ],
+    [
+     ",→.",
+     139
+    ],
+    [
+     "h→Th",
+     136
+    ],
+    [
+     "n→]",
+     136
+    ],
+    [
+     "w→W",
+     129
+    ],
+    [
+     "v→V",
+     125
+    ],
+    [
+     "w→v",
+     125
+    ]
+   ],
+   "ece": 0.116481,
+   "n": 69957,
+   "por_classe": {
+    "!": {
+     "n": 518,
+     "precisao": 0.9601,
+     "recall": 0.9749
+    },
+    "#": {
+     "n": 4,
+     "precisao": 0.3636,
+     "recall": 1.0
+    },
+    "&": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 342,
+     "precisao": 0.5518,
+     "recall": 0.9971
+    },
+    ")": {
+     "n": 341,
+     "precisao": 0.6427,
+     "recall": 0.9971
+    },
+    "*": {
+     "n": 1,
+     "precisao": 0.0034,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 843,
+     "precisao": 0.8171,
+     "recall": 0.9644
+    },
+    ",": {
+     "n": 628,
+     "precisao": 0.9738,
+     "recall": 0.4729
+    },
+    "-": {
+     "n": 293,
+     "precisao": 0.5727,
+     "recall": 0.215
+    },
+    ".": {
+     "n": 4848,
+     "precisao": 0.9249,
+     "recall": 0.9177
+    },
+    "/": {
+     "n": 38,
+     "precisao": 0.5312,
+     "recall": 0.8947
+    },
+    "0": {
+     "n": 212,
+     "precisao": 0.1903,
+     "recall": 0.5377
+    },
+    "1": {
+     "n": 1739,
+     "precisao": 0.4519,
+     "recall": 0.2105
+    },
+    "2": {
+     "n": 958,
+     "precisao": 0.9923,
+     "recall": 0.9468
+    },
+    "3": {
+     "n": 1012,
+     "precisao": 0.9795,
+     "recall": 0.9457
+    },
+    "4": {
+     "n": 1116,
+     "precisao": 0.9897,
+     "recall": 0.9516
+    },
+    "5": {
+     "n": 1161,
+     "precisao": 1.0,
+     "recall": 0.9423
+    },
+    "6": {
+     "n": 1097,
+     "precisao": 0.998,
+     "recall": 0.9134
+    },
+    "7": {
+     "n": 951,
+     "precisao": 0.9978,
+     "recall": 0.9642
+    },
+    "8": {
+     "n": 736,
+     "precisao": 0.9657,
+     "recall": 0.9185
+    },
+    "9": {
+     "n": 343,
+     "precisao": 0.9676,
+     "recall": 0.9592
+    },
+    ":": {
+     "n": 129,
+     "precisao": 0.3632,
+     "recall": 0.5659
+    },
+    ";": {
+     "n": 57,
+     "precisao": 0.6078,
+     "recall": 0.5439
+    },
+    "=": {
+     "n": 145,
+     "precisao": 0.8537,
+     "recall": 0.4828
+    },
+    "?": {
+     "n": 323,
+     "precisao": 0.9689,
+     "recall": 0.7709
+    },
+    "A": {
+     "n": 118,
+     "precisao": 0.9573,
+     "recall": 0.9492
+    },
+    "B": {
+     "n": 252,
+     "precisao": 0.9956,
+     "recall": 0.9008
+    },
+    "C": {
+     "n": 26,
+     "precisao": 0.34,
+     "recall": 0.6538
+    },
+    "D": {
+     "n": 28,
+     "precisao": 0.2143,
+     "recall": 0.4286
+    },
+    "E": {
+     "n": 23,
+     "precisao": 0.55,
+     "recall": 0.9565
+    },
+    "F": {
+     "n": 27,
+     "precisao": 0.5319,
+     "recall": 0.9259
+    },
+    "G": {
+     "n": 19,
+     "precisao": 0.6842,
+     "recall": 0.6842
+    },
+    "H": {
+     "n": 50,
+     "precisao": 0.7561,
+     "recall": 0.62
+    },
+    "I": {
+     "n": 94,
+     "precisao": 0.1707,
+     "recall": 0.8936
+    },
+    "J": {
+     "n": 3,
+     "precisao": 0.6,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 42,
+     "precisao": 0.8125,
+     "recall": 0.5952
+    },
+    "L": {
+     "n": 37,
+     "precisao": 0.1549,
+     "recall": 0.8919
+    },
+    "M": {
+     "n": 27,
+     "precisao": 0.5417,
+     "recall": 0.4815
+    },
+    "N": {
+     "n": 38,
+     "precisao": 0.3433,
+     "recall": 0.6053
+    },
+    "O": {
+     "n": 26,
+     "precisao": 0.0033,
+     "recall": 0.0769
+    },
+    "P": {
+     "n": 38,
+     "precisao": 0.7111,
+     "recall": 0.8421
+    },
+    "Q": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 34,
+     "precisao": 0.931,
+     "recall": 0.7941
+    },
+    "S": {
+     "n": 61,
+     "precisao": 0.0323,
+     "recall": 0.8033
+    },
+    "T": {
+     "n": 182,
+     "precisao": 0.4308,
+     "recall": 0.9231
+    },
+    "U": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 0.7273
+    },
+    "V": {
+     "n": 16,
+     "precisao": 0.0598,
+     "recall": 0.875
+    },
+    "W": {
+     "n": 256,
+     "precisao": 0.5252,
+     "recall": 0.6914
+    },
+    "Y": {
+     "n": 5,
+     "precisao": 0.4167,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 6,
+     "precisao": 0.0816,
+     "recall": 0.6667
+    },
+    "[": {
+     "n": 1,
+     "precisao": 0.0213,
+     "recall": 1.0
+    },
+    "]": {
+     "n": 1,
+     "precisao": 0.0044,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 3970,
+     "precisao": 0.9969,
+     "recall": 0.7975
+    },
+    "b": {
+     "n": 1116,
+     "precisao": 0.9858,
+     "recall": 0.8728
+    },
+    "c": {
+     "n": 1772,
+     "precisao": 0.6896,
+     "recall": 0.9453
+    },
+    "d": {
+     "n": 1957,
+     "precisao": 0.9971,
+     "recall": 0.8891
+    },
+    "e": {
+     "n": 5740,
+     "precisao": 0.9991,
+     "recall": 0.7913
+    },
+    "f": {
+     "n": 1299,
+     "precisao": 0.9093,
+     "recall": 0.8414
+    },
+    "g": {
+     "n": 1813,
+     "precisao": 0.9738,
+     "recall": 0.9228
+    },
+    "h": {
+     "n": 3105,
+     "precisao": 0.9869,
+     "recall": 0.7546
+    },
+    "i": {
+     "n": 3165,
+     "precisao": 0.9698,
+     "recall": 0.9548
+    },
+    "j": {
+     "n": 14,
+     "precisao": 0.9,
+     "recall": 0.6429
+    },
+    "k": {
+     "n": 743,
+     "precisao": 0.9777,
+     "recall": 0.9462
+    },
+    "l": {
+     "n": 1631,
+     "precisao": 0.4779,
+     "recall": 0.8547
+    },
+    "m": {
+     "n": 838,
+     "precisao": 0.8878,
+     "recall": 0.4344
+    },
+    "n": {
+     "n": 3260,
+     "precisao": 0.9578,
+     "recall": 0.8071
+    },
+    "o": {
+     "n": 3167,
+     "precisao": 0.9526,
+     "recall": 0.4695
+    },
+    "p": {
+     "n": 1073,
+     "precisao": 0.9876,
+     "recall": 0.8145
+    },
+    "q": {
+     "n": 103,
+     "precisao": 0.9789,
+     "recall": 0.9029
+    },
+    "r": {
+     "n": 1828,
+     "precisao": 0.9545,
+     "recall": 0.8714
+    },
+    "s": {
+     "n": 2776,
+     "precisao": 0.988,
+     "recall": 0.4161
+    },
+    "t": {
+     "n": 3295,
+     "precisao": 0.9646,
+     "recall": 0.9581
+    },
+    "u": {
+     "n": 972,
+     "precisao": 0.9778,
+     "recall": 0.7263
+    },
+    "v": {
+     "n": 536,
+     "precisao": 0.7278,
+     "recall": 0.6586
+    },
+    "w": {
+     "n": 1160,
+     "precisao": 0.9179,
+     "recall": 0.5302
+    },
+    "x": {
+     "n": 522,
+     "precisao": 0.9267,
+     "recall": 0.5326
+    },
+    "y": {
+     "n": 572,
+     "precisao": 0.987,
+     "recall": 0.9318
+    },
+    "z": {
+     "n": 80,
+     "precisao": 0.1826,
+     "recall": 0.2625
+    },
+    "à": {
+     "n": 2,
+     "precisao": 0.2857,
+     "recall": 1.0
+    },
+    "á": {
+     "n": 1,
+     "precisao": 0.0909,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 2,
+     "precisao": 0.5,
+     "recall": 0.5
+    },
+    "é": {
+     "n": 2,
+     "precisao": 0.1538,
+     "recall": 1.0
+    },
+    "ü": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Δ": {
+     "n": 40,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "–": {
+     "n": 176,
+     "precisao": 0.3558,
+     "recall": 0.3295
+    },
+    "∞": {
+     "n": 1,
+     "precisao": 0.0625,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1906,
+     "precisao": 0.9616,
+     "recall": 0.671
+    },
+    "♕": {
+     "n": 377,
+     "precisao": 0.7263,
+     "recall": 0.9363
+    },
+    "♖": {
+     "n": 1290,
+     "precisao": 0.9119,
+     "recall": 0.9388
+    },
+    "♗": {
+     "n": 166,
+     "precisao": 0.5973,
+     "recall": 0.8072
+    },
+    "♘": {
+     "n": 192,
+     "precisao": 0.936,
+     "recall": 0.9896
+    },
+    "⨀": {
+     "n": 34,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "⩲": {
+     "n": 1,
+     "precisao": 0.0024,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.796139,
+     "auroc": 0.869676,
+     "ece": 0.148033,
+     "n": 9325
+    },
+    "figurina": {
+     "acuracia": 0.805647,
+     "auroc": 0.962089,
+     "ece": 0.133031,
+     "n": 3931
+    },
+    "letra": {
+     "acuracia": 0.778077,
+     "auroc": 0.840407,
+     "ece": 0.122053,
+     "n": 47976
+    },
+    "pontuação": {
+     "acuracia": 0.837167,
+     "auroc": 0.85966,
+     "ece": 0.040522,
+     "n": 7695
+    },
+    "símbolo": {
+     "acuracia": 0.864078,
+     "auroc": 0.82821,
+     "ece": 0.081986,
+     "n": 1030
+    }
+   },
+   "segmentacao": 167,
+   "sem_box": 8091,
+   "temperatura": 1.8251
+  },
+  "N4_134": {
+   "acuracia": 0.904254,
+   "auroc": 0.869288,
+   "confusao": [
+    [
+     "l→1",
+     857
+    ],
+    [
+     "o→0",
+     780
+    ],
+    [
+     "1→l",
+     598
+    ],
+    [
+     "e→c",
+     571
+    ],
+    [
+     "m→I",
+     487
+    ],
+    [
+     "♔→⩲",
+     311
+    ],
+    [
+     ".→-",
+     276
+    ],
+    [
+     ",→'",
+     253
+    ],
+    [
+     "s→S",
+     242
+    ],
+    [
+     "♔→♖",
+     170
+    ],
+    [
+     "–→—",
+     153
+    ],
+    [
+     "w→W",
+     136
+    ],
+    [
+     "W→w",
+     135
+    ],
+    [
+     "m→T",
+     108
+    ],
+    [
+     "f→fi",
+     95
+    ],
+    [
+     "f→ft",
+     80
+    ],
+    [
+     "n→1",
+     80
+    ],
+    [
+     "m→n",
+     75
+    ],
+    [
+     "-→–",
+     72
+    ],
+    [
+     "h→1",
+     72
+    ]
+   ],
+   "ece": 0.037201,
+   "n": 76546,
+   "por_classe": {
+    "!": {
+     "n": 520,
+     "precisao": 1.0,
+     "recall": 0.9923
+    },
+    "#": {
+     "n": 4,
+     "precisao": 0.8,
+     "recall": 1.0
+    },
+    "&": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 345,
+     "precisao": 0.9426,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 342,
+     "precisao": 0.9193,
+     "recall": 0.8655
+    },
+    "*": {
+     "n": 1,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "+": {
+     "n": 846,
+     "precisao": 0.9976,
+     "recall": 0.9905
+    },
+    ",": {
+     "n": 685,
+     "precisao": 0.9841,
+     "recall": 0.6307
+    },
+    "-": {
+     "n": 314,
+     "precisao": 0.3978,
+     "recall": 0.5828
+    },
+    ".": {
+     "n": 4955,
+     "precisao": 0.9938,
+     "recall": 0.931
+    },
+    "/": {
+     "n": 36,
+     "precisao": 0.973,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 209,
+     "precisao": 0.205,
+     "recall": 0.9904
+    },
+    "1": {
+     "n": 1728,
+     "precisao": 0.4791,
+     "recall": 0.6175
+    },
+    "2": {
+     "n": 1017,
+     "precisao": 0.998,
+     "recall": 0.9951
+    },
+    "3": {
+     "n": 1054,
+     "precisao": 0.9981,
+     "recall": 0.9763
+    },
+    "4": {
+     "n": 1178,
+     "precisao": 0.9891,
+     "recall": 0.9975
+    },
+    "5": {
+     "n": 1197,
+     "precisao": 0.9992,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 1138,
+     "precisao": 1.0,
+     "recall": 0.9982
+    },
+    "7": {
+     "n": 958,
+     "precisao": 1.0,
+     "recall": 0.9969
+    },
+    "8": {
+     "n": 766,
+     "precisao": 1.0,
+     "recall": 0.9948
+    },
+    "9": {
+     "n": 327,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 134,
+     "precisao": 0.8966,
+     "recall": 0.7761
+    },
+    ";": {
+     "n": 60,
+     "precisao": 0.9649,
+     "recall": 0.9167
+    },
+    "=": {
+     "n": 148,
+     "precisao": 0.9136,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 324,
+     "precisao": 1.0,
+     "recall": 0.9907
+    },
+    "A": {
+     "n": 120,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 250,
+     "precisao": 1.0,
+     "recall": 0.996
+    },
+    "C": {
+     "n": 27,
+     "precisao": 0.8889,
+     "recall": 0.8889
+    },
+    "D": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 0.6207
+    },
+    "E": {
+     "n": 23,
+     "precisao": 0.9583,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 17,
+     "precisao": 0.6471,
+     "recall": 0.6471
+    },
+    "H": {
+     "n": 49,
+     "precisao": 0.9118,
+     "recall": 0.6327
+    },
+    "I": {
+     "n": 96,
+     "precisao": 0.1399,
+     "recall": 0.9792
+    },
+    "J": {
+     "n": 3,
+     "precisao": 0.1667,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 40,
+     "precisao": 0.9714,
+     "recall": 0.85
+    },
+    "L": {
+     "n": 36,
+     "precisao": 0.973,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 24,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 38,
+     "precisao": 0.4615,
+     "recall": 0.4737
+    },
+    "O": {
+     "n": 28,
+     "precisao": 0.7895,
+     "recall": 0.5357
+    },
+    "P": {
+     "n": 42,
+     "precisao": 0.9459,
+     "recall": 0.8333
+    },
+    "Q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "R": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 0.9394
+    },
+    "S": {
+     "n": 60,
+     "precisao": 0.1769,
+     "recall": 0.8667
+    },
+    "T": {
+     "n": 192,
+     "precisao": 0.5319,
+     "recall": 1.0
+    },
+    "U": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 0.6
+    },
+    "V": {
+     "n": 11,
+     "precisao": 0.6111,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 266,
+     "precisao": 0.4769,
+     "recall": 0.4662
+    },
+    "Y": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 5,
+     "precisao": 0.1515,
+     "recall": 1.0
+    },
+    "[": {
+     "n": 1,
+     "precisao": 0.0714,
+     "recall": 1.0
+    },
+    "]": {
+     "n": 1,
+     "precisao": 0.0079,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 4472,
+     "precisao": 0.9998,
+     "recall": 0.9902
+    },
+    "b": {
+     "n": 1190,
+     "precisao": 0.9932,
+     "recall": 0.984
+    },
+    "c": {
+     "n": 2021,
+     "precisao": 0.7782,
+     "recall": 0.998
+    },
+    "d": {
+     "n": 2137,
+     "precisao": 1.0,
+     "recall": 0.992
+    },
+    "e": {
+     "n": 6496,
+     "precisao": 1.0,
+     "recall": 0.9116
+    },
+    "f": {
+     "n": 1681,
+     "precisao": 0.9584,
+     "recall": 0.8775
+    },
+    "g": {
+     "n": 1930,
+     "precisao": 0.9928,
+     "recall": 0.9995
+    },
+    "h": {
+     "n": 3315,
+     "precisao": 0.9991,
+     "recall": 0.9605
+    },
+    "i": {
+     "n": 3551,
+     "precisao": 0.9902,
+     "recall": 0.9989
+    },
+    "j": {
+     "n": 19,
+     "precisao": 0.9474,
+     "recall": 0.9474
+    },
+    "k": {
+     "n": 816,
+     "precisao": 1.0,
+     "recall": 0.973
+    },
+    "l": {
+     "n": 1752,
+     "precisao": 0.5562,
+     "recall": 0.4663
+    },
+    "m": {
+     "n": 886,
+     "precisao": 0.9583,
+     "recall": 0.0779
+    },
+    "n": {
+     "n": 3684,
+     "precisao": 0.9781,
+     "recall": 0.9357
+    },
+    "o": {
+     "n": 3530,
+     "precisao": 0.9989,
+     "recall": 0.7663
+    },
+    "p": {
+     "n": 1195,
+     "precisao": 0.9924,
+     "recall": 0.9774
+    },
+    "q": {
+     "n": 121,
+     "precisao": 0.9831,
+     "recall": 0.9587
+    },
+    "r": {
+     "n": 2401,
+     "precisao": 0.9588,
+     "recall": 0.9121
+    },
+    "s": {
+     "n": 3246,
+     "precisao": 0.9973,
+     "recall": 0.9239
+    },
+    "t": {
+     "n": 4012,
+     "precisao": 0.9774,
+     "recall": 0.9831
+    },
+    "u": {
+     "n": 1071,
+     "precisao": 0.9871,
+     "recall": 0.9253
+    },
+    "v": {
+     "n": 563,
+     "precisao": 0.9981,
+     "recall": 0.9467
+    },
+    "w": {
+     "n": 1232,
+     "precisao": 0.8891,
+     "recall": 0.8782
+    },
+    "x": {
+     "n": 579,
+     "precisao": 0.9866,
+     "recall": 0.8895
+    },
+    "y": {
+     "n": 608,
+     "precisao": 0.9642,
+     "recall": 0.9753
+    },
+    "z": {
+     "n": 90,
+     "precisao": 0.9839,
+     "recall": 0.6778
+    },
+    "à": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "á": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "é": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "ü": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "Δ": {
+     "n": 40,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "–": {
+     "n": 155,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "∞": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1925,
+     "precisao": 0.9993,
+     "recall": 0.7205
+    },
+    "♕": {
+     "n": 381,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 1317,
+     "precisao": 0.8857,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 167,
+     "precisao": 0.8477,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 192,
+     "precisao": 0.9897,
+     "recall": 1.0
+    },
+    "⨀": {
+     "n": 36,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "⩲": {
+     "n": 1,
+     "precisao": 0.0032,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.926348,
+     "auroc": 0.918148,
+     "ece": 0.038784,
+     "n": 9572
+    },
+    "figurina": {
+     "acuracia": 0.864892,
+     "auroc": 0.936215,
+     "ece": 0.099478,
+     "n": 3982
+    },
+    "letra": {
+     "acuracia": 0.906235,
+     "auroc": 0.863103,
+     "ece": 0.042839,
+     "n": 54082
+    },
+    "pontuação": {
+     "acuracia": 0.876905,
+     "auroc": 0.868856,
+     "ece": 0.039147,
+     "n": 7872
+    },
+    "símbolo": {
+     "acuracia": 0.955684,
+     "auroc": 0.90842,
+     "ece": 0.085376,
+     "n": 1038
+    }
+   },
+   "segmentacao": 178,
+   "sem_box": 1491,
+   "temperatura": 1.8251
+  },
+  "N4_150": {
+   "acuracia": 0.930955,
+   "auroc": 0.869071,
+   "confusao": [
+    [
+     "l→1",
+     853
+    ],
+    [
+     "m→I",
+     693
+    ],
+    [
+     "o→0",
+     472
+    ],
+    [
+     "1→l",
+     390
+    ],
+    [
+     "♔→♖",
+     305
+    ],
+    [
+     "♔→⩲",
+     267
+    ],
+    [
+     "W→w",
+     182
+    ],
+    [
+     ",→'",
+     148
+    ],
+    [
+     "–→—",
+     139
+    ],
+    [
+     "m→r",
+     137
+    ],
+    [
+     "t→f",
+     109
+    ],
+    [
+     "f→fi",
+     95
+    ],
+    [
+     "-→–",
+     78
+    ],
+    [
+     ":→.",
+     70
+    ],
+    [
+     "u→1",
+     69
+    ],
+    [
+     "-→—",
+     64
+    ],
+    [
+     "f→ft",
+     64
+    ],
+    [
+     "=→:",
+     61
+    ],
+    [
+     "r→rt",
+     60
+    ],
+    [
+     "n→1",
+     55
+    ]
+   ],
+   "ece": 0.039619,
+   "n": 76660,
+   "por_classe": {
+    "!": {
+     "n": 520,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "#": {
+     "n": 4,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "&": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 344,
+     "precisao": 0.8821,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 342,
+     "precisao": 0.9856,
+     "recall": 1.0
+    },
+    "*": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "+": {
+     "n": 846,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 687,
+     "precisao": 0.9712,
+     "recall": 0.7846
+    },
+    "-": {
+     "n": 317,
+     "precisao": 0.9358,
+     "recall": 0.5521
+    },
+    ".": {
+     "n": 4959,
+     "precisao": 0.9861,
+     "recall": 1.0
+    },
+    "/": {
+     "n": 38,
+     "precisao": 0.9744,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 209,
+     "precisao": 0.2977,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 1733,
+     "precisao": 0.5648,
+     "recall": 0.7675
+    },
+    "2": {
+     "n": 1019,
+     "precisao": 0.999,
+     "recall": 0.9912
+    },
+    "3": {
+     "n": 1057,
+     "precisao": 1.0,
+     "recall": 0.9801
+    },
+    "4": {
+     "n": 1178,
+     "precisao": 0.9941,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 1198,
+     "precisao": 0.9934,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 1138,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 958,
+     "precisao": 1.0,
+     "recall": 0.9916
+    },
+    "8": {
+     "n": 768,
+     "precisao": 1.0,
+     "recall": 0.9922
+    },
+    "9": {
+     "n": 331,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 134,
+     "precisao": 0.4444,
+     "recall": 0.4776
+    },
+    ";": {
+     "n": 60,
+     "precisao": 0.7213,
+     "recall": 0.7333
+    },
+    "=": {
+     "n": 148,
+     "precisao": 0.8131,
+     "recall": 0.5878
+    },
+    "?": {
+     "n": 324,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 121,
+     "precisao": 1.0,
+     "recall": 0.9835
+    },
+    "B": {
+     "n": 254,
+     "precisao": 1.0,
+     "recall": 0.9961
+    },
+    "C": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 0.9259
+    },
+    "D": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 0.5172
+    },
+    "E": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 0.9565
+    },
+    "F": {
+     "n": 28,
+     "precisao": 0.4902,
+     "recall": 0.8929
+    },
+    "G": {
+     "n": 16,
+     "precisao": 0.7143,
+     "recall": 0.3125
+    },
+    "H": {
+     "n": 51,
+     "precisao": 1.0,
+     "recall": 0.2353
+    },
+    "I": {
+     "n": 97,
+     "precisao": 0.1107,
+     "recall": 1.0
+    },
+    "J": {
+     "n": 4,
+     "precisao": 0.5714,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 44,
+     "precisao": 1.0,
+     "recall": 0.3182
+    },
+    "L": {
+     "n": 36,
+     "precisao": 0.9474,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 25,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 37,
+     "precisao": 0.2143,
+     "recall": 0.1622
+    },
+    "O": {
+     "n": 28,
+     "precisao": 0.5,
+     "recall": 0.2143
+    },
+    "P": {
+     "n": 42,
+     "precisao": 0.9512,
+     "recall": 0.9286
+    },
+    "Q": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "R": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 0.697
+    },
+    "S": {
+     "n": 59,
+     "precisao": 0.873,
+     "recall": 0.9322
+    },
+    "T": {
+     "n": 192,
+     "precisao": 0.8051,
+     "recall": 0.9896
+    },
+    "U": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 0.1
+    },
+    "V": {
+     "n": 11,
+     "precisao": 0.2273,
+     "recall": 0.9091
+    },
+    "W": {
+     "n": 265,
+     "precisao": 0.9355,
+     "recall": 0.2189
+    },
+    "Y": {
+     "n": 5,
+     "precisao": 0.8333,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 5,
+     "precisao": 0.2381,
+     "recall": 1.0
+    },
+    "[": {
+     "n": 1,
+     "precisao": 0.3333,
+     "recall": 1.0
+    },
+    "]": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 4478,
+     "precisao": 0.9998,
+     "recall": 0.9973
+    },
+    "b": {
+     "n": 1190,
+     "precisao": 0.9983,
+     "recall": 0.9891
+    },
+    "c": {
+     "n": 2020,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 2142,
+     "precisao": 1.0,
+     "recall": 0.9939
+    },
+    "e": {
+     "n": 6500,
+     "precisao": 1.0,
+     "recall": 0.9998
+    },
+    "f": {
+     "n": 1690,
+     "precisao": 0.9255,
+     "recall": 0.8899
+    },
+    "g": {
+     "n": 1931,
+     "precisao": 0.9995,
+     "recall": 0.9984
+    },
+    "h": {
+     "n": 3314,
+     "precisao": 0.9997,
+     "recall": 0.9792
+    },
+    "i": {
+     "n": 3561,
+     "precisao": 0.9952,
+     "recall": 0.9994
+    },
+    "j": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 815,
+     "precisao": 1.0,
+     "recall": 0.9411
+    },
+    "l": {
+     "n": 1754,
+     "precisao": 0.6697,
+     "recall": 0.5108
+    },
+    "m": {
+     "n": 888,
+     "precisao": 1.0,
+     "recall": 0.0507
+    },
+    "n": {
+     "n": 3691,
+     "precisao": 0.9986,
+     "recall": 0.9507
+    },
+    "o": {
+     "n": 3539,
+     "precisao": 1.0,
+     "recall": 0.8658
+    },
+    "p": {
+     "n": 1197,
+     "precisao": 1.0,
+     "recall": 0.9749
+    },
+    "q": {
+     "n": 121,
+     "precisao": 1.0,
+     "recall": 0.9587
+    },
+    "r": {
+     "n": 2413,
+     "precisao": 0.9292,
+     "recall": 0.9295
+    },
+    "s": {
+     "n": 3245,
+     "precisao": 0.9988,
+     "recall": 0.9975
+    },
+    "t": {
+     "n": 4022,
+     "precisao": 0.9836,
+     "recall": 0.9702
+    },
+    "u": {
+     "n": 1071,
+     "precisao": 0.998,
+     "recall": 0.9244
+    },
+    "v": {
+     "n": 565,
+     "precisao": 0.9928,
+     "recall": 0.9717
+    },
+    "w": {
+     "n": 1232,
+     "precisao": 0.8701,
+     "recall": 0.9894
+    },
+    "x": {
+     "n": 579,
+     "precisao": 0.9965,
+     "recall": 0.9948
+    },
+    "y": {
+     "n": 607,
+     "precisao": 0.9949,
+     "recall": 0.9703
+    },
+    "z": {
+     "n": 92,
+     "precisao": 0.962,
+     "recall": 0.8261
+    },
+    "à": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "á": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "é": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ü": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Δ": {
+     "n": 40,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "–": {
+     "n": 155,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "∞": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1925,
+     "precisao": 0.9985,
+     "recall": 0.7029
+    },
+    "♕": {
+     "n": 381,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 1317,
+     "precisao": 0.812,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 167,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 192,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "⨀": {
+     "n": 36,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "⩲": {
+     "n": 1,
+     "precisao": 0.0037,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.953384,
+     "auroc": 0.852156,
+     "ece": 0.06177,
+     "n": 9589
+    },
+    "figurina": {
+     "acuracia": 0.856354,
+     "auroc": 0.99984,
+     "ece": 0.088935,
+     "n": 3982
+    },
+    "letra": {
+     "acuracia": 0.932728,
+     "auroc": 0.855107,
+     "ece": 0.041013,
+     "n": 54168
+    },
+    "pontuação": {
+     "acuracia": 0.932631,
+     "auroc": 0.851631,
+     "ece": 0.035321,
+     "n": 7882
+    },
+    "símbolo": {
+     "acuracia": 0.904716,
+     "auroc": 0.757393,
+     "ece": 0.032983,
+     "n": 1039
+    }
+   },
+   "segmentacao": 178,
+   "sem_box": 1377,
+   "temperatura": 1.8251
+  }
+ },
+ "paginas": "dev",
+ "peso": "6b613d072843194d",
+ "rotuladas": {
+  "A Matter of Endgame Technique – Jacob Aagaard_pg100.png": {
+   "acuracia": 0.957011,
+   "auroc": 0.869824,
+   "confusao": [
+    [
+     "m→I",
+     13
+    ],
+    [
+     "Th→T",
+     4
+    ],
+    [
+     "m→r",
+     4
+    ],
+    [
+     "M→N",
+     2
+    ],
+    [
+     "Wh→W",
+     2
+    ],
+    [
+     "N→r",
+     1
+    ],
+    [
+     "O→)",
+     1
+    ],
+    [
+     "al→a",
+     1
+    ],
+    [
+     "a→al",
+     1
+    ],
+    [
+     "f2→2",
+     1
+    ],
+    [
+     "f3→3",
+     1
+    ],
+    [
+     "f5→5",
+     1
+    ],
+    [
+     "f7→7",
+     1
+    ],
+    [
+     "ffi→f",
+     1
+    ],
+    [
+     "ffi→t",
+     1
+    ],
+    [
+     "g→#",
+     1
+    ],
+    [
+     "g→gu",
+     1
+    ],
+    [
+     "u→a",
+     1
+    ],
+    [
+     "w→W",
+     1
+    ],
+    [
+     "½→h",
+     1
+    ]
+   ],
+   "ece": 0.030703,
+   "n": 977,
+   "por_classe": {
+    "!": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ".": {
+     "n": 57,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "2": {
+     "n": 19,
+     "precisao": 0.95,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 15,
+     "precisao": 0.9375,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 15,
+     "precisao": 0.9375,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 14,
+     "precisao": 0.9333,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 1,
+     "precisao": 0.0714,
+     "recall": 1.0
+    },
+    "J": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 1,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "O": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "R": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Th": {
+     "n": 4,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "Wh": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "a": {
+     "n": 59,
+     "precisao": 0.9667,
+     "recall": 0.9831
+    },
+    "al": {
+     "n": 2,
+     "precisao": 0.5,
+     "recall": 0.5
+    },
+    "b": {
+     "n": 12,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 76,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 14,
+     "precisao": 0.9333,
+     "recall": 1.0
+    },
+    "f2": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "f3": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "f5": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "f7": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "ff": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ffi": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "fi": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 48,
+     "precisao": 1.0,
+     "recall": 0.9583
+    },
+    "g6": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 35,
+     "precisao": 0.9722,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 50,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 30,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 0.0556
+    },
+    "n": {
+     "n": 45,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 31,
+     "precisao": 0.8611,
+     "recall": 1.0
+    },
+    "ry": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 34,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 49,
+     "precisao": 0.98,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 0.9615
+    },
+    "v": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 0.9444
+    },
+    "x": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "z": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "½": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "—": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "△": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 0.9655
+    },
+    "♗": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "✝": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.006485,
+     "n": 138
+    },
+    "figurina": {
+     "acuracia": 0.980769,
+     "auroc": 0.960784,
+     "ece": 0.045272,
+     "n": 52
+    },
+    "letra": {
+     "acuracia": 0.94507,
+     "auroc": 0.855325,
+     "ece": 0.041444,
+     "n": 710
+    },
+    "pontuação": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.007863,
+     "n": 67
+    },
+    "símbolo": {
+     "acuracia": 0.8,
+     "auroc": 1.0,
+     "ece": 0.069812,
+     "n": 10
+    }
+   },
+   "segmentacao": 2,
+   "sem_box": 8,
+   "temperatura": 1.8251
+  },
+  "AAGAARD - Practical Chess Defence.png": {
+   "acuracia": 0.96633,
+   "auroc": 0.811847,
+   "confusao": [
+    [
+     "m→I",
+     3
+    ],
+    [
+     "D→)",
+     2
+    ],
+    [
+     "E→I",
+     2
+    ],
+    [
+     "M→N",
+     1
+    ],
+    [
+     "k→=",
+     1
+    ],
+    [
+     "m→r",
+     1
+    ]
+   ],
+   "ece": 0.019464,
+   "n": 297,
+   "por_classe": {
+    "!": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "2": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "C": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "E": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 0.3333
+    },
+    "F": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 3,
+     "precisao": 0.375,
+     "recall": 1.0
+    },
+    "L": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "O": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "U": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 32,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "l": {
+     "n": 15,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 0.2
+    },
+    "n": {
+     "n": 15,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 10,
+     "precisao": 0.9091,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 15,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.010089,
+     "n": 54
+    },
+    "letra": {
+     "acuracia": 0.958506,
+     "auroc": 0.798701,
+     "ece": 0.022955,
+     "n": 241
+    },
+    "pontuação": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.0,
+     "n": 2
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 0,
+   "temperatura": 1.8251
+  },
+  "AAGAARD - Practical Chess Defence_pg11.png": {
+   "acuracia": 0.960247,
+   "auroc": 0.877543,
+   "confusao": [
+    [
+     "m→n",
+     9
+    ],
+    [
+     "u→i",
+     5
+    ],
+    [
+     "P→p",
+     3
+    ],
+    [
+     ",→'",
+     2
+    ],
+    [
+     "M→N",
+     2
+    ],
+    [
+     "f→g6",
+     2
+    ],
+    [
+     "'→,",
+     1
+    ],
+    [
+     "0→o",
+     1
+    ],
+    [
+     "6→c6",
+     1
+    ],
+    [
+     "D→)",
+     1
+    ],
+    [
+     "H→I",
+     1
+    ],
+    [
+     "e→d",
+     1
+    ],
+    [
+     "e→⩲",
+     1
+    ],
+    [
+     "f→2",
+     1
+    ],
+    [
+     "f→f6",
+     1
+    ],
+    [
+     "f→fi",
+     1
+    ],
+    [
+     "f→fr",
+     1
+    ],
+    [
+     "f→ft",
+     1
+    ],
+    [
+     "g→gu",
+     1
+    ],
+    [
+     "h→i",
+     1
+    ]
+   ],
+   "ece": 0.020582,
+   "n": 1132,
+   "por_classe": {
+    "'": {
+     "n": 1,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    ",": {
+     "n": 8,
+     "precisao": 0.8571,
+     "recall": 0.75
+    },
+    ".": {
+     "n": 25,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "1": {
+     "n": 10,
+     "precisao": 0.9091,
+     "recall": 1.0
+    },
+    "2": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 0.6667
+    },
+    "7": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "C": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "H": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "I": {
+     "n": 7,
+     "precisao": 0.875,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 3,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "P": {
+     "n": 3,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "Q": {
+     "n": 5,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 4,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 82,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 32,
+     "precisao": 0.9697,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 123,
+     "precisao": 1.0,
+     "recall": 0.9837
+    },
+    "f": {
+     "n": 30,
+     "precisao": 1.0,
+     "recall": 0.7667
+    },
+    "g": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 0.9583
+    },
+    "h": {
+     "n": 56,
+     "precisao": 1.0,
+     "recall": 0.9643
+    },
+    "i": {
+     "n": 80,
+     "precisao": 0.9302,
+     "recall": 1.0
+    },
+    "j": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 0.9444
+    },
+    "l": {
+     "n": 32,
+     "precisao": 0.9697,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 20,
+     "precisao": 1.0,
+     "recall": 0.55
+    },
+    "n": {
+     "n": 66,
+     "precisao": 0.875,
+     "recall": 0.9545
+    },
+    "o": {
+     "n": 89,
+     "precisao": 0.9889,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 17,
+     "precisao": 0.85,
+     "recall": 1.0
+    },
+    "q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 0.973
+    },
+    "s": {
+     "n": 73,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 94,
+     "precisao": 1.0,
+     "recall": 0.9894
+    },
+    "u": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 0.7727
+    },
+    "v": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 29,
+     "precisao": 0.9655,
+     "recall": 0.9655
+    },
+    "x": {
+     "n": 10,
+     "precisao": 0.9091,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "z": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "✝": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.941176,
+     "auroc": 0.96875,
+     "ece": 0.056376,
+     "n": 34
+    },
+    "letra": {
+     "acuracia": 0.962264,
+     "auroc": 0.868223,
+     "ece": 0.021675,
+     "n": 1060
+    },
+    "pontuação": {
+     "acuracia": 0.916667,
+     "auroc": 0.954545,
+     "ece": 0.08963,
+     "n": 36
+    },
+    "símbolo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.000194,
+     "n": 2
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 14,
+   "temperatura": 1.8251
+  },
+  "Aagaard, Jacob - Grandmaster versus Amateur_pg012.png": {
+   "acuracia": 0.961802,
+   "auroc": 0.909046,
+   "confusao": [
+    [
+     "m→I",
+     41
+    ],
+    [
+     "Th→I",
+     6
+    ],
+    [
+     "'→,",
+     4
+    ],
+    [
+     "ff→f",
+     4
+    ],
+    [
+     "H→T",
+     2
+    ],
+    [
+     "-→.",
+     1
+    ],
+    [
+     "-→–",
+     1
+    ],
+    [
+     "0→O",
+     1
+    ],
+    [
+     "D→I",
+     1
+    ],
+    [
+     "G→(",
+     1
+    ],
+    [
+     "K→(",
+     1
+    ],
+    [
+     "O→o",
+     1
+    ],
+    [
+     "T→I",
+     1
+    ],
+    [
+     "am→a",
+     1
+    ],
+    [
+     "an→a",
+     1
+    ],
+    [
+     "as→a",
+     1
+    ],
+    [
+     "b→E",
+     1
+    ],
+    [
+     "e→be",
+     1
+    ],
+    [
+     "f1→1",
+     1
+    ],
+    [
+     "f3→3",
+     1
+    ]
+   ],
+   "ece": 0.021962,
+   "n": 2042,
+   "por_classe": {
+    "!": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 6,
+     "precisao": 0.6667,
+     "recall": 0.3333
+    },
+    ",": {
+     "n": 19,
+     "precisao": 0.8261,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    ".": {
+     "n": 59,
+     "precisao": 0.9833,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 0.9444
+    },
+    "1": {
+     "n": 20,
+     "precisao": 0.9524,
+     "recall": 1.0
+    },
+    "2": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 8,
+     "precisao": 0.8889,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "C": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "E": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "H": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "I": {
+     "n": 9,
+     "precisao": 0.1552,
+     "recall": 1.0
+    },
+    "J": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "O": {
+     "n": 1,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "S": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 2,
+     "precisao": 0.3333,
+     "recall": 0.5
+    },
+    "Th": {
+     "n": 6,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "W": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 135,
+     "precisao": 0.9783,
+     "recall": 1.0
+    },
+    "al": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "am": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "an": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "ar": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "as": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "b": {
+     "n": 34,
+     "precisao": 1.0,
+     "recall": 0.9706
+    },
+    "c": {
+     "n": 55,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 70,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 251,
+     "precisao": 1.0,
+     "recall": 0.996
+    },
+    "f": {
+     "n": 26,
+     "precisao": 0.8667,
+     "recall": 1.0
+    },
+    "f1": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "f3": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "ff": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 0.2
+    },
+    "fi": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 0.9722
+    },
+    "h": {
+     "n": 102,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 119,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 17,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 67,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 44,
+     "precisao": 1.0,
+     "recall": 0.0227
+    },
+    "n": {
+     "n": 113,
+     "precisao": 0.9912,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 134,
+     "precisao": 0.9926,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 47,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "q": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 96,
+     "precisao": 0.9897,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 122,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 175,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 56,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 0.9474
+    },
+    "w": {
+     "n": 34,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 31,
+     "precisao": 1.0,
+     "recall": 0.9355
+    },
+    "—": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.988636,
+     "auroc": 1.0,
+     "ece": 0.026362,
+     "n": 88
+    },
+    "figurina": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 2e-06,
+     "n": 11
+    },
+    "letra": {
+     "acuracia": 0.961559,
+     "auroc": 0.907194,
+     "ece": 0.024953,
+     "n": 1847
+    },
+    "pontuação": {
+     "acuracia": 0.9375,
+     "auroc": 0.783333,
+     "ece": 0.086955,
+     "n": 96
+    }
+   },
+   "segmentacao": 1,
+   "sem_box": 2,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0013.jpg": {
+   "acuracia": 0.972117,
+   "auroc": 0.910839,
+   "confusao": [
+    [
+     "m→I",
+     18
+    ],
+    [
+     "n→I",
+     4
+    ],
+    [
+     "-→—",
+     1
+    ],
+    [
+     "1→l",
+     1
+    ],
+    [
+     "5→f5",
+     1
+    ],
+    [
+     "8→b6",
+     1
+    ],
+    [
+     "b→b5",
+     1
+    ],
+    [
+     "b→b6",
+     1
+    ],
+    [
+     "d→d2",
+     1
+    ],
+    [
+     "d→d6",
+     1
+    ],
+    [
+     "d→dz",
+     1
+    ],
+    [
+     "e→a",
+     1
+    ],
+    [
+     "e→⩱",
+     1
+    ],
+    [
+     "f→f2",
+     1
+    ],
+    [
+     "f→i",
+     1
+    ],
+    [
+     "g→g8",
+     1
+    ],
+    [
+     "h→l",
+     1
+    ],
+    [
+     "k→♗x",
+     1
+    ],
+    [
+     "m→n",
+     1
+    ],
+    [
+     "n→1",
+     1
+    ]
+   ],
+   "ece": 0.014014,
+   "n": 1578,
+   "por_classe": {
+    "!": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "(": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.8889
+    },
+    ".": {
+     "n": 78,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 30,
+     "precisao": 0.9667,
+     "recall": 0.9667
+    },
+    "2": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 42,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 0.9722
+    },
+    "6": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 12,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 12,
+     "precisao": 1.0,
+     "recall": 0.9167
+    },
+    "9": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "E": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 3,
+     "precisao": 0.12,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "N": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "O": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 87,
+     "precisao": 0.9886,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 35,
+     "precisao": 1.0,
+     "recall": 0.9429
+    },
+    "c": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 0.9189
+    },
+    "e": {
+     "n": 143,
+     "precisao": 1.0,
+     "recall": 0.986
+    },
+    "f": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 0.9487
+    },
+    "g": {
+     "n": 40,
+     "precisao": 1.0,
+     "recall": 0.975
+    },
+    "h": {
+     "n": 64,
+     "precisao": 1.0,
+     "recall": 0.9844
+    },
+    "i": {
+     "n": 81,
+     "precisao": 0.9878,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 0.9
+    },
+    "l": {
+     "n": 36,
+     "precisao": 0.9474,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 0.1364
+    },
+    "n": {
+     "n": 72,
+     "precisao": 0.9853,
+     "recall": 0.9306
+    },
+    "o": {
+     "n": 64,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 0.9583
+    },
+    "q": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 48,
+     "precisao": 1.0,
+     "recall": 0.9792
+    },
+    "s": {
+     "n": 65,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 84,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.8889
+    },
+    "w": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 31,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 0.9231
+    },
+    "z": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "∓": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "■": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "□": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♕": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.987552,
+     "auroc": 0.878151,
+     "ece": 0.017932,
+     "n": 241
+    },
+    "figurina": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.0,
+     "n": 83
+    },
+    "letra": {
+     "acuracia": 0.964602,
+     "auroc": 0.917706,
+     "ece": 0.015596,
+     "n": 1130
+    },
+    "pontuação": {
+     "acuracia": 0.990909,
+     "auroc": 0.330275,
+     "ece": 0.037098,
+     "n": 110
+    },
+    "símbolo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.039618,
+     "n": 14
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 11,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0014.jpg": {
+   "acuracia": 0.97006,
+   "auroc": 0.81869,
+   "confusao": [
+    [
+     "m→I",
+     17
+    ],
+    [
+     "o→0",
+     2
+    ],
+    [
+     ",→'",
+     1
+    ],
+    [
+     "?→♖",
+     1
+    ],
+    [
+     "C→5",
+     1
+    ],
+    [
+     "M→N",
+     1
+    ],
+    [
+     "P→h",
+     1
+    ],
+    [
+     "a→8",
+     1
+    ],
+    [
+     "d→3",
+     1
+    ],
+    [
+     "g→9",
+     1
+    ],
+    [
+     "h→♔",
+     1
+    ],
+    [
+     "m→a",
+     1
+    ],
+    [
+     "s→S",
+     1
+    ]
+   ],
+   "ece": 0.017194,
+   "n": 1002,
+   "por_classe": {
+    "!": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 3,
+     "precisao": 0.75,
+     "recall": 1.0
+    },
+    "(": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 0.875
+    },
+    "-": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ".": {
+     "n": 61,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 8,
+     "precisao": 0.8,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "2": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 20,
+     "precisao": 0.9524,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 19,
+     "precisao": 0.95,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 5,
+     "precisao": 0.8333,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 6,
+     "precisao": 0.8571,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 0.6667
+    },
+    "A": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 17,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "C": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "F": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "H": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 4,
+     "precisao": 0.1905,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 2,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "N": {
+     "n": 12,
+     "precisao": 0.0,
+     "recall": 1.0
+    },
+    "O": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "P": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "Q": {
+     "n": 16,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 7,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "U": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 56,
+     "precisao": 0.9821,
+     "recall": 0.9821
+    },
+    "b": {
+     "n": 25,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 32,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 0.963
+    },
+    "e": {
+     "n": 85,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 0.9231
+    },
+    "h": {
+     "n": 40,
+     "precisao": 0.975,
+     "recall": 0.975
+    },
+    "i": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 20,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 18,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "n": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 48,
+     "precisao": 1.0,
+     "recall": 0.9583
+    },
+    "p": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 46,
+     "precisao": 1.0,
+     "recall": 0.9783
+    },
+    "t": {
+     "n": 44,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ä": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "■": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "□": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.017562,
+     "n": 150
+    },
+    "letra": {
+     "acuracia": 0.963351,
+     "auroc": 0.843507,
+     "ece": 0.015893,
+     "n": 764
+    },
+    "pontuação": {
+     "acuracia": 0.97619,
+     "auroc": 0.5,
+     "ece": 0.05138,
+     "n": 84
+    },
+    "símbolo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.046432,
+     "n": 4
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 0,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0020.jpg": {
+   "acuracia": 0.942255,
+   "auroc": 0.714996,
+   "confusao": [
+    [
+     "9→g",
+     6
+    ],
+    [
+     "B→b",
+     5
+    ],
+    [
+     "m→I",
+     5
+    ],
+    [
+     "C→c",
+     3
+    ],
+    [
+     "L→l",
+     3
+    ],
+    [
+     "T→t",
+     3
+    ],
+    [
+     ",→'",
+     2
+    ],
+    [
+     "1→l",
+     2
+    ],
+    [
+     "e→f3",
+     2
+    ],
+    [
+     "r→♖",
+     2
+    ],
+    [
+     "s→is",
+     2
+    ],
+    [
+     "w→W",
+     2
+    ],
+    [
+     ",→♗",
+     1
+    ],
+    [
+     "-→■",
+     1
+    ],
+    [
+     ".→♗",
+     1
+    ],
+    [
+     "?→'",
+     1
+    ],
+    [
+     "?→2",
+     1
+    ],
+    [
+     "?→h",
+     1
+    ],
+    [
+     "N→F",
+     1
+    ],
+    [
+     "R→d",
+     1
+    ]
+   ],
+   "ece": 0.04445,
+   "n": 1091,
+   "por_classe": {
+    "!": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 2,
+     "precisao": 0.4,
+     "recall": 1.0
+    },
+    "(": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 0.4
+    },
+    "-": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 0.8333
+    },
+    ".": {
+     "n": 70,
+     "precisao": 1.0,
+     "recall": 0.9857
+    },
+    "0": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 42,
+     "precisao": 0.9756,
+     "recall": 0.9524
+    },
+    "2": {
+     "n": 37,
+     "precisao": 0.9737,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 32,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 0.5714
+    },
+    "?": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 0.25
+    },
+    "A": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 0.8077
+    },
+    "C": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 0.25
+    },
+    "D": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 1,
+     "precisao": 0.1667,
+     "recall": 1.0
+    },
+    "J": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 16,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "L": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 0.25
+    },
+    "M": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "N": {
+     "n": 16,
+     "precisao": null,
+     "recall": 0.9375
+    },
+    "O": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Q": {
+     "n": 9,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 29,
+     "precisao": null,
+     "recall": 0.9655
+    },
+    "T": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 0.25
+    },
+    "U": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 2,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 61,
+     "precisao": 1.0,
+     "recall": 0.9508
+    },
+    "b": {
+     "n": 20,
+     "precisao": 0.8,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 34,
+     "precisao": 0.9189,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 43,
+     "precisao": 0.9767,
+     "recall": 0.9767
+    },
+    "e": {
+     "n": 67,
+     "precisao": 0.9846,
+     "recall": 0.9552
+    },
+    "f": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 0.9615
+    },
+    "g": {
+     "n": 23,
+     "precisao": 0.7667,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 33,
+     "precisao": 0.9706,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 0.9091
+    },
+    "j": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 14,
+     "precisao": 0.7368,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 0.2857
+    },
+    "n": {
+     "n": 28,
+     "precisao": 1.0,
+     "recall": 0.9643
+    },
+    "o": {
+     "n": 31,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "r": {
+     "n": 28,
+     "precisao": 0.9615,
+     "recall": 0.8929
+    },
+    "s": {
+     "n": 29,
+     "precisao": 0.9286,
+     "recall": 0.8966
+    },
+    "t": {
+     "n": 29,
+     "precisao": 0.9,
+     "recall": 0.931
+    },
+    "u": {
+     "n": 13,
+     "precisao": 0.9231,
+     "recall": 0.9231
+    },
+    "v": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.7778
+    },
+    "x": {
+     "n": 29,
+     "precisao": 1.0,
+     "recall": 0.9655
+    },
+    "y": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "z": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "½": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.971631,
+     "auroc": 0.678832,
+     "ece": 0.037847,
+     "n": 282
+    },
+    "letra": {
+     "acuracia": 0.935393,
+     "auroc": 0.728555,
+     "ece": 0.050829,
+     "n": 712
+    },
+    "pontuação": {
+     "acuracia": 0.913978,
+     "auroc": 0.614706,
+     "ece": 0.048023,
+     "n": 93
+    },
+    "símbolo": {
+     "acuracia": 0.75,
+     "auroc": 1.0,
+     "ece": 0.200226,
+     "n": 4
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 10,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0022.jpg": {
+   "acuracia": 0.909627,
+   "auroc": 0.781998,
+   "confusao": [
+    [
+     "1→i",
+     7
+    ],
+    [
+     "C→c",
+     7
+    ],
+    [
+     "-→–",
+     6
+    ],
+    [
+     "?→t",
+     6
+    ],
+    [
+     "m→I",
+     5
+    ],
+    [
+     ",→'",
+     2
+    ],
+    [
+     "?→r",
+     2
+    ],
+    [
+     "i→■",
+     2
+    ],
+    [
+     "1→l",
+     1
+    ],
+    [
+     "?→I",
+     1
+    ],
+    [
+     "?→a",
+     1
+    ],
+    [
+     "?→h",
+     1
+    ],
+    [
+     "?→s",
+     1
+    ],
+    [
+     "D→I",
+     1
+    ],
+    [
+     "I→-",
+     1
+    ],
+    [
+     "N→J",
+     1
+    ],
+    [
+     "i→h",
+     1
+    ]
+   ],
+   "ece": 0.058697,
+   "n": 509,
+   "por_classe": {
+    "!": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 1,
+     "precisao": 0.3333,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 0.3333
+    },
+    "-": {
+     "n": 6,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    ".": {
+     "n": 18,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 0.2
+    },
+    "2": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 12,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "A": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "C": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 0.125
+    },
+    "D": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "I": {
+     "n": 4,
+     "precisao": 0.3,
+     "recall": 0.75
+    },
+    "L": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "N": {
+     "n": 5,
+     "precisao": null,
+     "recall": 0.8
+    },
+    "P": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 35,
+     "precisao": 0.9722,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 26,
+     "precisao": 0.7879,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 16,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 52,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 23,
+     "precisao": 0.92,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 17,
+     "precisao": 0.6667,
+     "recall": 0.8235
+    },
+    "k": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 19,
+     "precisao": 0.95,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 5,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "n": {
+     "n": 16,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 15,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 19,
+     "precisao": 0.9048,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 34,
+     "precisao": 0.9714,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 27,
+     "precisao": 0.8182,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.836735,
+     "auroc": 1.0,
+     "ece": 0.157211,
+     "n": 49
+    },
+    "letra": {
+     "acuracia": 0.956835,
+     "auroc": 0.968254,
+     "ece": 0.027397,
+     "n": 417
+    },
+    "pontuação": {
+     "acuracia": 0.534884,
+     "auroc": 0.497826,
+     "ece": 0.34979,
+     "n": 43
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 0,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0033.jpg": {
+   "acuracia": 0.972994,
+   "auroc": 0.957539,
+   "confusao": [
+    [
+     "m→I",
+     16
+    ],
+    [
+     ",→'",
+     4
+    ],
+    [
+     ".→—",
+     2
+    ],
+    [
+     "s→S",
+     2
+    ],
+    [
+     "□→L",
+     2
+    ],
+    [
+     "-→–",
+     1
+    ],
+    [
+     "-→—",
+     1
+    ],
+    [
+     "1→l",
+     1
+    ],
+    [
+     "M→N",
+     1
+    ],
+    [
+     "m→n",
+     1
+    ],
+    [
+     "m→r",
+     1
+    ],
+    [
+     "m→s",
+     1
+    ],
+    [
+     "v→V",
+     1
+    ]
+   ],
+   "ece": 0.016914,
+   "n": 1259,
+   "por_classe": {
+    "!": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 7,
+     "precisao": 0.6364,
+     "recall": 1.0
+    },
+    "*": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 0.6364
+    },
+    "-": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 0.7143
+    },
+    ".": {
+     "n": 96,
+     "precisao": 1.0,
+     "recall": 0.9792
+    },
+    "0": {
+     "n": 14,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 54,
+     "precisao": 1.0,
+     "recall": 0.9815
+    },
+    "2": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 34,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 28,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 30,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "E": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "H": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 2,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "L": {
+     "n": 2,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "N": {
+     "n": 29,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "P": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Q": {
+     "n": 14,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 17,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 1,
+     "precisao": 0.3333,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 71,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 45,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 78,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 35,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 45,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 23,
+     "precisao": 0.9583,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 0.1364
+    },
+    "n": {
+     "n": 38,
+     "precisao": 0.9744,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 53,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 12,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 34,
+     "precisao": 0.9714,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 41,
+     "precisao": 0.975,
+     "recall": 0.9512
+    },
+    "t": {
+     "n": 58,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 15,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 0.875
+    },
+    "w": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "■": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "□": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.996183,
+     "auroc": 0.969349,
+     "ece": 0.020427,
+     "n": 262
+    },
+    "letra": {
+     "acuracia": 0.973349,
+     "auroc": 0.960197,
+     "ece": 0.019544,
+     "n": 863
+    },
+    "pontuação": {
+     "acuracia": 0.937008,
+     "auroc": 0.960609,
+     "ece": 0.049768,
+     "n": 127
+    },
+    "símbolo": {
+     "acuracia": 0.714286,
+     "auroc": 1.0,
+     "ece": 0.222517,
+     "n": 7
+    }
+   },
+   "segmentacao": 0,
+   "sem_box": 1,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0057.jpg": {
+   "acuracia": 0.978956,
+   "auroc": 0.863594,
+   "confusao": [
+    [
+     "-→—",
+     2
+    ],
+    [
+     ".→—",
+     2
+    ],
+    [
+     "m→um",
+     2
+    ],
+    [
+     "½→/",
+     2
+    ],
+    [
+     "'→,",
+     1
+    ],
+    [
+     "'→o",
+     1
+    ],
+    [
+     "0→o",
+     1
+    ],
+    [
+     "1→l",
+     1
+    ],
+    [
+     "4→c4",
+     1
+    ],
+    [
+     "5→c5",
+     1
+    ],
+    [
+     "b4→b",
+     1
+    ],
+    [
+     "b→b6",
+     1
+    ],
+    [
+     "d→d5",
+     1
+    ],
+    [
+     "e→e6",
+     1
+    ],
+    [
+     "k→ok",
+     1
+    ],
+    [
+     "k→♗x",
+     1
+    ],
+    [
+     "n→Th",
+     1
+    ],
+    [
+     "o→p",
+     1
+    ],
+    [
+     "s→as",
+     1
+    ],
+    [
+     "u→1",
+     1
+    ]
+   ],
+   "ece": 0.007986,
+   "n": 1188,
+   "por_classe": {
+    "!": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 0.6
+    },
+    "(": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.7778
+    },
+    ".": {
+     "n": 105,
+     "precisao": 1.0,
+     "recall": 0.981
+    },
+    "0": {
+     "n": 17,
+     "precisao": 1.0,
+     "recall": 0.9412
+    },
+    "1": {
+     "n": 42,
+     "precisao": 0.9762,
+     "recall": 0.9762
+    },
+    "2": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 58,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 42,
+     "precisao": 1.0,
+     "recall": 0.9762
+    },
+    "5": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 0.9737
+    },
+    "6": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 35,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "9": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "=": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "E": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "H": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "L": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "M": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "V": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 1,
+     "precisao": 0.5,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "an": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "ar": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "b": {
+     "n": 28,
+     "precisao": 0.9643,
+     "recall": 0.9643
+    },
+    "b4": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "c": {
+     "n": 32,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 40,
+     "precisao": 1.0,
+     "recall": 0.975
+    },
+    "d6": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 72,
+     "precisao": 1.0,
+     "recall": 0.9861
+    },
+    "f": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f7": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "fi": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "g": {
+     "n": 25,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    "l": {
+     "n": 14,
+     "precisao": 0.9333,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 0.8
+    },
+    "n": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 0.963
+    },
+    "o": {
+     "n": 37,
+     "precisao": 0.9474,
+     "recall": 0.973
+    },
+    "p": {
+     "n": 7,
+     "precisao": 0.875,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 21,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 17,
+     "precisao": 1.0,
+     "recall": 0.9412
+    },
+    "t": {
+     "n": 27,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "u": {
+     "n": 12,
+     "precisao": 1.0,
+     "recall": 0.9167
+    },
+    "v": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 12,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "x": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.8889
+    },
+    "±": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "½": {
+     "n": 2,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "■": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "□": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♔": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♕": {
+     "n": 32,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♖": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♗": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "♘": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.987654,
+     "auroc": 0.7125,
+     "ece": 0.023413,
+     "n": 324
+    },
+    "figurina": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.001049,
+     "n": 118
+    },
+    "letra": {
+     "acuracia": 0.977625,
+     "auroc": 0.853332,
+     "ece": 0.01239,
+     "n": 581
+    },
+    "pontuação": {
+     "acuracia": 0.955882,
+     "auroc": 0.962821,
+     "ece": 0.036927,
+     "n": 136
+    },
+    "símbolo": {
+     "acuracia": 0.931034,
+     "auroc": 0.851852,
+     "ece": 0.044608,
+     "n": 29
+    }
+   },
+   "segmentacao": 1,
+   "sem_box": 15,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0108.jpg": {
+   "acuracia": 0.969198,
+   "auroc": 0.842744,
+   "confusao": [
+    [
+     "m→I",
+     12
+    ],
+    [
+     "-→—",
+     2
+    ],
+    [
+     "f→2",
+     2
+    ],
+    [
+     "f→t",
+     2
+    ],
+    [
+     "n→r",
+     2
+    ],
+    [
+     "t→h",
+     2
+    ],
+    [
+     "8→c8",
+     1
+    ],
+    [
+     ":→=",
+     1
+    ],
+    [
+     "B→ba",
+     1
+    ],
+    [
+     "K→e",
+     1
+    ],
+    [
+     "S→♔",
+     1
+    ],
+    [
+     "W→T",
+     1
+    ],
+    [
+     "a→A",
+     1
+    ],
+    [
+     "a→al",
+     1
+    ],
+    [
+     "a→n",
+     1
+    ],
+    [
+     "a→♔",
+     1
+    ],
+    [
+     "b→,",
+     1
+    ],
+    [
+     "e→⩱",
+     1
+    ],
+    [
+     "f→fi",
+     1
+    ],
+    [
+     "h→1",
+     1
+    ]
+   ],
+   "ece": 0.02832,
+   "n": 1396,
+   "por_classe": {
+    "!": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "(": {
+     "n": 6,
+     "precisao": 0.8571,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 6,
+     "precisao": 0.8571,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 10,
+     "precisao": 0.8333,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.7778
+    },
+    ".": {
+     "n": 150,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 16,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "1": {
+     "n": 68,
+     "precisao": 0.9855,
+     "recall": 1.0
+    },
+    "2": {
+     "n": 69,
+     "precisao": 0.9718,
+     "recall": 1.0
+    },
+    "3": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 47,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 42,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "6": {
+     "n": 35,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 28,
+     "precisao": 1.0,
+     "recall": 0.9643
+    },
+    "9": {
+     "n": 13,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ":": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 0.5
+    },
+    ";": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "?": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "A": {
+     "n": 3,
+     "precisao": 0.75,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 0.9545
+    },
+    "C": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "D": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "E": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 2,
+     "precisao": 0.1429,
+     "recall": 1.0
+    },
+    "K": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 0.8889
+    },
+    "N": {
+     "n": 25,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "Q": {
+     "n": 21,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 46,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 0.6667
+    },
+    "T": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "V": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "W": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 0.6667
+    },
+    "X": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "Z": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 68,
+     "precisao": 1.0,
+     "recall": 0.9412
+    },
+    "b": {
+     "n": 31,
+     "precisao": 1.0,
+     "recall": 0.9677
+    },
+    "c": {
+     "n": 46,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "d": {
+     "n": 28,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "e": {
+     "n": 103,
+     "precisao": 0.9903,
+     "recall": 0.9903
+    },
+    "f": {
+     "n": 32,
+     "precisao": 0.9643,
+     "recall": 0.8438
+    },
+    "g": {
+     "n": 22,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 21,
+     "precisao": 0.9091,
+     "recall": 0.9524
+    },
+    "i": {
+     "n": 41,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 13,
+     "precisao": 0.9286,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 12,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "n": {
+     "n": 36,
+     "precisao": 0.9714,
+     "recall": 0.9444
+    },
+    "o": {
+     "n": 36,
+     "precisao": 1.0,
+     "recall": 0.9167
+    },
+    "p": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 0.875
+    },
+    "q": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 30,
+     "precisao": 0.9091,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 26,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 43,
+     "precisao": 0.9524,
+     "recall": 0.9302
+    },
+    "u": {
+     "n": 9,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 10,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 11,
+     "precisao": 1.0,
+     "recall": 0.9091
+    },
+    "x": {
+     "n": 38,
+     "precisao": 1.0,
+     "recall": 0.9737
+    },
+    "y": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "z": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "±": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "∓": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "■": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "□": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.997268,
+     "auroc": 0.59726,
+     "ece": 0.034361,
+     "n": 366
+    },
+    "letra": {
+     "acuracia": 0.952842,
+     "auroc": 0.86776,
+     "ece": 0.031173,
+     "n": 827
+    },
+    "pontuação": {
+     "acuracia": 0.984615,
+     "auroc": 0.878472,
+     "ece": 0.039095,
+     "n": 195
+    },
+    "símbolo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.109286,
+     "n": 8
+    }
+   },
+   "segmentacao": 1,
+   "sem_box": 7,
+   "temperatura": 1.8251
+  },
+  "Kasparov - The Dynamic Benko Gambit (2012)_page-0128.jpg": {
+   "acuracia": 0.961644,
+   "auroc": 0.786483,
+   "confusao": [
+    [
+     "m→I",
+     10
+    ],
+    [
+     "0→o",
+     5
+    ],
+    [
+     "P→p",
+     3
+    ],
+    [
+     "9→g",
+     2
+    ],
+    [
+     "9→♗",
+     2
+    ],
+    [
+     "w→W",
+     2
+    ],
+    [
+     "'→,",
+     1
+    ],
+    [
+     "1→2",
+     1
+    ],
+    [
+     "1→i",
+     1
+    ],
+    [
+     "2→Z",
+     1
+    ],
+    [
+     "5→f5",
+     1
+    ],
+    [
+     "8→e8",
+     1
+    ],
+    [
+     "8→g",
+     1
+    ],
+    [
+     "?→c",
+     1
+    ],
+    [
+     "?→v",
+     1
+    ],
+    [
+     "I→n",
+     1
+    ],
+    [
+     "V→v",
+     1
+    ],
+    [
+     "a→1",
+     1
+    ],
+    [
+     "c→n",
+     1
+    ],
+    [
+     "d→1",
+     1
+    ]
+   ],
+   "ece": 0.0272,
+   "n": 1095,
+   "por_classe": {
+    "!": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "'": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "(": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ")": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "+": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ",": {
+     "n": 2,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "-": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    ".": {
+     "n": 57,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "0": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 0.7917
+    },
+    "1": {
+     "n": 40,
+     "precisao": 0.95,
+     "recall": 0.95
+    },
+    "2": {
+     "n": 39,
+     "precisao": 0.9744,
+     "recall": 0.9744
+    },
+    "3": {
+     "n": 17,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "4": {
+     "n": 28,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "5": {
+     "n": 37,
+     "precisao": 1.0,
+     "recall": 0.973
+    },
+    "6": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "7": {
+     "n": 19,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "8": {
+     "n": 8,
+     "precisao": 1.0,
+     "recall": 0.75
+    },
+    "9": {
+     "n": 7,
+     "precisao": 1.0,
+     "recall": 0.4286
+    },
+    "?": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 0.6667
+    },
+    "A": {
+     "n": 3,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "B": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "C": {
+     "n": 2,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "F": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "G": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "H": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "I": {
+     "n": 1,
+     "precisao": 0.0,
+     "recall": 0.0
+    },
+    "K": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "L": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "N": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "P": {
+     "n": 3,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "Q": {
+     "n": 13,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "R": {
+     "n": 5,
+     "precisao": null,
+     "recall": 1.0
+    },
+    "S": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "T": {
+     "n": 3,
+     "precisao": 0.75,
+     "recall": 1.0
+    },
+    "V": {
+     "n": 1,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "W": {
+     "n": 1,
+     "precisao": 0.3333,
+     "recall": 1.0
+    },
+    "a": {
+     "n": 57,
+     "precisao": 1.0,
+     "recall": 0.9825
+    },
+    "b": {
+     "n": 24,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "c": {
+     "n": 45,
+     "precisao": 0.9778,
+     "recall": 0.9778
+    },
+    "d": {
+     "n": 39,
+     "precisao": 1.0,
+     "recall": 0.9487
+    },
+    "e": {
+     "n": 102,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "f": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 0.9565
+    },
+    "g": {
+     "n": 10,
+     "precisao": 0.7692,
+     "recall": 1.0
+    },
+    "h": {
+     "n": 30,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "i": {
+     "n": 30,
+     "precisao": 0.9677,
+     "recall": 1.0
+    },
+    "j": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "k": {
+     "n": 4,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "l": {
+     "n": 23,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "m": {
+     "n": 11,
+     "precisao": null,
+     "recall": 0.0
+    },
+    "n": {
+     "n": 32,
+     "precisao": 0.9412,
+     "recall": 1.0
+    },
+    "o": {
+     "n": 32,
+     "precisao": 0.8421,
+     "recall": 1.0
+    },
+    "p": {
+     "n": 18,
+     "precisao": 0.8571,
+     "recall": 1.0
+    },
+    "q": {
+     "n": 5,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "r": {
+     "n": 33,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "s": {
+     "n": 28,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "t": {
+     "n": 49,
+     "precisao": 1.0,
+     "recall": 0.9796
+    },
+    "u": {
+     "n": 25,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "v": {
+     "n": 4,
+     "precisao": 0.6667,
+     "recall": 1.0
+    },
+    "w": {
+     "n": 16,
+     "precisao": 1.0,
+     "recall": 0.875
+    },
+    "x": {
+     "n": 31,
+     "precisao": 0.9688,
+     "recall": 1.0
+    },
+    "y": {
+     "n": 6,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "∓": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    },
+    "⩱": {
+     "n": 1,
+     "precisao": 1.0,
+     "recall": 1.0
+    }
+   },
+   "por_familia": {
+    "algarismo": {
+     "acuracia": 0.938017,
+     "auroc": 0.58091,
+     "ece": 0.071764,
+     "n": 242
+    },
+    "letra": {
+     "acuracia": 0.968952,
+     "auroc": 0.882788,
+     "ece": 0.022481,
+     "n": 773
+    },
+    "pontuação": {
+     "acuracia": 0.961039,
+     "auroc": 0.963964,
+     "ece": 0.030881,
+     "n": 77
+    },
+    "símbolo": {
+     "acuracia": 1.0,
+     "auroc": null,
+     "ece": 0.016548,
+     "n": 3
+    }
+   },
+   "segmentacao": 2,
+   "sem_box": 4,
+   "temperatura": 1.8251
+  }
+ },
+ "segundos": 729.1,
+ "semente": 2
+}

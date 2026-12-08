@@ -898,13 +898,16 @@ def _e_italico(nome: str, flags: int) -> bool:
     return bool(flags & 2) or bool(_ITALICO_NO_NOME.search(base))
 
 
-def _glifos(page: fitz.Page) -> List[_Glifo]:
-    """Todo glifo horizontal e de corpo legível da página, na ordem do MuPDF."""
+def _glifos(page: fitz.Page, flags: int = FLAGS_DO_TEXTO) -> List[_Glifo]:
+    """Todo glifo horizontal e de corpo legível da página, na ordem do MuPDF.
+
+    `flags` é o do `rawdict`; a verdade do corpus por construção (ME-02a do motor de estrutura) pede a
+    ligadura como a fonte a compõe, com o `TEXT_PRESERVE_LIGATURES` a mais."""
     saida: List[_Glifo] = []
     #: O glifo sem Unicode que o nome resolve (`_pela_origem`), montado na
     #: primeira vez que aparece um — quase toda página não tem nenhum.
     pelo_nome: Optional[Dict[Tuple[float, float], str]] = None
-    bruto = page.get_text("rawdict", flags=FLAGS_DO_TEXTO)
+    bruto = page.get_text("rawdict", flags=flags)
     for b, bloco in enumerate(bruto.get("blocks", ())):
         if bloco.get("type", 0) != 0:
             continue

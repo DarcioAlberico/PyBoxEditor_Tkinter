@@ -714,7 +714,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
-| ME-02a | em andamento | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft | o deste registro | — | — |
+| ME-02a | parada: L-09 e L-10, com o usuário | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (L-09 e L-10 não passam: fechar "o por construção não decide" ou mudar a spec) |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -2439,8 +2439,8 @@ Suíte da exportação limpa: 4.775 passed.
 
 ### Registro da ME-02a
 
-**Em andamento** (começou em 2026-12-07, a pedido do usuário — "Push e ME-02a" —, com a ME-16 fechada e
-no origin). Corre em paralelo ao núcleo (ME-00e fechada); a ME-02b, que as próximas do núcleo (ME-11a,
+**Parada na L-09, com o usuário** (começou em 2026-12-07, a pedido do usuário — "Push e ME-02a" —, com a
+ME-16 fechada e no origin). Corre em paralelo ao núcleo (ME-00e fechada); a ME-02b, que as próximas do núcleo (ME-11a,
 ME-12) pedem, vem depois dela.
 
 **O que muda:**
@@ -2521,3 +2521,214 @@ que fica em `pasta_das_rodadas()/selado/`. A ME-02a **não consulta** o `teste`.
    execução em paralelo entrar, a L-02 dela contra a serial.
 8. **AbbyChessCraft**: o mesmo conjunto de falhas na suíte de sempre (ele não importa `core.coleta`, só
    `LearningService(data_dir=…)`, que não muda).
+
+**Os testes** (limiar 1): os dez de `tests/test_por_construcao.py` passam (os nove do limiar e
+`test_manifesto_cobre_os_corpora`, que confere que o manifesto da M-26 tem os SHA dos PDFs dos dois
+corpora e da régua externa). Controle: sobre o código da base (a exportação de `4930160`, com o achador
+do pacote editável tirado do `sys.meta_path`, que senão resolve o módulo novo da árvore de trabalho), o
+arquivo **falha na coleta**, e os dez com ele. Mais fino, a base com o `core/por_construcao.py` e o
+`config/paths.py` da fase ao lado: **falham seis** — os três da verdade (`_glifos` sem o `flags` que
+preserva a ligadura) e os três da M-26 (sem `origem_sha256`, `sha256_do_arquivo` nem
+`livros_recusados`) — e passam os quatro que só exercem o módulo novo (os níveis, o casamento, o
+depósito duas vezes).
+
+**L-02 do gancho** (limiar 2): as quatro rodadas do corpus com o código da fase, `2026-12-07-191625`
+(sem léxico) e `-191723` (com léxico) com o gancho desligado, `-191818` e `-191917` com ele ligado em
+toda página (o `observar_linhas` recebe as 174 linhas das 4 páginas): as **predições `730dbcf656b1`**
+nas quatro, as mesmas da base, CER 0,91% (47 erros de caractere), o disjuntor não dispara. **Passa.**
+
+**A fumaça do L-10** (limiar 4; as 15 páginas da semente 69, nos seis pontos, nos três braços; os
+JSON em `benchmarks/por_construcao/fumaca_*.json`). O CER por nível da produção (`6b613d…`, semente 2),
+no reconhecimento (as linhas casadas):
+
+| nível | prosa | notação | total | fim a fim | sem linha | linha espúria | τ médio |
+|---|---|---|---|---|---|---|---|
+| N0 | 0,41% | 0,88% | 0,54% | 1,18% | 30 | 1 | 1,00 |
+| N1 | 0,33% | 1,40% | 0,61% | 1,83% | 41 | 5 | 1,00 |
+| N2 | 52,3% | 42,4% | 49,7% | 53,1% | 59 | 40 | 1,00 |
+| N3 | 17,3% | 31,6% | 21,1% | 30,8% | 72 | 38 | 0,92 |
+| N4 (150) | 0,39% | 2,17% | 0,86% | 2,58% | 41 | 15 | 1,00 |
+| N4 (134) | 0,52% | 3,45% | 1,30% | 3,36% | 51 | 12 | 1,00 |
+
+- **O recusado contra a produção, na notação**: 13,43% → 13,46%, Δ = **+0,04 pp** (intervalo de 95%
+  [−0,19; +0,24] pp). Pior na estimativa pontual, como o limiar pede — mas pelo N3 (31,6% → 32,2%, 33 erros
+  a mais; o N2 dá 3); no N0 (0,88% → 0,74%) e no N1 (1,40% → 1,05%) o recusado sai **melhor**, e no N4
+  igual ou melhor. Na prosa e no
+  total, o recusado sai melhor (Δ −0,29 pp e −0,20 pp, intervalos com o zero).
+- **O A/A** (a produção com a semente de degradação 7): Δ −2,14 pp na notação, intervalo
+  [−5,49; +0,82] pp — **inclui o zero**, mas largo: 6,3 pp de ponta a ponta, contra os +0,04 pp do recusado. O A/A só
+  difere no N2 e no N3: os outros níveis não sorteiam nada, e as imagens das duas sementes saem byte a
+  byte iguais (o depósito as reaproveita).
+- **O N2 é bimodal**: o sorteio da tinta (o filtro 3×3 de mínimo ou de máximo depois do Otsu) dá, na
+  perda, 60% a 98% de CER por página, e no ganho cerca de 1%. Com a semente 2, 52,3% na prosa; com a
+  7, 37,3%. É o N2 que alarga o A/A.
+- **Passa, por pouco**: o recusado sai pior na notação na estimativa pontual, e o A/A inclui o zero. A
+  fase segue para o `dev` inteiro.
+
+**O conjunto, sorteado e selado** (`medir_por_construcao.py conjunto`, antes de qualquer leitura): das
+páginas 17 a 816, nenhuma tem glifo fora do mapa nem fica sem texto na camada; as 150 da semente 2 vão
+**70 ao `teste`** (6 capítulos, pela ordem do HMAC com o sal) e **80 ao `dev`** (9 capítulos: 3, 4, 7,
+8, 9, 11, 12, 13 e 14). O `benchmarks/por_construcao/conjunto.json` leva o `dev`, a contagem e o
+SHA-256 da lista do `teste` (`6e224a602874…`), a fumaça (semente 69) e a auditoria (semente 11);
+`consultas_ao_teste` = 0.
+
+**L-11, a verdade da camada** (`scripts/medidas/auditar_camada.py`, pelo protocolo da M-75): nas 20
+páginas da auditoria, **25.490 caracteres** da verdade em 879 linhas. A leitura independente é o
+Tesseract instalado (`eng` do `tessdata_fast`: o `best` que a M-75 nomeia não está na máquina, e baixá-lo
+pede o usuário) linha a linha na página limpa (`--psm 7`); em **513 linhas** (14.630 caracteres) os dois
+dizem o mesmo depois da tipografia normalizada, e as **366** em que discordam — quase todas por figurina,
+que o Tesseract não lê — foram a 37 folhas: o recorte impresso de cada linha e, embaixo, a verdade
+desenhada numa fonte comum, com o texto exato no índice. Os 20 FEN, sorteados (semente 11) entre os 28
+diagramas das páginas, foram a folhas com o impresso ao lado do desenho do FEN. **Duas anotações
+independentes** (cada uma em duas metades, por subagentes que não viram a outra): **0 discrepância** nas
+366 linhas e **20 de 20 FEN iguais**, nas duas. O κ fica indefinido (nenhuma variação: as duas sempre
+"sem discrepância"); o acordo é de 366/366 e 20/20. **Sensibilidade**, porque um zero de anotador rápido
+pode ser carimbo: uma folha-canário de 12 linhas da auditoria, 4 com um erro plantado na verdade (três
+figurinas trocadas e um `?` por `!`), a um terceiro anotador cego a isso: **pegou os 4, e nenhum falso**. **0 a cada
+1.000 caracteres: passa.** As folhas são texto de livro e ficam fora do repositório.
+
+**L-10 no `dev` inteiro** (limiar 5; as 80 páginas nos seis pontos, 480 imagens por braço; os JSON em
+`benchmarks/por_construcao/dev_*.json`; `medir_por_construcao.py comparar dev_producao dev_<braço>`):
+
+- **(a) O recusado contra a produção, na notação**: 11,78% → 11,53%, Δ = **−0,25 pp**, intervalo de 95%
+  **[−0,42; −0,09] pp**. O intervalo exclui o zero — **no sentido da melhora**. O por construção diz,
+  com confiança, o contrário do real: o peso que o corpus real recusou por piorar a notação (0,97% →
+  1,99% na medida de 11-12) sai **melhor** aqui. Por nível, a notação do recusado é melhor no N0 (256 →
+  241 erros), no N1 (408 → 325), no N2 (8.133 → 7.763) e no N4 a 134 dpi (983 → 964), e pior no N3
+  (7.125 → 7.180) e no N4 a 150 (608 → 671). Na prosa (Δ −0,46 pp, [−0,71; −0,23]) e no total (Δ −0,39
+  pp, [−0,58; −0,22]), também melhor. A fumaça já apontava isso nos níveis leves; o +0,04 pp dela vinha
+  todo do N3, que nas 80 páginas não pesa o bastante.
+- **(b) O A/A** (a semente de degradação 7): na notação, 11,78% → 11,21%, Δ −0,57 pp, intervalo
+  [−2,34; +1,19] pp — **inclui o zero**. Na prosa, Δ +0,12 pp [−2,39; +2,67]; no total, Δ −0,11 pp
+  [−2,25; +2,09].
+
+**L-10: não passa** — (b) passa, (a) não: o intervalo exclui o zero, mas do lado errado.
+
+**L-09, a calibração** (limiar 6; `scripts/medidas/medir_simbolos.py --paginas dev`, a rede de produção
+sobre as caixas do OpenCV casadas com as certas, a mesma régua do `calibracao_de_pagina.coletar`; em
+`benchmarks/por_construcao/simbolos_dev.json`, 729 s). Das 13 rotuladas, 12 entram (a `boxes`, com 28
+caracteres rotulados, fica abaixo do `MIN_ROTULADOS` = 50, como na calibração da F27). A taxa de acerto
+dos níveis, nas 80 páginas do `dev`, e as das rotuladas:
+
+| nível | acerto | letra | algarismo | figurina | pontuação | símbolo |
+|---|---|---|---|---|---|---|
+| N0 | 93,6% | 94,4% | 98,4% | **67,6%** | 95,1% | 95,9% |
+| N1 | 90,8% | 90,8% | 98,1% | 67,6% | 94,4% | 81,8% |
+| N2 | 65,4% | 60,3% | 74,8% | 66,6% | 85,1% | 81,6% |
+| N3 | 79,0% | 77,8% | 79,6% | 80,6% | 83,7% | 86,4% |
+| N4 (150) | 93,1% | 93,3% | 95,3% | 85,6% | 93,3% | 90,5% |
+| N4 (134) | 90,4% | 90,6% | 92,6% | 86,5% | 87,7% | 95,6% |
+| as 12 rotuladas | 91,0% a 97,9% | 96,1% | 98,1% | 99,6% | 94,4% | 91,4% |
+
+**Onze das doze caem fora** — todas **acima** do nível mais leve (o N0, 93,6%); só a página 22 do
+Kasparov (90,96%) cai dentro, no N1. **Pelo limiar, a fase para aqui e vai ao usuário.** A causa, pela
+confusão: não é a degradação, é a fonte. O rei da figurina do Dvoretsky sai `⩲` 1.291 vezes no N0 (a
+figurina acerta 67,6% contra 99,6% nas rotuladas), e as letras trocam a caixa e a forma (`m→I` 865,
+`v→V` 541, `W→w` 235, `s→S` 206): a fonte do Dvoretsky se comporta como uma que a rede não viu, e a página
+limpa dela erra mais que as páginas digitalizadas das rotuladas. Sem a figurina, o N0 acerta 95,0% e as
+rotuladas 96,2% — ainda fora. O acerto por símbolo mede a fonte junto com a degradação, e a tabela da
+M-03 só gradua a segunda. (Se os recortes das rotuladas estão na base de treino não se sabe: a base não
+guardava a origem antes da M-26.)
+
+**L-09, a conferência** (só nas 4 do corpus, contra o `dev` da produção; `medir_por_construcao.py real
+benchmarks/rodadas/2026-12-07-191625.json --medida dev_producao`, em `benchmarks/por_construcao/real.json`):
+
+- **Prosa, dentro**: 0,66% (N0) ≤ **0,91%** (real) ≤ 41,1% (N2).
+- **Notação, fora**: o real (**0,91%**) é **mais limpo que o nível mais leve** (N0, 1,02%). Na fumaça
+  (15 páginas) o N0 dava 0,88% e o real cabia; nas 80 não cabe.
+- **Os pares, fora**: o real tem 47 erros de caractere em 29 pares, quase todos únicos (só `e→c` aparece
+  duas vezes), e o nível que casa com ele pelo CER total é o N1 (1,03%). Dos 10 primeiros pares do real,
+  **nenhum** está entre os 20 do N1. Como a ordem dos empates do real é arbitrária, o que decide é que, dos
+  29 pares do real, **no máximo um** (`e→c`) aparece entre os 20 primeiros de qualquer nível: nenhuma
+  ordem dos empates chega a 10.
+
+**L-09: não passa**, nas duas metades — a calibração (onze das doze fora, todas mais limpas que o N0) e
+a conferência (a notação fora; os pares, fora).
+
+**O pareto por causa** (limiar 7), contado em pares de confusão (um par pode ter mais de um caractere):
+
+- **O real** (as 4 do corpus, 29 pares): sobra pontuação 5, segmentação (junta) 4, sobra espaço 4,
+  falta espaço 3, letra 3, algarismo → pontuação 2, letra → pontuação 2, e seis causas com 1. Metade
+  (14 de 29) é espaço e pontuação.
+- **O `dev`, nos níveis leves**: no N0 (370 pares), algarismo → letra 28% (`0→O` à frente), falta
+  pontuação 19%, caixa da letra 11%, símbolo → letra 10% (`⨀→O`, `Δ→A`), letra → símbolo 9%; no N1
+  (556), símbolo → pontuação 26% (`=→:`), algarismo → letra 21%, falta pontuação 18%; no N4 a 150 dpi
+  (604), algarismo → letra 47% (`1→l`); a 134 (1.051), algarismo → letra 34%, pontuação 15%, letra 15%.
+- **O `dev`, nos pesados**: no N2 (9.169), segmentação (parte) 46%; no N3 (5.164), algarismo → letra
+  16%, segmentação (junta) 11%, segmentação (parte) 10%.
+- **Os dois não se parecem**: o real erra espaço e pontuação; o por construção, nos níveis em que o
+  CER se parece com o do real, erra algarismo por letra e os símbolos da fonte do Dvoretsky que a rede
+  não viu. Na ordem das variantes da Onda 4, o pareto do real é o que vale; o do `dev` não o
+  reproduz.
+
+**A tabela do `6b613d…` por nível e por "fonte vista no treino"** (`dev_producao.json`; 80 páginas, a
+semente 2; CER do reconhecimento, nas linhas casadas, e do fim a fim, com as passadas dos parágrafos dos
+dois lados). A fonte do Dvoretsky sai **`desconhecida`** em toda a tabela: a base de treino não diz de
+que livro veio cada recorte (a M-26 só começa a gravar a origem com esta fase, e os recortes de antes
+não a têm), e a classificação por medida (M-51) é da ME-02b.
+
+| nível | fonte vista | prosa | notação | total | fim a fim | sem linha | espúria | τ médio |
+|---|---|---|---|---|---|---|---|---|
+| N0 | desconhecida | 0,66% | 1,02% | 0,78% | 1,47% | 164 | 1 | 1,000 |
+| N1 | desconhecida | 0,74% | 1,63% | 1,03% | 2,69% | 207 | 35 | 0,996 |
+| N2 | desconhecida | 41,1% | 33,2% | 38,5% | 42,1% | 342 | 182 | 0,995 |
+| N3 | desconhecida | 15,6% | 29,4% | 20,2% | 29,3% | 450 | 262 | 0,924 |
+| N4 (150) | desconhecida | 0,55% | 2,44% | 1,16% | 3,33% | 240 | 61 | 0,997 |
+| N4 (134) | desconhecida | 0,80% | 3,94% | 1,83% | 4,01% | 286 | 49 | 0,998 |
+| todos | desconhecida | 9,75% | 11,8% | 10,4% | 13,8% | 1.689 | 590 | 0,985 |
+
+As três medidas da M-09 saem separadas: o reconhecimento (as linhas casadas, mais as linhas sem par de
+cada lado), a ordem (o τ de Kendall da ordem de leitura das linhas casadas: ≥ 0,995 em todos os níveis menos o N3,
+o de 2° de giro, com 0,92) e o fim a fim (a verdade e a leitura pelas mesmas passadas dos parágrafos), que
+dobra ou triplica o CER do reconhecimento nos níveis leves.
+
+**O tempo de parede** (a leitura em série, uma página por vez, nesta máquina, com o aplicativo do
+usuário e a suíte de outro projeto rodando ao lado em parte do tempo; a execução em paralelo da M-69 não
+entrou, e não há L-02 dela a medir):
+
+| braço | leituras novas | reaproveitadas do depósito | segundos (fumaça + resto do `dev`) | por leitura |
+|---|---|---|---|---|
+| produção | 480 | 0 | 566 + 2.259 = 2.825 | 5,9 s |
+| A/A | 160 | 320 | 349 + 897 = 1.245 | 7,8 s |
+| recusado | 480 | 0 | 598 + 1.747 = 2.345 | 4,9 s |
+
+O A/A lê só o N2 e o N3: nos outros níveis a imagem é a mesma da produção, e o depósito a reaproveita
+pela chave (o SHA da imagem, as versões e o código da leitura). A medida das três M-09 sobre o depósito
+leva 50 s por braço; a dos símbolos, 729 s.
+
+**Desvios, ditos**: (1) a leitura independente da L-11 é o Tesseract `fast` (o `best` que a M-75 nomeia
+não está na máquina, e baixá-lo pede o usuário); como o anotador julga o recorte impresso e não o
+Tesseract, o desvio só muda quais linhas vão às folhas, e as 366 foram todas. (2) A primeira medida dos
+símbolos somava a figurina às letras (a família saía do rótulo depois da equivalência `♔ → K`);
+consertado antes do registro, e medida de novo: a acurácia por nível e a calibração saem iguais, só as
+famílias e as confusões mudam. (3) Das 13 rotuladas, 12 entram (a `boxes` tem 28 caracteres).
+
+**AbbyChessCraft** (limiar 8; o commit `91a4576` dele): contra a exportação com o código da fase, as
+**mesmas 6 falhas** da base (`4930160`), nome por nome — as de espaço e tema da janela, de ambiente —, e
+2.914 passed nas duas. Ele não importa `core.coleta`, e a leitura sai idêntica (L-02); o portão do
+`livro_real` e a catraca, que o limiar não pede, não rodaram. **Passa.**
+
+**Os limiares, no fecho:** 1 (os testes) passa [CI]; **2 passa** (as quatro rodadas com as predições
+`730dbcf656b1`); **3 passa** (0 discrepância em 25.490 caracteres, 20 de 20 FEN); **4 passa**, por
+pouco (+0,04 pp, do N3); **5 não passa** (o recusado sai melhor, com o intervalo fora do zero); **6
+não passa** (a calibração põe onze das doze rotuladas acima do N0; na conferência, a notação do real cai
+fora e os pares não casam); 7: o registro leva as três medidas, os dois paretos, a tabela por nível e o
+tempo de cada braço; **8 passa**. O `teste` não foi consultado (`consultas_ao_teste` = 0).
+
+**Parada na L-09, com o usuário.** O limiar 6 manda: com uma rotulada fora dos níveis, a fase para e vai
+ao usuário, porque mudar a M-03 é mudar a spec. Sem mudança na spec, os limiares 5 e 6 fecham a fase
+**"o por construção não decide"**, e pela §7 da spec (item 2, e "Duas classes de mudança de leitura") a
+série volta a só "sem piora": as melhorias da Onda 4 fecham "recusada: a régua não decide" e vão à
+`ROADMAP_PENDENCIAS.md`, menos a ME-10 e a ME-13; os consertos não mudam. O que as medidas dizem para a
+decisão: **a falha não é de nível, é de fonte.** A página limpa do Dvoretsky erra mais por símbolo que as
+digitalizações rotuladas (a figurina dele acerta 67,6%), e nenhuma degradação da tabela torna uma coisa
+parecida com a outra. O L-10 invertido é coerente com isso: na fonte do Dvoretsky o peso de 11-09 lê
+melhor, e no corpus real lê pior. Mudar a M-03 (mais
+níveis, outra calibração) não toca nisso; o que tocaria é a fonte do corpus por construção — uma que a
+rede viu, o que a M-51 da ME-02b classifica.
+
+O que fica, decida-se o que for (os nomes da §4.7 que "ficam se recusada"): o `origem_sha256` do
+`Coletor` e a recusa dos livros de régua (M-26); o `deposito_de_predicoes` e a `PYBOXEDITOR_DEPOSITO_DIR`
+do `config/paths.py`; o `scripts/medidas/medir_por_construcao.py`, o `scripts/medidas/medir_simbolos.py` e
+o `benchmarks/por_construcao/`, com as medidas desta fase; e o gancho de leitura (L-02 idêntica), os
+níveis e a verdade da camada, que são o que a ME-02b usaria.

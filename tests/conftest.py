@@ -106,6 +106,7 @@ def _reapontar_a_pasta_de_dados():
     # que é versionado, e um teste da rodada não grava lá.
     os.environ["PYBOXEDITOR_RODADAS_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "rodadas")
     os.environ["PYBOXEDITOR_TRANCADO_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "trancado")
+    os.environ["PYBOXEDITOR_DEPOSITO_DIR"] = os.path.join(PASTA_DE_DADOS_DA_SUITE, "deposito")
     atexit.register(shutil.rmtree, PASTA_DE_DADOS_DA_SUITE, ignore_errors=True)
 
 

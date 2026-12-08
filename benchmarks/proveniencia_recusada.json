@@ -1,0 +1,13 @@
+{
+ "esquema": "pyboxeditor.proveniencia-recusada/v1",
+ "fase": "ME-02a (M-26 do motor de estrutura)",
+ "regra": "as páginas destes arquivos medem a leitura, e nenhum recorte delas entra na base de treino: o coletor recusa o livro pelo SHA-256 do arquivo",
+ "livros": [
+  {"sha256": "83ead30694424a49a8c02f0e7c4c7708c96643f80dc065089746a2f4181c5a53", "regua": "corpus real (corpus_v2)", "livro": "Aagaard, Grandmaster Preparation: Calculation"},
+  {"sha256": "2d5934d1bb54e8f65ce31ecbf95ed1d52567a52cafd268ef62afe71e67ad5a93", "regua": "corpus real (corpus_v2)", "livro": "Nunn, Secrets of Rook Endings"},
+  {"sha256": "91f85227cdb43980b49e80f2e6f29d9ab92aabfac5652942a383df5695921427", "regua": "corpus real (corpus_v2)", "livro": "Yusupov, Chess Evolution 1"},
+  {"sha256": "87dc42e279f7cd918755769340057dba189ab66ee714c9f0ecaeff67d8f9179a", "regua": "corpus por construção (ME-02a)", "livro": "Dvoretsky's Endgame Manual, 6ª edição"},
+  {"sha256": "c7277691646ce288f81649f181a2d0316bf1e01ff864b9810c29ce9a0d5b7161", "regua": "régua externa da M-30", "livro": "Seirawan, Xadrez Vitorioso: Estratégias"},
+  {"sha256": "180c92b6c2dac84437bd64ebfe0a04bb33408e250671db27e0c3d735444f5913", "regua": "régua externa da M-30", "livro": "Xadrez Básico, página 3 (a imagem em Box/)"}
+ ]
+}

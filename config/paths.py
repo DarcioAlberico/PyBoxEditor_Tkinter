@@ -143,6 +143,30 @@ def gabarito_trancado_dir() -> Path:
     return Path(base) if base else data_dir() / "gabarito_trancado"
 
 
+def manifesto_de_proveniencia() -> Path:
+    """Os livros cujas páginas nunca entram na base de treino (ME-02a, M-26 do motor de estrutura).
+
+    São os da régua: os PDFs do corpus real, o do corpus por construção e as réguas externas, pelo
+    SHA-256 do arquivo. O coletor recusa o livro que está nele; sem o manifesto (o wheel não leva o
+    `benchmarks/`), não recusa nada e diz isso no log. `PYBOXEDITOR_PROVENIENCIA` reaponta o arquivo.
+    """
+    base = os.environ.get("PYBOXEDITOR_PROVENIENCIA")
+    return Path(base) if base else projeto_dir() / "benchmarks" / "proveniencia_recusada.json"
+
+
+def deposito_de_predicoes() -> Path:
+    """Onde o corpus por construção guarda as predições já lidas (ME-02a, M-69 do motor de estrutura).
+
+    Uma leitura de página degradada custa de 5 a 8 s, e uma rodada do corpus por construção são
+    centenas delas por braço: o depósito, chaveado pelo SHA da imagem, pelas versões e pelo hash dos
+    arquivos da leitura, devolve o "antes" de uma fase sem ler de novo. É texto de livro, por isso fica
+    fora do repositório, na pasta de dados do usuário; `PYBOXEDITOR_DEPOSITO_DIR` reaponta — é o que a
+    suíte faz.
+    """
+    base = os.environ.get("PYBOXEDITOR_DEPOSITO_DIR")
+    return Path(base) if base else data_dir() / "deposito_de_predicoes"
+
+
 def corpus_de_epubs() -> Path:
     """A pasta dos EPUBs de terceiros com que se mede a ida e volta do editor (RG-10, R-26).
 
