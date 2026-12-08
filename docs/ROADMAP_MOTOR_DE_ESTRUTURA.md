@@ -768,7 +768,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, o deste registro: ≤ 1 a cada 1.000 contra a verdade auditada, os pares de confusão e o viés) | `4e4e34c`, `ae869b5`, o deste registro | — | — |
+| ME-02c | parada: a L-22 não passa na validação (42 discordâncias em 11.092 caracteres, 3,79 a cada 1.000, nas 10 primeiras das 28 leituras) | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou) | `4e4e34c`, `ae869b5`, `43b05a4`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3002,3 +3002,57 @@ crítico. O passo tem três partes: (2a) as páginas de verdade conhecida, (2b) 
   Δ da conhecida| ≤ 2 erros**, e as **coincidências** — os erros da transcrição contra a verdade
   auditada que repetem a mesma operação de algum braço, na mesma posição da verdade e com o mesmo
   caractere — **≤ 0,2 a cada 1.000** caracteres da verdade. O viés que não passa **para a fase**.
+
+**O resultado da validação (passo 2a): a L-22 não passa, e a ME-02c para** (2026-12-08, depois de
+`43b05a4`). As leituras correram pela ordem dos apelidos neutros (p01…p28) em ondas de seis páginas; ao
+fechar a décima, a conta já não tinha volta, e nenhuma sessão nova se abriu depois dela (as A e as B de
+mais oito leituras já estavam lidas e ficaram, sem adjudicar, na pasta da sessão, fora do git e da
+pasta de dados).
+
+| Leitura | Caracteres | Discordâncias | A / B / adjudicada (verdade crua) | Auditoria (casos; canários certos) |
+|---|---|---|---|---|
+| Dvoretsky p298 N4_134 | 1.162 | 6 (`e→c` 6) | 12 / 15 / 6 | 4; 10/10 — a verdade nos 4 |
+| Kasparov p33, a 150 | 1.405 | 6 | 154 / 158 / 154 | 72; 72/72 — 72 à verdade |
+| Dvoretsky p347 N0 | 689 | 0 | 0 / 0 / 0 | — |
+| Dvoretsky p189 N4_134 | 1.216 | 13 (`e→c` 12, espaço 1) | 12 / 13 / 13 | 9; 10/10 — a verdade nos 9 |
+| Kasparov p33, nítida | 1.405 | 6 | 154 / 155 / 154 | 73; 73/73 — 73 à verdade |
+| Dvoretsky p553 N4_134 | 1.462 | 1 (`e→c`) | 11 / 14 / 1 | 1; 10/10 — a verdade |
+| Dvoretsky p192 N4_150 | 1.034 | 0 | 0 / 0 / 0 | — |
+| Dvoretsky p320 N0 | 1.236 | 0 | 0 / 0 / 0 | — |
+| Kasparov p22, nítida | 541 | 0 | 53 / 53 / 53 | 20; 20/20 — 20 à verdade |
+| Dvoretsky p210 N4_150 | 942 | 10 (6 marcas, 4 espaços) | 2 / 11 / 10 | — (as marcas contam sempre) |
+| **total** | **11.092** | **42 (3,79 a cada 1.000)** | verdade crua: 391 em 10.770 | 179; **195/195** |
+
+- **Por que a conta não tem volta**: a verdade das 28 leituras tem 29.590 caracteres (o sorteio, antes da
+  auditoria; a auditoria da Kasparov p33 a fez crescer 11%, e mesmo crescendo assim em todas as
+  rotuladas o total fica perto de 31 mil). O limite de 1 a cada 1.000 admite uns 30 erros no total, e
+  as 10 leituras já têm 42.
+- **Onde estão os erros**: 19 dos 42 são o `e` lido `c` nas três páginas do **N4_134**. A degradação de
+  134 dpi apaga a barra do `e`, e o glifo na imagem que as sessões leem é um `c` ("whcn Whitc",
+  "squarcs", "♔c6"): A e B concordam, e a D, que vê a página limpa, escolheu a verdade nos 14 casos.
+  O erro está na imagem, e nenhum leitor dela o evita (a marca de dúvida também conta). Outros 10
+  estão na p210 (N4_150): 6 marcas de dúvida em ladrilhos de sujeira ou de cabeçalho, onde a verdade
+  não tem nada, e 4 espaços. Os 12 restantes são os 6 de cada leitura da Kasparov p33, depois da
+  auditoria. O N0, a p192 (N4_150) e a Kasparov p22 nítida não têm erro nenhum.
+- **A auditoria cega funcionou**: o `.box` das Kasparov p22 e p33 está incompleto — letra sem caixa
+  ("Dmic" por "Dynamic"), `1` por `i`, `?` no lugar de letra —, e a verdade crua dava 391 discordâncias
+  nas 10 leituras. A D acertou os 195 canários das seis páginas com caso, o portão abriu em todas,
+  165 casos se atribuíram à verdade (20 da p22, 145 da p33), e a D escolheu a verdade nos 14 do
+  N4_134. Onde não houve caso real (as quatro páginas sem discordância e a p210, cujas discordâncias
+  são todas marcas), a D não correu: não teria o que mudar.
+- **Na execução**: com o teto de 45 folhas, nenhuma sessão passou de 159 mil tokens de contexto (a
+  A da Dvoretsky p553, com as duas remessas da releitura). Foram 59 sessões e 21 remessas de
+  releitura, 109 minutos somados e uns 6,6 milhões de tokens de contexto.
+- **O que fica** (os nomes da §4.7 que "ficam se recusada"): existem e ficam o
+  `scripts/medidas/real_ampliado.py`, com as opções `--faixas`, `--releitura`, `--disputas`,
+  `--auditoria`, `--validar` e `--validacao`, o `CONFUSOES_PLANTADAS`, o `EQUIVALENCIAS` e o
+  `construir_parser`; o `tests/test_real_ampliado.py`; e a `pasta_do_real_ampliado` com a
+  `PYBOXEDITOR_REAL_AMPLIADO_DIR` do `config/paths.py`. Não chegaram a existir, porque são do passo 3
+  (o sorteio dos livros e a régua do ganho), que a validação não abriu: `--sortear`, `--rodada`,
+  `--teste` e `--trancar`, o `benchmarks/real_ampliado/`, a `pasta_dos_livros` e a
+  `PYBOXEDITOR_LIVROS_DIR`.
+- **A decisão é do usuário**: a régua do ganho não está validada, e as melhorias esperam. Um caminho
+  novo precisa de uma v2.3 escrita antes de medir, com páginas novas por outra semente: as 10 lidas aqui
+  já mostraram a conta. Por exemplo, tirar da validação o nível em que a imagem perde o glifo (N4_134),
+  ou auditar contra a imagem lida, e não contra a página limpa. Os pares de confusão (2b) e o viés (2c)
+  não correram.
