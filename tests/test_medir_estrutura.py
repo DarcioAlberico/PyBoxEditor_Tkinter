@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -330,3 +331,51 @@ def test_medir_motor_sintetico():
     assert medida["fracao_em_descritiva"] == 0
     assert medida["controle_a"]["perturbados"] >= 1
     assert set(medida["controle_b"]) >= {"testados", "raiz_errada_aceita", "taxa"}
+
+
+# ----------------------------------------------------------------------
+# M-52, a primeira metade: o domínio da régua congelado (ME-11a)
+# ----------------------------------------------------------------------
+
+#: Os tokens que a G-9 da spec diz que a gramática de hoje recusa, e que a nova vai aceitar.
+_DA_G9 = ("Rxe4+–", "+–", "–+", "Nf3□", "Nf3N", "⇄", "Δ")
+#: Tokens que a gramática de hoje já dá como notação, ou como prosa.
+_DE_HOJE = {"e8♕": "notation", "1.e4": "notation", "25...": "notation", "±": "notation",
+            "+-": "notation", "1-0": "notation", "f3": "notation", "O-O-O+": "notation",
+            "and": "prose", "Kasparov": "prose", "a1]d": "prose", "1.s": "prose"}
+
+
+def test_dominio_da_regua_congelado(monkeypatch):
+    """O domínio que o A/B e a rodada dão a um token não segue a gramática da leitura.
+
+    A M-52 vai trocar a gramática de `notacao.e_token_de_notacao`; se o `ocr_ab` seguisse a troca, o
+    CER de notação mudaria de régua junto com a leitura que ele mede. Aqui a gramática da leitura é
+    trocada por uma que aceita tudo, e o domínio da régua fica o de hoje.
+    """
+    from core import notacao, ocr_ab, rodada
+
+    class _Lida:
+        roteamento = [{"texto": "and the knight Nf3N", "dominio": "notation", "fonte": "glyph"}]
+
+    def dominios():
+        return {t: ocr_ab._dominio_do_token(t) for t in (*_DA_G9, *_DE_HOJE)}
+
+    hoje = {**{t: "prose" for t in _DA_G9}, **_DE_HOJE}
+    assert dominios() == hoje
+    assert rodada._fracao_da_cadeia(_Lida(), "and the knight Nf3N")["por_motivo"] == {
+        "dominio_notation": 16}
+
+    tudo = re.compile(r".*")
+    monkeypatch.setattr(notacao, "RE_LANCE_ESTRITO", tudo)
+    monkeypatch.setattr(notacao, "RE_SINAL_DE_AVALIACAO", tudo)
+    monkeypatch.setattr(notacao, "RE_NUMERO_DE_LANCE", tudo)
+    monkeypatch.setattr(notacao, "RE_RESULTADO", tudo)
+    assert notacao.e_token_de_notacao("and"), "a gramática da leitura não mudou: o teste não mede nada"
+    assert dominios() == hoje, "o domínio da régua seguiu a gramática da leitura"
+
+    # A conta de prosa da rodada também é régua: os quatro tokens são prosa (16 caracteres), na
+    # linha que a cadeia leu como notação e na referência alinhada a ela.
+    conta = rodada._fracao_da_cadeia(_Lida(), "and the knight Nf3N")
+    assert conta["por_motivo"] == {"dominio_notation": 16}, conta
+    assert conta["prosa_em_linha_de_notacao"] == 16, conta
+

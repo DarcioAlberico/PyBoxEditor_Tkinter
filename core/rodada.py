@@ -195,9 +195,14 @@ def _fracao_da_cadeia(lida: Any, referencia_texto: str) -> dict[str, Any]:
     chamou `notation` — essa nunca chega ao Tesseract. Rotear pela função do motor só se
     propõe se (1) + (2) passar de 1% da prosa da referência: a função sai do texto já
     lido, e rotear por ela seria circular.
+
+    O que é prosa sai do domínio da régua (`ocr_ab._dominio_do_token`, congelado na ME-11a),
+    e não da gramática da leitura: a conta é régua, e não muda quando a M-52 trocar a gramática.
     """
-    from core.notacao import e_token_de_notacao
-    from core.ocr_ab import alinhar_tokens
+    from core.ocr_ab import _dominio_do_token, alinhar_tokens
+
+    def e_token_de_notacao(token: str) -> bool:
+        return _dominio_do_token(token) == "notation"
 
     def prosa(texto: str) -> int:
         return sum(len(t) for t in str(texto).split() if not e_token_de_notacao(t))

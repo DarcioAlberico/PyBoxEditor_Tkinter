@@ -783,7 +783,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
 | ME-15 | fechada | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | `9edd243`, `f0f3f38`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a contagem de capturas da M-37 saiu, pela decisão do usuário) |
 | ME-16 | fechada | `13f5150`: as figuras do caminho do livro em 73 páginas de seis livros digitalizados (sem e com a leitura candidata); as do Khenkin pelo `pdf_nativo` | os testes da M-59; a paridade do caminho do livro (L-02) e a rodada; o Khenkin descritivo; o giro real (a condição da M-38: p95 0,45°); AbbyChessCraft com o portão | `73e0f17`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a M-38 transferida: PD-30) |
-| ME-11a | em andamento | `8f3bcb9`: a rodada `2026-12-08-173803` (47 erros de caractere, predições `730dbcf656b1`); a classe 104 em nenhuma das 4 páginas | M-79: o teste que falha primeiro, o controle negativo (só a classe 104 muda na saída), L-01 (conserto) e L-02; a primeira metade da M-52 (o domínio da régua congelado) | o deste registro | 6 → — | ME-02c (a gramática nova da M-52, o L-03 dela e a troca dos consumidores) |
+| ME-11a | em andamento | `8f3bcb9`: a rodada `2026-12-08-173803` (47 erros de caractere, predições `730dbcf656b1`); a classe 104 em nenhuma das 4 páginas | M-79: o teste que falha primeiro, o controle negativo (só a classe 104 muda na saída), L-01 (conserto) e L-02; a primeira metade da M-52 (o domínio da régua congelado) | `660aefb`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-02c (a gramática nova da M-52, o L-03 dela e a troca dos consumidores) |
 
 ### Registro da ME-00a
 
@@ -3425,3 +3425,38 @@ Depois desta parte, a ME-11a segue `em andamento` só por isso.
    - Nos tokens das quatro referências do corpus, o domínio congelado é igual ao de hoje, token a token
      [local].
 6. **AbbyChessCraft**: o mesmo conjunto de 6 falhas. Se um golden dele mudar, vale a D-7.
+
+**O que mudou** (o commit seguinte ao `660aefb`):
+
+- `notacao.normalizar_saida` tira a TAB da classe inteira, depois do sinônimo.
+- `ocr_ab` tem a gramática de hoje copiada (`_e_notacao_da_regua`), e o `_dominio_do_token` pergunta a
+  ela, e não mais ao `notacao.e_token_de_notacao`. O `ocr_ab` deixou de importar o `notacao`.
+- `rodada._fracao_da_cadeia` conta a prosa pelo domínio da régua.
+- Os testes: `tests/test_crivo_gramatica.py` (`test_classe_com_tab` e
+  `test_classe_sem_tab_sai_como_antes`) e `tests/test_medir_estrutura.py::test_dominio_da_regua_congelado`.
+  Com o código do `8f3bcb9`, o `test_classe_com_tab` e o `test_dominio_da_regua_congelado` falham: a TAB
+  passa ao texto, e o domínio segue a gramática que o espião trocou. O controle negativo,
+  `test_classe_sem_tab_sai_como_antes`, passa lá também.
+
+**Medido** (exportações limpas do `8f3bcb9` e do código novo, com os três pesos da árvore):
+
+| limiar | base | depois | |
+|---|---|---|---|
+| 1. M-79 | o teste falha | passa | passa |
+| 2. controle negativo: classes que mudam na saída, das 314 | — | só a 104 (`č\t` → `č`) | passa |
+| 3. L-01 (conserto): erros de caractere no corpus | 47 | 47 | passa |
+| 4. L-02: SHA das predições da rodada | `730dbcf656b1…` | `730dbcf656b1…` (rodada `2026-12-08-174325`) | passa |
+| 5. o domínio congelado igual ao de hoje, token a token | — | 1.087 tokens das 4 referências (309 de notação) e 162.038 dos textos do Dvoretsky (46.837 de notação) | passa |
+| 6. AbbyChessCraft | 6 falhas | as mesmas 6 falhas | passa |
+
+- O A/B das quatro páginas usa o mesmo leitor que a rodada: as predições idênticas o cobrem.
+- **O AbbyChessCraft passa pelo nome tocado**:
+  - o `normalizar_saida` está no `texto.normalizador` e no `_o_que_as_palavras_leem` dele, que os
+    testes de ligaduras, do documento e da exportação percorrem;
+  - nenhum mapa nem teste dele tem o `č`, e o golden não mudou.
+- **Suíte**: 4831 passed na exportação limpa. Os três pesos estavam copiados nela, então correram 3
+  testes que pulam sem eles: os 4825 da base, mais os 3 novos e esses 3.
+
+**A ME-11a segue `em andamento`**, só pela M-52: a gramática nova, a NAG-F1 dela no `teste` do real
+ampliado e a troca dos consumidores esperam a ME-02c. O congelamento do domínio, que a troca pede
+antes, já está feito.

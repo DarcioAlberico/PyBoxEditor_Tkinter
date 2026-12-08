@@ -72,10 +72,17 @@ SINONIMOS_DE_SAIDA = {"✝": "+"}
 
 
 def normalizar_saida(texto: str) -> str:
-    """O texto como ele tem de sair do programa. Ver `SINONIMOS_DE_SAIDA`."""
+    """O texto como ele tem de sair do programa. Ver `SINONIMOS_DE_SAIDA`.
+
+    **A TAB sai da classe inteira** (M-79, ME-11a do motor de estrutura). A classe 104 do
+    modelo tem o rótulo `č\\t`: a pasta `ligature_hex_010d0009` da base de treino, com 99
+    recortes do mesmo desenho dos 59 da `č`. O sinônimo troca caractere a caractere e não a
+    pegava, e a TAB partia a palavra no texto da página, no PDF pesquisável e no diagrama.
+    Quem guarda a classe como o modelo a emitiu é o coletor, que não passa por aqui.
+    """
     if not texto:
         return texto
-    return "".join(SINONIMOS_DE_SAIDA.get(c, c) for c in texto)
+    return "".join(SINONIMOS_DE_SAIDA.get(c, c) for c in texto).replace("\t", "")
 
 
 # Símbolos de anotação que aparecem colados no lance e não fazem parte dele.

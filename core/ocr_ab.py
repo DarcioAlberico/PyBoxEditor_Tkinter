@@ -8,10 +8,10 @@ ou qualquer objeto que exponha ``to_dict``.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from core.notacao import e_token_de_notacao
 from core.ocr_benchmark import (AggregateMetrics, PageMetrics, agregar,
                                 distancia_edicao, medir_pagina, normalizar_texto)
 
@@ -110,9 +110,10 @@ def comparar_modos(
 # A revisão das páginas 30–31 mostrou por que a conta junta engana: os glifos
 # do DOCX não tinham erro perceptível, e a prosa tinha erro sistemático — a
 # mesma página dá um CER só, e ele não diz de qual dos dois leitores é o
-# defeito. Aqui o token da referência é classificado por `e_token_de_notacao`,
-# e o erro de cada token alinhado vai para o domínio dele. A inserção, que não
-# tem token de referência, vai para o domínio do vizinho de trás.
+# defeito. Aqui o token da referência é classificado pelo domínio da régua
+# (`_dominio_do_token`, a gramática congelada abaixo), e o erro de cada token
+# alinhado vai para o domínio dele. A inserção, que não tem token de
+# referência, vai para o domínio do vizinho de trás.
 
 _TIPOGRAFIA = str.maketrans({
     "\u2013": "-", "\u2014": "-", "\u2212": "-",
@@ -136,8 +137,49 @@ def normalizar_tipografia(texto: str) -> str:
     return normalizar_texto(str(texto or "").translate(_TIPOGRAFIA))
 
 
+# ----------------------------------------------------------------------
+# O domínio da régua, congelado (M-52, ME-11a do motor de estrutura)
+# ----------------------------------------------------------------------
+#
+# O domínio de cada token, prosa ou notação, é régua: dele saem o CER de prosa e o de notação
+# de toda rodada e de todo A/B. Até a ME-11a ele perguntava a `notacao.e_token_de_notacao`, que
+# é a gramática da leitura, e a M-52 vai trocá-la; se o domínio seguisse, o CER de notação
+# mudaria de régua junto com a leitura que ele mede. Por isso a gramática de antes da troca (a do
+# `8f3bcb9`) fica copiada aqui, e só uma decisão escrita na série a muda. A conta de prosa da
+# rodada (`rodada._fracao_da_cadeia`) pergunta a esta, e o reparo pelo léxico do `livro` também:
+# a troca da M-52 decide se ele segue a régua ou a leitura. O teste é
+# `tests/test_medir_estrutura.py::test_dominio_da_regua_congelado`.
+
+_GLIFOS_DA_REGUA = frozenset("♔♕♖♗♘♙♚♛♜♝♞♟")
+_PECAS_DA_REGUA = "KQRBN" + "".join(sorted(_GLIFOS_DA_REGUA))
+_RE_LANCE_DA_REGUA = re.compile(
+    r"^(?:\d{1,3}\.(?:\.\.)?)?"
+    r"(?:[" + _PECAS_DA_REGUA + r"]?[a-h]?[1-8]?x?[a-h][1-8](?:=[" + _PECAS_DA_REGUA + r"])?"
+    r"|[O0]-[O0](?:-[O0])?)"
+    r"[+#]?[!?]{0,2}[±∓⩱⩲=∞]?$")
+_RE_NUMERO_DA_REGUA = re.compile(r"^\d{1,3}\.(?:\.\.)?$")
+_RE_SINAL_DA_REGUA = re.compile(r"^[+\-±∓⩱⩲=∞!?#□■△▼]+$")
+_RE_RESULTADO_DA_REGUA = re.compile(r"^(?:1[-–—]0|0[-–—]1|½[-–—]½|1/2[-–—]1/2)$")
+_BORDA_DA_REGUA = ",;:.)(\"'“”‘’"
+
+
+def _e_notacao_da_regua(token: str) -> bool:
+    """Lance, número de lance, sinal de avaliação ou resultado, pela gramática congelada."""
+    if not token:
+        return False
+    if any(c in _GLIFOS_DA_REGUA for c in token):
+        return True
+    if _RE_NUMERO_DA_REGUA.match(token) or _RE_SINAL_DA_REGUA.match(token):
+        return True
+    nucleo = token.strip(_BORDA_DA_REGUA)
+    if not nucleo:
+        return False
+    return (_RE_LANCE_DA_REGUA.match(nucleo) is not None
+            or _RE_RESULTADO_DA_REGUA.match(nucleo) is not None)
+
+
 def _dominio_do_token(token: str) -> str:
-    return "notation" if e_token_de_notacao(token) else "prose"
+    return "notation" if _e_notacao_da_regua(token) else "prose"
 
 
 def alinhar_tokens(referencia: Sequence[str],
