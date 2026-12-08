@@ -783,6 +783,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-08b | fechada | `4269186`: a fila de hoje nas 4 páginas (17 itens, o primeiro erro real na posição 1 em todas, precisão@20 17/17) e no Dvoretsky (1 item); as suspeitas do motor no Dvoretsky (547 que iriam à fila, 0,67 por página) | os testes da M-42, M-43, M-48, M-71 e M-83; EPUB e DOCX idênticos em `propor`; a ordem de hoje (τ = 1); o primeiro erro real e a precisão@20 sem piora; L-18 por caminho e por código | `d502ba1`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a D-4 decidida: só o `lado_sugerido` pelo OCR, em `propor` por padrão) |
 | ME-15 | fechada | `ce1416c`: os 346 da F8.4 (322 certos, o porteiro passa 316, escapam 2, perde 8); os 1.273 FEN do Dvoretsky (o veto de hoje só recusa o ilustrativo sem reis); a injeção de 1 casa errada | os testes da M-37; zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8; a injeção por tipo; L-01 (conserto); AbbyChessCraft com o portão | `9edd243`, `f0f3f38`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a contagem de capturas da M-37 saiu, pela decisão do usuário) |
 | ME-16 | fechada | `13f5150`: as figuras do caminho do livro em 73 páginas de seis livros digitalizados (sem e com a leitura candidata); as do Khenkin pelo `pdf_nativo` | os testes da M-59; a paridade do caminho do livro (L-02) e a rodada; o Khenkin descritivo; o giro real (a condição da M-38: p95 0,45°); AbbyChessCraft com o portão | `73e0f17`, o deste registro | 6 → 6 (o mesmo conjunto) | — (a M-38 transferida: PD-30) |
+| ME-11a | em andamento | `8f3bcb9`: a rodada `2026-12-08-173803` (47 erros de caractere, predições `730dbcf656b1`); a classe 104 em nenhuma das 4 páginas | M-79: o teste que falha primeiro, o controle negativo (só a classe 104 muda na saída), L-01 (conserto) e L-02; a primeira metade da M-52 (o domínio da régua congelado) | o deste registro | 6 → — | ME-02c (a gramática nova da M-52, o L-03 dela e a troca dos consumidores) |
 
 ### Registro da ME-00a
 
@@ -3358,3 +3359,69 @@ pasta de dados).
   já mostraram a conta. Por exemplo, tirar da validação o nível em que a imagem perde o glifo (N4_134),
   ou auditar contra a imagem lida, e não contra a página limpa. Os pares de confusão (2b) e o viés (2c)
   não correram.
+
+### Registro da ME-11a
+
+**Em andamento** (começou em 2026-12-08, com a ME-05b fechada e a ME-02c `parada`). A ME-02c é
+dependência dura da ME-11a, pela régua do ganho. A fase começa sem ela pela decisão do usuário,
+"Continua com as implementações", como a ME-06 começou com a ME-05b aberta. Aqui só corre o que não
+depende da régua do ganho. A spec diz, nas duas classes de mudança de leitura, que os consertos não
+dependem da ME-02c.
+
+**O que esta parte faz**:
+
+- **A M-79, conserto.** A classe 104 do modelo tem uma TAB no rótulo, `č\t`:
+  - ela chega ao texto da página pelo `normalizar_saida`, parte a palavra no `\S+` que decide o que o
+    Tesseract substitui, e vai ao PDF pesquisável e ao diagrama;
+  - o conserto tira a TAB da classe inteira, e o livro recebe `č`;
+  - o coletor continua recebendo a classe como o modelo a emitiu: a base de treino não muda.
+- **A primeira metade da M-52**: o classificador de domínio do `ocr_ab` fica congelado na régua, antes
+  de qualquer troca de gramática, para o CER de notação não mudar de régua junto. Hoje ele pergunta ao
+  `notacao.e_token_de_notacao`, e é essa função que a gramática nova vai trocar.
+  - A conta de prosa da rodada (`rodada.py:199`) também é régua, e congela junto.
+  - O reparo pelo léxico (`livro.py:2251`) usa o domínio do `ocr_ab`, e é produção. Com o congelamento,
+    ele fica na gramática de hoje até a troca; a troca da M-52 decide se ele segue a régua ou o `livro`.
+
+**O que espera a ME-02c**:
+
+- a gramática nova (a variante `VariantesDeLeitura.gramatica`);
+- a NAG-F1 no `teste` do real ampliado (L-03), com a triagem 5c no `dev`;
+- a troca dos cinco outros consumidores de `e_token_de_notacao`.
+
+Se a ME-02c fechar sem passar a L-22, a M-52 fecha "recusada: a régua não decide", como a spec manda.
+Depois desta parte, a ME-11a segue `em andamento` só por isso.
+
+**A base** (o `8f3bcb9`, numa exportação limpa com os três pesos da árvore):
+
+- **A rodada do corpus** `2026-12-08-173803`, com `--gravar-predicoes`:
+  - 47 erros de caractere em 5.170, CER 0,91% (prosa 31 em 3.412, notação 16 em 1.758);
+  - as predições com SHA `730dbcf656b1…`, o mesmo das rodadas de 2026-12-07.
+- **A classe 104 no corpus**: nenhuma das 4 páginas tem `č` nas predições. A L-02 do corpus se prova
+  pela identidade das predições.
+- **A classe 104 na base de treino**:
+  - 99 recortes na pasta `ligature_hex_010d0009`, que é a classe `č\t`;
+  - 59 na `sym_269`, a classe `č`;
+  - nas 12 primeiras amostras de cada pasta, o desenho é o mesmo, o `c` com o caron. A TAB é sujeira do
+    rótulo.
+- **A suíte**: 4825 passed (a do fecho da ME-05b, no mesmo código).
+- **AbbyChessCraft**: as 6 falhas conhecidas.
+
+**Limiares, escritos antes do "depois"**:
+
+1. **M-79**: `tests/test_crivo_gramatica.py::test_classe_com_tab` falha no `8f3bcb9` e passa depois.
+   - A classe `č\t` sai `č` no texto da linha (`livro._texto_da_linha`), sem TAB e sem partir a
+     palavra.
+   - O coletor recebe `č\t`, como o modelo emitiu.
+2. **O controle negativo**: das 314 classes do `model_meta.json`, só a 104 muda na saída do
+   `normalizar_saida`; as outras 313 saem byte a byte como antes.
+3. **L-01, linha de conserto**, no corpus de 4 páginas: o total de erros não sobe (base 47).
+4. **L-02**: as predições da rodada com o SHA da base. A classe 104 não sai em nenhuma das 4 páginas, e
+   o domínio congelado é o de hoje.
+5. **A M-52, primeira metade**: `tests/test_medir_estrutura.py::test_dominio_da_regua_congelado`.
+   - O domínio que o `ocr_ab` dá a um token não muda quando `notacao.e_token_de_notacao` muda: um
+     espião troca a função, e o domínio fica.
+   - Nos tokens da G-9, que a gramática nova vai aceitar (`Rxe4+–`, `+–`, `–+`, `Nf3□`, `Nf3N`, `⇄`,
+     `Δ`), o domínio é o de hoje.
+   - Nos tokens das quatro referências do corpus, o domínio congelado é igual ao de hoje, token a token
+     [local].
+6. **AbbyChessCraft**: o mesmo conjunto de 6 falhas. Se um golden dele mudar, vale a D-7.
