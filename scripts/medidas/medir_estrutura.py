@@ -187,13 +187,15 @@ def _guardar(historico: dict, board: chess.Board) -> None:
 
 
 def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
-                   perturbados: Optional[dict] = None, tokenizador=None) -> Resultado:
+                   perturbados: Optional[dict] = None, tokenizador=None, ao_jogar=None) -> Resultado:
     """O replay da base (spec §5) sobre os blocos, com os lances de `perturbados`
     (`{índice em A: texto}`) trocados — é o controle (A).
 
     `tokenizador(texto)` devolve os tokens no formato da régua; o padrão é o da régua. A
     régua dos tokens da ME-03b (`medir_tokens.py`, M-80) passa o tokenizador do núcleo,
-    traduzido, para medir o que ele muda no replay."""
+    traduzido, para medir o que ele muda no replay. `ao_jogar(board)` recebe cada posição
+    depois de um lance jogado (os diagramas por construção da ME-02b tiram dela as posições
+    das partidas)."""
     tokenizador = tokenizador or regua.tokens
     perturbados = perturbados or {}
     resultado = Resultado()
@@ -304,6 +306,8 @@ def replay_estrito(blocos: Iterable[Bloco], idioma: str = "en",
                         _guardar(historico, b)
                         b = b.copy()
                         b.push(m)
+                        if ao_jogar is not None:
+                            ao_jogar(b)
                         if all(b.board_fen() != n.board_fen() or b.turn != n.turn
                                for n in novos):
                             novos.append(b)

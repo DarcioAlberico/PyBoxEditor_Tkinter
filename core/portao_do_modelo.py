@@ -11,9 +11,15 @@ Daqui saem as duas coisas que faltavam:
 - **o par anterior guardado** (`guardar_anterior`) antes de o treino começar, com
   data no nome, ao lado dos backups que o usuário já faz à mão;
 - **a medida dos dois pesos no mesmo código** (`avaliar`), pela rodada do corpus
-  (`core/rodada.py`), e a decisão com a régua do portão da rodada: uma página que
-  piora mais que a tolerância, ou o total, e o peso novo é recusado — vai para
-  `custom_model_<data>_recusado.pth` e o anterior volta ao lugar.
+  (`core/rodada.py`), e a decisão pela L-01 da linha de melhoria (ME-02b do motor de
+  estrutura, M-34): uma página que ganha mais de um erro de caractere, ou o total que
+  sobe, e o peso novo é recusado — vai para `custom_model_<data>_recusado.pth` e o
+  anterior volta ao lugar. Até a ME-02b era a CER com tolerância de 0,1 ponto, que numa
+  página de 1.600 caracteres deixava passar dois erros;
+- **o portão por classe** (`core/portao_por_classe.py`, L-07): os dois pesos leem os
+  mesmos recortes de cada classe de símbolo e de lance, e uma classe que piora recusa o
+  peso mesmo com o corpus igual. Ele só recusa: sem o corpus medido, o peso novo fica
+  "sem medida" mesmo que as classes passem (invariante 12).
 
 Medir contra a rodada gravada, e não rodar o anterior de novo, mediria o código
 junto com o peso: o leitor muda entre um treino e outro. Rodar os dois custa uns
@@ -37,9 +43,6 @@ from core.log import logger
 
 log = logger(__name__)
 
-#: A mesma tolerância da rodada do corpus (`--tolerancia`): 0,1 ponto de CER.
-TOLERANCIA = 0.001
-
 PROMOVIDO = "promovido"
 RECUSADO = "recusado"
 SEM_MEDIDA = "sem_medida"
@@ -56,13 +59,15 @@ class Veredito:
     cer_anterior: Optional[dict] = None  # totais da rodada: prose/notation/total
     cer_novo: Optional[dict] = None
     pioras: list[str] = field(default_factory=list)
+    por_classe: Optional[object] = None  # o `VereditoPorClasse` do L-07
 
     def mensagem(self) -> str:
         """Em frase, para o log do treino e para a janela."""
         linhas = []
         if self.situacao == RECUSADO:
-            linhas.append("O modelo novo foi RECUSADO: ele lê o corpus de referência "
-                          "pior que o anterior, que voltou a ser o de produção.")
+            linhas.append("O modelo novo foi RECUSADO: ele lê pior que o anterior (no corpus "
+                          "de referência ou numa classe de símbolo), que voltou a ser o de "
+                          "produção.")
         elif self.situacao == PROMOVIDO:
             linhas.append("O modelo novo passou no corpus de referência e é o de produção.")
         else:
@@ -75,6 +80,15 @@ class Veredito:
                 n = self.cer_novo[chave]["cer"] * 100
                 linhas.append(f"  CER {nome}: {a:.2f}% → {n:.2f}%")
         linhas.extend(f"  piorou: {p}" for p in self.pioras)
+        if self.por_classe is not None:
+            from core import portao_por_classe as ppc
+
+            if self.por_classe.situacao == ppc.SEM_MEDIDA:
+                linhas.append(f"  O portão por classe não mediu: {self.por_classe.motivo}")
+            elif self.por_classe.situacao == ppc.PASSA:
+                linhas.append(f"  O portão por classe passou ({len(self.por_classe.classes)} classes).")
+            linhas.extend(f"  piorou, abaixo do n mínimo (não recusa): {p}"
+                          for p in self.por_classe.marcadas())
         if self.recusado:
             linhas.append(f"O modelo recusado ficou em {self.recusado.name}.")
         if self.anterior:
@@ -135,17 +149,22 @@ def _nao_medidas(medidas: list[dict]) -> list[str]:
             for m in medidas if not m.get("metricas")]
 
 
-def comparar(antes: list[dict], depois: list[dict],
-             tolerancia: float = TOLERANCIA) -> list[str]:
-    """O que piorou do par anterior para o novo, em frase; vazio se nada piorou."""
+def comparar(antes: list[dict], depois: list[dict]) -> list[str]:
+    """O que piorou do par anterior para o novo, em frase; vazio se nada piorou.
+
+    A L-01 da linha de melhoria (`rodada.pioras_em_contagem`): nenhuma página ganha
+    mais de um erro de caractere, e o total não sobe.
+    """
     from core import rodada
 
-    saida = rodada.pioras(depois, rodada._cer_por_pagina({"paginas": antes}), tolerancia)
-    a = rodada._totais(antes)["total"]["cer"]
-    n = rodada._totais(depois)["total"]["cer"]
-    if n > a + tolerancia:
-        saida.append(f"corpus inteiro: {a * 100:.2f}% → {n * 100:.2f}%")
-    return saida
+    return rodada.pioras_em_contagem(depois, rodada._erros_por_pagina({"paginas": antes}),
+                                     "melhoria")
+
+
+def _por_classe_padrao(anterior: tuple[Path, Path], novo: tuple[Path, Path]):
+    from core import portao_por_classe
+
+    return portao_por_classe.avaliar(anterior, novo)
 
 
 def avaliar(model_path, meta_path, anterior: Optional[tuple[Path, Path]],
@@ -153,47 +172,40 @@ def avaliar(model_path, meta_path, anterior: Optional[tuple[Path, Path]],
             callback: Optional[Callable[[str], None]] = None,
             medir: Callable = medir_par,
             quando: Optional[datetime.date] = None,
-            tolerancia: float = TOLERANCIA) -> Veredito:
+            por_classe: Callable = _por_classe_padrao) -> Veredito:
     """Mede o par novo (no lugar de produção) contra o anterior guardado, e decide.
 
-    Recusado, o par novo vai para `_recusado` e o anterior é copiado de volta para
-    o lugar de produção — o guardado fica onde está, como registro.
+    Duas réguas: a L-01 no corpus (`medir`) e o L-07 por classe (`por_classe`). Recusa
+    se alguma recusa; promove só se o corpus mediu, porque o L-07 só recusa. Recusado,
+    o par novo vai para `_recusado` e o anterior é copiado de volta para o lugar de
+    produção — o guardado fica onde está, como registro.
     """
+    from core import portao_por_classe as ppc
+
     model_path, meta_path = Path(model_path), Path(meta_path)
     avisar = callback or (lambda _texto: None)
     if anterior is None:
         return Veredito(SEM_MEDIDA, "não havia modelo anterior com que comparar.")
     anterior = (Path(anterior[0]), Path(anterior[1]))
-    if manifesto is None:
-        from config.paths import manifesto_do_corpus
-        manifesto = manifesto_do_corpus()
-    manifesto = Path(manifesto)
-    if not manifesto.is_file():
-        return Veredito(SEM_MEDIDA, f"o manifesto {manifesto.name} não existe.",
-                        anterior=anterior[0])
 
+    veredito = Veredito(SEM_MEDIDA, anterior=anterior[0])
+    veredito.motivo, antes, depois = _medir_corpus(model_path, meta_path, anterior,
+                                                   manifesto, medir, avisar)
     try:
-        avisar("Medindo o modelo anterior no corpus de referência...")
-        antes = medir(anterior[0], anterior[1], manifesto)
-        avisar("Medindo o modelo novo no corpus de referência...")
-        depois = medir(model_path, meta_path, manifesto)
+        avisar("Medindo os dois modelos por classe de símbolo...")
+        veredito.por_classe = por_classe(anterior, (model_path, meta_path))
     except Exception as erro:
-        log.warning("o portão do retreino não mediu o corpus; o modelo novo fica "
-                    "sem medida: %s", erro, exc_info=True)
-        return Veredito(SEM_MEDIDA, f"a medida falhou ({erro}).", anterior=anterior[0])
+        log.warning("o portão por classe não mediu; o L-07 fica sem medida: %s", erro,
+                    exc_info=True)
+        veredito.por_classe = ppc.VereditoPorClasse(ppc.SEM_MEDIDA, f"a medida falhou ({erro})")
 
-    faltam = _nao_medidas(antes) + _nao_medidas(depois)
-    if faltam or not antes:
-        motivo = ("o manifesto não tem página com referência." if not antes
-                  else f"{len(faltam)} página(s) sem medida, como {faltam[0]}.")
-        log.info("portão do retreino sem medida: %s", motivo)
-        return Veredito(SEM_MEDIDA, motivo, anterior=anterior[0])
-
-    from core import rodada
-    veredito = Veredito(PROMOVIDO, anterior=anterior[0],
-                        cer_anterior=rodada._totais(antes),
-                        cer_novo=rodada._totais(depois),
-                        pioras=comparar(antes, depois, tolerancia))
+    if antes is not None:
+        from core import rodada
+        veredito.situacao = PROMOVIDO
+        veredito.cer_anterior = rodada._totais(antes)
+        veredito.cer_novo = rodada._totais(depois)
+        veredito.pioras = comparar(antes, depois)
+    veredito.pioras.extend(f"classe {p}" for p in veredito.por_classe.pioras())
     if veredito.pioras:
         veredito.situacao = RECUSADO
         pth, meta = _par(model_path, meta_path, f"{_hoje(quando)}_recusado")
@@ -202,6 +214,34 @@ def avaliar(model_path, meta_path, anterior: Optional[tuple[Path, Path]],
         shutil.copy2(anterior[0], model_path)
         shutil.copy2(anterior[1], meta_path)
         veredito.recusado = pth
-        log.warning("o modelo novo foi recusado pelo corpus (%s) e ficou em %s",
+        log.warning("o modelo novo foi recusado (%s) e ficou em %s",
                     "; ".join(veredito.pioras), pth.name)
     return veredito
+
+
+def _medir_corpus(model_path: Path, meta_path: Path, anterior: tuple[Path, Path],
+                  manifesto: Optional[Path], medir: Callable,
+                  avisar: Callable[[str], None]) -> tuple[str, Optional[list], Optional[list]]:
+    """(motivo, antes, depois): as duas medidas do corpus, ou o motivo de não haver."""
+    if manifesto is None:
+        from config.paths import manifesto_do_corpus
+        manifesto = manifesto_do_corpus()
+    manifesto = Path(manifesto)
+    if not manifesto.is_file():
+        return f"o manifesto {manifesto.name} não existe.", None, None
+    try:
+        avisar("Medindo o modelo anterior no corpus de referência...")
+        antes = medir(anterior[0], anterior[1], manifesto)
+        avisar("Medindo o modelo novo no corpus de referência...")
+        depois = medir(model_path, meta_path, manifesto)
+    except Exception as erro:
+        log.warning("o portão do retreino não mediu o corpus; o modelo novo fica "
+                    "sem medida no corpus: %s", erro, exc_info=True)
+        return f"a medida falhou ({erro}).", None, None
+    faltam = _nao_medidas(antes) + _nao_medidas(depois)
+    if faltam or not antes:
+        motivo = ("o manifesto não tem página com referência." if not antes
+                  else f"{len(faltam)} página(s) sem medida, como {faltam[0]}.")
+        log.info("portão do retreino sem medida no corpus: %s", motivo)
+        return motivo, None, None
+    return "", antes, depois

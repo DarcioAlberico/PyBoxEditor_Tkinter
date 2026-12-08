@@ -249,7 +249,7 @@ def test_ordem_topologica_declarada_igual_a_das_linhas():
     """A "Ordem topológica" em prosa é a terceira cópia da ordem: confere com as linhas."""
     m = re.search(r"\*\*Ordem topológica:\*\*(.*?);", texto(ROADMAP), re.S)
     declarada = re.findall(r"ME-\d+[a-z]?", m.group(1))
-    serie = [f for f in fases() if f not in ("ME-01", "ME-02a", "ME-02b")]
+    serie = [f for f in fases() if f not in ("ME-01", "ME-02a", "ME-02b", "ME-02c")]
     assert declarada == serie, f"\ndeclarada {declarada}\nlinhas    {serie}"
 
 

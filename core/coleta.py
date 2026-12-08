@@ -55,10 +55,22 @@ Quatro coisas mudaram, e todas servem à etapa humana:
 
 E uma quinta que **não** mudou, porque a medição não deixou: a porta que recusaria
 o recorte que não é caractere. Ver o bloco de `motivo_de_recusa`.
+
+A proveniência (ME-02a, M-26 do motor de estrutura)
+---------------------------------------------------
+
+O nome do livro ia ao `indice.csv` e se perdia na promoção: nenhum dos 644.965
+recortes da base dizia de onde veio. Agora o SHA-256 do arquivo de origem vai no
+nome de cada recorte (`origem_sha256`), e o `promover` o leva à base com o nome. E
+o coletor **recusa o livro de régua** — os do corpus real, o do corpus por
+construção, as réguas externas (`config.paths.manifesto_de_proveniencia`): o
+recorte de uma página que mede a leitura, se treinasse a rede, faria a régua medir
+a memória dela.
 """
 
 import csv
 import hashlib
+import json
 import os
 import random
 import uuid
@@ -123,6 +135,38 @@ COLUNAS = ["arquivo", "palpite", "confianca", "segunda", "p2", "margem",
 #: O que se escreve no campo do teto para dizer "não limite". Vazio é o
 #: principal; o resto é para quem prefere escrever a palavra a apagar o campo.
 SEM_TETO = {"-", "ilimitado", "sem limite", "sem teto", "tudo", "todos", "nenhum"}
+
+#: Quantos dígitos do SHA-256 da origem vão no nome do recorte (M-26): 64 bits
+#: identificam o livro e cabem nos 80 caracteres que o `learner` guarda do nome na
+#: promoção (`_nome_de_amostra`).
+DIGITOS_DA_ORIGEM = 16
+
+
+def sha256_do_arquivo(caminho: str) -> str:
+    """O SHA-256 dos bytes do arquivo: a identidade do livro de onde os recortes vêm."""
+    h = hashlib.sha256()
+    with open(caminho, "rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def livros_recusados(caminho: Optional[str] = None) -> frozenset:
+    """Os SHA-256 dos livros de régua, cujas páginas nunca entram na base (M-26).
+
+    Do manifesto versionado (`config.paths.manifesto_de_proveniencia`). Sem ele — o
+    wheel não leva o `benchmarks/` — não há o que recusar, e o log diz isso.
+    """
+    from config.paths import manifesto_de_proveniencia
+
+    arquivo = caminho or str(manifesto_de_proveniencia())
+    try:
+        with open(arquivo, encoding="utf-8") as f:
+            dado = json.load(f)
+    except FileNotFoundError:
+        log.info("sem o manifesto dos livros de régua (%s): a coleta não recusa livro nenhum", arquivo)
+        return frozenset()
+    return frozenset(str(livro["sha256"]).lower() for livro in dado.get("livros", []))
 
 
 # ----------------------------------------------------------------------
@@ -296,11 +340,18 @@ class Coletor:
     #: por arquivo em disco e não por box da página.
     detalhar: Optional[Callable[[np.ndarray], Sequence[Tuple[str, float]]]] = None
     semente: int = SEMENTE_PADRAO
+    #: O SHA-256 do arquivo de onde os recortes vêm (M-26): vai no nome de cada
+    #: recorte, que a promoção preserva. `None` é a origem desconhecida.
+    origem_sha256: Optional[str] = None
+    #: Os SHA dos livros de régua; `None` lê o manifesto na primeira chamada.
+    livros_de_regua: Optional[frozenset] = None
 
     gravados: Dict[str, int] = field(default_factory=dict)
     ignorados_por_teto: int = 0
     trocados_pelo_teto: int = 0
     ignorados_por_repeticao: int = 0
+    #: Recortes de um livro de régua, todos recusados (M-26).
+    recusados_pela_origem: int = 0
     #: Motivo -> quantos. Ver `motivo_de_recusa`.
     recusados: Dict[str, int] = field(default_factory=dict)
 
@@ -334,6 +385,10 @@ class Coletor:
         # coleta, e é o que permite a mesma chamada servir para "só os
         # duvidosos" e para "todos, para bater o olho".
         if self.limiar is not None and confianca >= self.limiar:
+            return None
+
+        if self.origem_de_regua():
+            self.recusados_pela_origem += 1
             return None
 
         imagem = _cinza(recorte)
@@ -386,6 +441,14 @@ class Coletor:
             reserva[vaga] = linha
         self.gravados[classe] = len(reserva)
         return caminho
+
+    def origem_de_regua(self) -> bool:
+        """O livro de origem é de régua (M-26)? Então nenhum recorte dele fica."""
+        if not self.origem_sha256:
+            return False
+        if self.livros_de_regua is None:
+            self.livros_de_regua = livros_recusados()
+        return self.origem_sha256.lower() in self.livros_de_regua
 
     # ------------------------------------------------------------------
     # O teto, por amostragem de reservatório
@@ -443,7 +506,11 @@ class Coletor:
         # é exatamente a que não ajuda: o recorte mais duvidoso da classe pode
         # estar na página 240, no fim da lista. Trocadas de lugar, o clique em
         # Nome dá a fila certa, e a página continua ali para desempatar.
-        nome = (f"c{int(round(confianca * 100)):03d}_p{pagina + 1:04d}"
+        # O SHA da origem vem antes do sufixo aleatório (M-26): o `promover` leva o
+        # nome à base, e ele é o único lugar onde o livro do recorte sobrevive.
+        origem = (f"_o{self.origem_sha256.lower()[:DIGITOS_DA_ORIGEM]}"
+                  if self.origem_sha256 else "")
+        nome = (f"c{int(round(confianca * 100)):03d}_p{pagina + 1:04d}{origem}"
                 f"_{uuid.uuid4().hex[:8]}.png")
         caminho = os.path.join(destino, nome)
         # Gravado **no tamanho em que foi recortado**, e não no da rede: quem
@@ -500,7 +567,8 @@ class Coletor:
         e o anterior chegou e não ficou como qualquer outro descarte.
         """
         return (sum(self.recusados.values()) + self.ignorados_por_repeticao
-                + self.ignorados_por_teto + self.trocados_pelo_teto)
+                + self.ignorados_por_teto + self.trocados_pelo_teto
+                + self.recusados_pela_origem)
 
     def gravar_indice(self) -> Optional[str]:
         """O CSV ao lado dos recortes. Devolve o caminho, ou None se nada foi gravado."""
@@ -531,12 +599,16 @@ class Coletor:
         inteiro.
         """
         partes = []
+        if self.recusados_pela_origem:
+            partes.append(f"o livro é de régua (corpus ou régua externa): "
+                          f"{self.recusados_pela_origem} recorte(s) recusado(s), "
+                          f"para que a régua não meça a memória da rede")
         if self.total:
             piores = sorted(self.gravados.items(), key=lambda kv: -kv[1])[:5]
             detalhe = " ".join(f"{folder_to_char(c)}×{n}" for c, n in piores)
             partes += [f"{self.total} recorte(s) em {len(self.gravados)} classe(s)",
                        f"mais frequentes: {detalhe}"]
-        else:
+        elif not self.recusados_pela_origem:
             partes.append("nenhum recorte de baixa confiança")
 
         if self.ignorados_por_repeticao:

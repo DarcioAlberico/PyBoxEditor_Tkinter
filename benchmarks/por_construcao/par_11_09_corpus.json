@@ -1,0 +1,42 @@
+{
+ "anterior": "6b613d072843194d",
+ "novo": "1a5300573d2b3c34",
+ "manifesto": "benchmarks/corpus_v2.json",
+ "erros": {
+  "aagaard-calculation-p030": [
+   16,
+   21
+  ],
+  "nunn-rook-endings-p237": [
+   0,
+   0
+  ],
+  "yusupov-evolution-1-p034": [
+   9,
+   14
+  ],
+  "yusupov-evolution-1-p047": [
+   22,
+   28
+  ]
+ },
+ "cer_total": [
+  0.00909090909090909,
+  0.01218568665377176
+ ],
+ "cer_notacao": [
+  0.009101251422070534,
+  0.019340159271899887
+ ],
+ "l01_melhoria": [
+  "aagaard-calculation-p030: 16 → 21 erros (+5; o teto por página é 1)",
+  "yusupov-evolution-1-p034: 9 → 14 erros (+5; o teto por página é 1)",
+  "yusupov-evolution-1-p047: 22 → 28 erros (+6; o teto por página é 1)",
+  "total: 47 → 63 erros (+16; o teto da linha de melhoria é 0)"
+ ],
+ "cer_com_tolerancia": [
+  "aagaard-calculation-p030: 1.10% → 1.44%",
+  "yusupov-evolution-1-p034: 0.71% → 1.10%",
+  "yusupov-evolution-1-p047: 1.49% → 1.89%"
+ ]
+}

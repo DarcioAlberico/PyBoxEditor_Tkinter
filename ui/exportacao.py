@@ -241,6 +241,10 @@ class Exportacao:
                         from core.ocr_runtime import OCRCancelled
                         raise OCRCancelled("processamento editorial cancelado")
 
+            if coletor is not None:
+                # O SHA do livro, fora da thread da interface (M-26): vai no nome
+                # de cada recorte, e o livro de régua não é coletado.
+                coletor.origem_sha256 = coleta.sha256_do_arquivo(origem)
             handle.log("Carregando modelo neural...")
             pipeline, extrator = pipeline_de_producao(
                 self.janela.learning_service, self.janela.ocr_service, opcoes_de_leitura,
@@ -527,6 +531,7 @@ class Exportacao:
 
             coletor = coleta.Coletor(
                 origem=os.path.basename(input_pdf),
+                origem_sha256=coleta.sha256_do_arquivo(input_pdf),
                 max_por_classe=teto) if coletar else None
 
             def progresso(atual, total):

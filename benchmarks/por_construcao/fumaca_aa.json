@@ -1,0 +1,5433 @@
+{
+ "braco": "aa",
+ "niveis": [
+  "N0",
+  "N1",
+  "N2",
+  "N3",
+  "N4_150",
+  "N4_134"
+ ],
+ "paginas": [
+  195,
+  284,
+  300,
+  320,
+  344,
+  440,
+  457,
+  520,
+  525,
+  532,
+  580,
+  635,
+  653,
+  656,
+  669
+ ],
+ "peso": "6b613d07",
+ "por_pagina": [
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 124,
+     "erros": 0
+    },
+    "prose": {
+     "caracteres": 814,
+     "erros": 9
+    },
+    "total": {
+     "caracteres": 938,
+     "erros": 9
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 38,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 124,
+    "erros": 0
+   },
+   "pagina": 195,
+   "pares": 36,
+   "prose": {
+    "caracteres": 808,
+    "erros": 3
+   },
+   "segundos": 2.98,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 932,
+    "erros": 3
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 124,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 814,
+     "erros": 9
+    },
+    "total": {
+     "caracteres": 938,
+     "erros": 10
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 38,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 124,
+    "erros": 1
+   },
+   "pagina": 195,
+   "pares": 36,
+   "prose": {
+    "caracteres": 808,
+    "erros": 3
+   },
+   "segundos": 3.08,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 932,
+    "erros": 4
+   }
+  },
+  {
+   "caracteres_sem_linha": 20,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 124,
+     "erros": 8
+    },
+    "prose": {
+     "caracteres": 814,
+     "erros": 25
+    },
+    "total": {
+     "caracteres": 938,
+     "erros": 33
+    }
+   },
+   "lidas": 35,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 38,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 124,
+    "erros": 8
+   },
+   "pagina": 195,
+   "pares": 34,
+   "prose": {
+    "caracteres": 795,
+    "erros": 6
+   },
+   "segundos": 3.62,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 919,
+    "erros": 14
+   }
+  },
+  {
+   "caracteres_sem_linha": 92,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 124,
+     "erros": 131
+    },
+    "prose": {
+     "caracteres": 814,
+     "erros": 557
+    },
+    "total": {
+     "caracteres": 938,
+     "erros": 688
+    }
+   },
+   "lidas": 30,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 38,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 117,
+    "erros": 123
+   },
+   "pagina": 195,
+   "pares": 30,
+   "prose": {
+    "caracteres": 737,
+    "erros": 483
+   },
+   "segundos": 8.97,
+   "sem_linha": 8,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 854,
+    "erros": 606
+   }
+  },
+  {
+   "caracteres_sem_linha": 19,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 124,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 814,
+     "erros": 21
+    },
+    "total": {
+     "caracteres": 938,
+     "erros": 22
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 38,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 124,
+    "erros": 1
+   },
+   "pagina": 195,
+   "pares": 35,
+   "prose": {
+    "caracteres": 796,
+    "erros": 4
+   },
+   "segundos": 3.37,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 920,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 16,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 124,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 814,
+     "erros": 20
+    },
+    "total": {
+     "caracteres": 938,
+     "erros": 21
+    }
+   },
+   "lidas": 37,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 38,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 124,
+    "erros": 1
+   },
+   "pagina": 195,
+   "pares": 36,
+   "prose": {
+    "caracteres": 799,
+    "erros": 4
+   },
+   "segundos": 3.69,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 923,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 9,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 370,
+     "erros": 8
+    },
+    "prose": {
+     "caracteres": 895,
+     "erros": 5
+    },
+    "total": {
+     "caracteres": 1265,
+     "erros": 13
+    }
+   },
+   "lidas": 49,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 51,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 370,
+    "erros": 8
+   },
+   "pagina": 284,
+   "pares": 48,
+   "prose": {
+    "caracteres": 886,
+    "erros": 1
+   },
+   "segundos": 3.3,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1256,
+    "erros": 9
+   }
+  },
+  {
+   "caracteres_sem_linha": 9,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 370,
+     "erros": 9
+    },
+    "prose": {
+     "caracteres": 895,
+     "erros": 4
+    },
+    "total": {
+     "caracteres": 1265,
+     "erros": 13
+    }
+   },
+   "lidas": 49,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 51,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 370,
+    "erros": 9
+   },
+   "pagina": 284,
+   "pares": 48,
+   "prose": {
+    "caracteres": 886,
+    "erros": 0
+   },
+   "segundos": 5.13,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1256,
+    "erros": 9
+   }
+  },
+  {
+   "caracteres_sem_linha": 15,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 370,
+     "erros": 22
+    },
+    "prose": {
+     "caracteres": 895,
+     "erros": 14
+    },
+    "total": {
+     "caracteres": 1265,
+     "erros": 36
+    }
+   },
+   "lidas": 48,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 51,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 370,
+    "erros": 21
+   },
+   "pagina": 284,
+   "pares": 48,
+   "prose": {
+    "caracteres": 881,
+    "erros": 1
+   },
+   "segundos": 6.54,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1251,
+    "erros": 22
+   }
+  },
+  {
+   "caracteres_sem_linha": 14,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 370,
+     "erros": 72
+    },
+    "prose": {
+     "caracteres": 895,
+     "erros": 306
+    },
+    "total": {
+     "caracteres": 1265,
+     "erros": 378
+    }
+   },
+   "lidas": 50,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 51,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 370,
+    "erros": 72
+   },
+   "pagina": 284,
+   "pares": 49,
+   "prose": {
+    "caracteres": 882,
+    "erros": 300
+   },
+   "segundos": 6.55,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1252,
+    "erros": 372
+   }
+  },
+  {
+   "caracteres_sem_linha": 19,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 370,
+     "erros": 14
+    },
+    "prose": {
+     "caracteres": 895,
+     "erros": 12
+    },
+    "total": {
+     "caracteres": 1265,
+     "erros": 26
+    }
+   },
+   "lidas": 50,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 51,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 370,
+    "erros": 14
+   },
+   "pagina": 284,
+   "pares": 48,
+   "prose": {
+    "caracteres": 877,
+    "erros": 0
+   },
+   "segundos": 3.58,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1247,
+    "erros": 14
+   }
+  },
+  {
+   "caracteres_sem_linha": 17,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 370,
+     "erros": 16
+    },
+    "prose": {
+     "caracteres": 895,
+     "erros": 15
+    },
+    "total": {
+     "caracteres": 1265,
+     "erros": 31
+    }
+   },
+   "lidas": 49,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 51,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 370,
+    "erros": 16
+   },
+   "pagina": 284,
+   "pares": 48,
+   "prose": {
+    "caracteres": 879,
+    "erros": 4
+   },
+   "segundos": 6.09,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1249,
+    "erros": 20
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 362,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 827,
+     "erros": 7
+    },
+    "total": {
+     "caracteres": 1189,
+     "erros": 8
+    }
+   },
+   "lidas": 43,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 45,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 362,
+    "erros": 1
+   },
+   "pagina": 300,
+   "pares": 43,
+   "prose": {
+    "caracteres": 821,
+    "erros": 1
+   },
+   "segundos": 5.14,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1183,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 50,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 362,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 827,
+     "erros": 33
+    },
+    "total": {
+     "caracteres": 1189,
+     "erros": 37
+    }
+   },
+   "lidas": 42,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 45,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 361,
+    "erros": 3
+   },
+   "pagina": 300,
+   "pares": 41,
+   "prose": {
+    "caracteres": 782,
+    "erros": 2
+   },
+   "segundos": 5.33,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1143,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 50,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 362,
+     "erros": 38
+    },
+    "prose": {
+     "caracteres": 827,
+     "erros": 69
+    },
+    "total": {
+     "caracteres": 1189,
+     "erros": 107
+    }
+   },
+   "lidas": 45,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 45,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 361,
+    "erros": 32
+   },
+   "pagina": 300,
+   "pares": 41,
+   "prose": {
+    "caracteres": 782,
+    "erros": 28
+   },
+   "segundos": 4.35,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1143,
+    "erros": 60
+   }
+  },
+  {
+   "caracteres_sem_linha": 56,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 362,
+     "erros": 226
+    },
+    "prose": {
+     "caracteres": 827,
+     "erros": 677
+    },
+    "total": {
+     "caracteres": 1189,
+     "erros": 903
+    }
+   },
+   "lidas": 49,
+   "linha_espuria": 6,
+   "linhas_da_verdade": 45,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 343,
+    "erros": 92
+   },
+   "pagina": 300,
+   "pares": 40,
+   "prose": {
+    "caracteres": 795,
+    "erros": 32
+   },
+   "segundos": 7.67,
+   "sem_linha": 5,
+   "tau": 0.2821,
+   "total": {
+    "caracteres": 1138,
+    "erros": 124
+   }
+  },
+  {
+   "caracteres_sem_linha": 50,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 362,
+     "erros": 17
+    },
+    "prose": {
+     "caracteres": 827,
+     "erros": 45
+    },
+    "total": {
+     "caracteres": 1189,
+     "erros": 62
+    }
+   },
+   "lidas": 43,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 45,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 361,
+    "erros": 10
+   },
+   "pagina": 300,
+   "pares": 41,
+   "prose": {
+    "caracteres": 782,
+    "erros": 1
+   },
+   "segundos": 3.66,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1143,
+    "erros": 11
+   }
+  },
+  {
+   "caracteres_sem_linha": 50,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 362,
+     "erros": 10
+    },
+    "prose": {
+     "caracteres": 827,
+     "erros": 47
+    },
+    "total": {
+     "caracteres": 1189,
+     "erros": 57
+    }
+   },
+   "lidas": 43,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 45,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 361,
+    "erros": 17
+   },
+   "pagina": 300,
+   "pares": 41,
+   "prose": {
+    "caracteres": 782,
+    "erros": 7
+   },
+   "segundos": 5.57,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1143,
+    "erros": 24
+   }
+  },
+  {
+   "caracteres_sem_linha": 4,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 329,
+     "erros": 0
+    },
+    "prose": {
+     "caracteres": 705,
+     "erros": 7
+    },
+    "total": {
+     "caracteres": 1034,
+     "erros": 7
+    }
+   },
+   "lidas": 40,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 329,
+    "erros": 0
+   },
+   "pagina": 320,
+   "pares": 40,
+   "prose": {
+    "caracteres": 701,
+    "erros": 3
+   },
+   "segundos": 5.0,
+   "sem_linha": 1,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1030,
+    "erros": 3
+   }
+  },
+  {
+   "caracteres_sem_linha": 48,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 329,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 705,
+     "erros": 26
+    },
+    "total": {
+     "caracteres": 1034,
+     "erros": 28
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 328,
+    "erros": 1
+   },
+   "pagina": 320,
+   "pares": 36,
+   "prose": {
+    "caracteres": 663,
+    "erros": 1
+   },
+   "segundos": 5.99,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 991,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 48,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 329,
+     "erros": 10
+    },
+    "prose": {
+     "caracteres": 705,
+     "erros": 45
+    },
+    "total": {
+     "caracteres": 1034,
+     "erros": 55
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 328,
+    "erros": 9
+   },
+   "pagina": 320,
+   "pares": 36,
+   "prose": {
+    "caracteres": 663,
+    "erros": 3
+   },
+   "segundos": 9.58,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 991,
+    "erros": 12
+   }
+  },
+  {
+   "caracteres_sem_linha": 90,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 329,
+     "erros": 137
+    },
+    "prose": {
+     "caracteres": 705,
+     "erros": 119
+    },
+    "total": {
+     "caracteres": 1034,
+     "erros": 256
+    }
+   },
+   "lidas": 40,
+   "linha_espuria": 4,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 288,
+    "erros": 72
+   },
+   "pagina": 320,
+   "pares": 34,
+   "prose": {
+    "caracteres": 663,
+    "erros": 32
+   },
+   "segundos": 8.51,
+   "sem_linha": 7,
+   "tau": 0.9002,
+   "total": {
+    "caracteres": 951,
+    "erros": 104
+   }
+  },
+  {
+   "caracteres_sem_linha": 48,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 329,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 705,
+     "erros": 29
+    },
+    "total": {
+     "caracteres": 1034,
+     "erros": 30
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 328,
+    "erros": 1
+   },
+   "pagina": 320,
+   "pares": 36,
+   "prose": {
+    "caracteres": 663,
+    "erros": 1
+   },
+   "segundos": 4.79,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 991,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 48,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 329,
+     "erros": 11
+    },
+    "prose": {
+     "caracteres": 705,
+     "erros": 46
+    },
+    "total": {
+     "caracteres": 1034,
+     "erros": 57
+    }
+   },
+   "lidas": 37,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 328,
+    "erros": 10
+   },
+   "pagina": 320,
+   "pares": 36,
+   "prose": {
+    "caracteres": 663,
+    "erros": 4
+   },
+   "segundos": 3.69,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 991,
+    "erros": 14
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 306,
+     "erros": 3
+    },
+    "prose": {
+     "caracteres": 335,
+     "erros": 9
+    },
+    "total": {
+     "caracteres": 641,
+     "erros": 12
+    }
+   },
+   "lidas": 29,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 31,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 306,
+    "erros": 3
+   },
+   "pagina": 344,
+   "pares": 29,
+   "prose": {
+    "caracteres": 328,
+    "erros": 2
+   },
+   "segundos": 3.77,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 634,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 306,
+     "erros": 7
+    },
+    "prose": {
+     "caracteres": 335,
+     "erros": 12
+    },
+    "total": {
+     "caracteres": 641,
+     "erros": 19
+    }
+   },
+   "lidas": 29,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 31,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 306,
+    "erros": 7
+   },
+   "pagina": 344,
+   "pares": 29,
+   "prose": {
+    "caracteres": 328,
+    "erros": 5
+   },
+   "segundos": 4.68,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 634,
+    "erros": 12
+   }
+  },
+  {
+   "caracteres_sem_linha": 40,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 306,
+     "erros": 197
+    },
+    "prose": {
+     "caracteres": 335,
+     "erros": 304
+    },
+    "total": {
+     "caracteres": 641,
+     "erros": 501
+    }
+   },
+   "lidas": 30,
+   "linha_espuria": 4,
+   "linhas_da_verdade": 31,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 284,
+    "erros": 169
+   },
+   "pagina": 344,
+   "pares": 25,
+   "prose": {
+    "caracteres": 319,
+    "erros": 294
+   },
+   "segundos": 11.1,
+   "sem_linha": 6,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 603,
+    "erros": 463
+   }
+  },
+  {
+   "caracteres_sem_linha": 43,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 306,
+     "erros": 98
+    },
+    "prose": {
+     "caracteres": 335,
+     "erros": 17
+    },
+    "total": {
+     "caracteres": 641,
+     "erros": 115
+    }
+   },
+   "lidas": 31,
+   "linha_espuria": 3,
+   "linhas_da_verdade": 31,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 284,
+    "erros": 87
+   },
+   "pagina": 344,
+   "pares": 26,
+   "prose": {
+    "caracteres": 316,
+    "erros": 10
+   },
+   "segundos": 3.41,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 600,
+    "erros": 97
+   }
+  },
+  {
+   "caracteres_sem_linha": 0,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 306,
+     "erros": 3
+    },
+    "prose": {
+     "caracteres": 335,
+     "erros": 5
+    },
+    "total": {
+     "caracteres": 641,
+     "erros": 8
+    }
+   },
+   "lidas": 31,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 31,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 306,
+    "erros": 3
+   },
+   "pagina": 344,
+   "pares": 31,
+   "prose": {
+    "caracteres": 335,
+    "erros": 5
+   },
+   "segundos": 2.76,
+   "sem_linha": 0,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 641,
+    "erros": 8
+   }
+  },
+  {
+   "caracteres_sem_linha": 14,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 306,
+     "erros": 15
+    },
+    "prose": {
+     "caracteres": 335,
+     "erros": 15
+    },
+    "total": {
+     "caracteres": 641,
+     "erros": 30
+    }
+   },
+   "lidas": 27,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 31,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 306,
+    "erros": 17
+   },
+   "pagina": 344,
+   "pares": 27,
+   "prose": {
+    "caracteres": 321,
+    "erros": 2
+   },
+   "segundos": 3.94,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 627,
+    "erros": 19
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 378,
+     "erros": 5
+    },
+    "prose": {
+     "caracteres": 996,
+     "erros": 7
+    },
+    "total": {
+     "caracteres": 1374,
+     "erros": 12
+    }
+   },
+   "lidas": 52,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 54,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 378,
+    "erros": 5
+   },
+   "pagina": 440,
+   "pares": 52,
+   "prose": {
+    "caracteres": 989,
+    "erros": 0
+   },
+   "segundos": 6.38,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1367,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 378,
+     "erros": 9
+    },
+    "prose": {
+     "caracteres": 996,
+     "erros": 7
+    },
+    "total": {
+     "caracteres": 1374,
+     "erros": 16
+    }
+   },
+   "lidas": 52,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 54,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 378,
+    "erros": 9
+   },
+   "pagina": 440,
+   "pares": 52,
+   "prose": {
+    "caracteres": 989,
+    "erros": 0
+   },
+   "segundos": 5.02,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1367,
+    "erros": 9
+   }
+  },
+  {
+   "caracteres_sem_linha": 64,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 378,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 996,
+     "erros": 35
+    },
+    "total": {
+     "caracteres": 1374,
+     "erros": 39
+    }
+   },
+   "lidas": 50,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 54,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 365,
+    "erros": 2
+   },
+   "pagina": 440,
+   "pares": 48,
+   "prose": {
+    "caracteres": 950,
+    "erros": 2
+   },
+   "segundos": 4.55,
+   "sem_linha": 6,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1315,
+    "erros": 4
+   }
+  },
+  {
+   "caracteres_sem_linha": 34,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 378,
+     "erros": 48
+    },
+    "prose": {
+     "caracteres": 996,
+     "erros": 702
+    },
+    "total": {
+     "caracteres": 1374,
+     "erros": 750
+    }
+   },
+   "lidas": 53,
+   "linha_espuria": 3,
+   "linhas_da_verdade": 54,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 366,
+    "erros": 47
+   },
+   "pagina": 440,
+   "pares": 50,
+   "prose": {
+    "caracteres": 976,
+    "erros": 466
+   },
+   "segundos": 9.99,
+   "sem_linha": 4,
+   "tau": 0.4857,
+   "total": {
+    "caracteres": 1342,
+    "erros": 513
+   }
+  },
+  {
+   "caracteres_sem_linha": 34,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 378,
+     "erros": 17
+    },
+    "prose": {
+     "caracteres": 996,
+     "erros": 29
+    },
+    "total": {
+     "caracteres": 1374,
+     "erros": 46
+    }
+   },
+   "lidas": 53,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 54,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 377,
+    "erros": 16
+   },
+   "pagina": 440,
+   "pares": 51,
+   "prose": {
+    "caracteres": 966,
+    "erros": 0
+   },
+   "segundos": 4.6,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1343,
+    "erros": 16
+   }
+  },
+  {
+   "caracteres_sem_linha": 36,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 378,
+     "erros": 7
+    },
+    "prose": {
+     "caracteres": 996,
+     "erros": 24
+    },
+    "total": {
+     "caracteres": 1374,
+     "erros": 31
+    }
+   },
+   "lidas": 52,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 54,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 377,
+    "erros": 6
+   },
+   "pagina": 440,
+   "pares": 50,
+   "prose": {
+    "caracteres": 964,
+    "erros": 0
+   },
+   "segundos": 4.03,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1341,
+    "erros": 6
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 559,
+     "erros": 10
+    },
+    "prose": {
+     "caracteres": 1111,
+     "erros": 23
+    },
+    "total": {
+     "caracteres": 1670,
+     "erros": 33
+    }
+   },
+   "lidas": 56,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 59,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 559,
+    "erros": 10
+   },
+   "pagina": 457,
+   "pares": 56,
+   "prose": {
+    "caracteres": 1099,
+    "erros": 11
+   },
+   "segundos": 3.88,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1658,
+    "erros": 21
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 559,
+     "erros": 5
+    },
+    "prose": {
+     "caracteres": 1111,
+     "erros": 15
+    },
+    "total": {
+     "caracteres": 1670,
+     "erros": 20
+    }
+   },
+   "lidas": 56,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 59,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 559,
+    "erros": 5
+   },
+   "pagina": 457,
+   "pares": 56,
+   "prose": {
+    "caracteres": 1099,
+    "erros": 3
+   },
+   "segundos": 6.38,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1658,
+    "erros": 8
+   }
+  },
+  {
+   "caracteres_sem_linha": 66,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 559,
+     "erros": 413
+    },
+    "prose": {
+     "caracteres": 1111,
+     "erros": 1286
+    },
+    "total": {
+     "caracteres": 1670,
+     "erros": 1699
+    }
+   },
+   "lidas": 66,
+   "linha_espuria": 6,
+   "linhas_da_verdade": 59,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 536,
+    "erros": 363
+   },
+   "pagina": 457,
+   "pares": 54,
+   "prose": {
+    "caracteres": 1074,
+    "erros": 1150
+   },
+   "segundos": 26.86,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1610,
+    "erros": 1513
+   }
+  },
+  {
+   "caracteres_sem_linha": 0,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 559,
+     "erros": 134
+    },
+    "prose": {
+     "caracteres": 1111,
+     "erros": 25
+    },
+    "total": {
+     "caracteres": 1670,
+     "erros": 159
+    }
+   },
+   "lidas": 60,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 59,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 559,
+    "erros": 122
+   },
+   "pagina": 457,
+   "pares": 59,
+   "prose": {
+    "caracteres": 1111,
+    "erros": 36
+   },
+   "segundos": 10.73,
+   "sem_linha": 0,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1670,
+    "erros": 158
+   }
+  },
+  {
+   "caracteres_sem_linha": 5,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 559,
+     "erros": 7
+    },
+    "prose": {
+     "caracteres": 1111,
+     "erros": 14
+    },
+    "total": {
+     "caracteres": 1670,
+     "erros": 21
+    }
+   },
+   "lidas": 58,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 59,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 559,
+    "erros": 7
+   },
+   "pagina": 457,
+   "pares": 58,
+   "prose": {
+    "caracteres": 1106,
+    "erros": 9
+   },
+   "segundos": 7.28,
+   "sem_linha": 1,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1665,
+    "erros": 16
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 559,
+     "erros": 28
+    },
+    "prose": {
+     "caracteres": 1111,
+     "erros": 21
+    },
+    "total": {
+     "caracteres": 1670,
+     "erros": 49
+    }
+   },
+   "lidas": 56,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 59,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 559,
+    "erros": 28
+   },
+   "pagina": 457,
+   "pares": 56,
+   "prose": {
+    "caracteres": 1099,
+    "erros": 9
+   },
+   "segundos": 5.92,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1658,
+    "erros": 37
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 264,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 635,
+     "erros": 8
+    },
+    "total": {
+     "caracteres": 899,
+     "erros": 9
+    }
+   },
+   "lidas": 33,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 35,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 264,
+    "erros": 1
+   },
+   "pagina": 520,
+   "pares": 33,
+   "prose": {
+    "caracteres": 629,
+    "erros": 2
+   },
+   "segundos": 3.7,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 893,
+    "erros": 3
+   }
+  },
+  {
+   "caracteres_sem_linha": 44,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 264,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 635,
+     "erros": 26
+    },
+    "total": {
+     "caracteres": 899,
+     "erros": 28
+    }
+   },
+   "lidas": 32,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 35,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 264,
+    "erros": 2
+   },
+   "pagina": 520,
+   "pares": 31,
+   "prose": {
+    "caracteres": 593,
+    "erros": 3
+   },
+   "segundos": 2.78,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 857,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 44,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 264,
+     "erros": 40
+    },
+    "prose": {
+     "caracteres": 635,
+     "erros": 51
+    },
+    "total": {
+     "caracteres": 899,
+     "erros": 91
+    }
+   },
+   "lidas": 32,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 35,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 264,
+    "erros": 37
+   },
+   "pagina": 520,
+   "pares": 31,
+   "prose": {
+    "caracteres": 593,
+    "erros": 12
+   },
+   "segundos": 5.25,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 857,
+    "erros": 49
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 264,
+     "erros": 113
+    },
+    "prose": {
+     "caracteres": 635,
+     "erros": 140
+    },
+    "total": {
+     "caracteres": 899,
+     "erros": 253
+    }
+   },
+   "lidas": 47,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 35,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 264,
+    "erros": 95
+   },
+   "pagina": 520,
+   "pares": 33,
+   "prose": {
+    "caracteres": 629,
+    "erros": 68
+   },
+   "segundos": 7.16,
+   "sem_linha": 2,
+   "tau": 0.9394,
+   "total": {
+    "caracteres": 893,
+    "erros": 163
+   }
+  },
+  {
+   "caracteres_sem_linha": 44,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 264,
+     "erros": 8
+    },
+    "prose": {
+     "caracteres": 635,
+     "erros": 27
+    },
+    "total": {
+     "caracteres": 899,
+     "erros": 35
+    }
+   },
+   "lidas": 32,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 35,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 264,
+    "erros": 8
+   },
+   "pagina": 520,
+   "pares": 31,
+   "prose": {
+    "caracteres": 593,
+    "erros": 4
+   },
+   "segundos": 3.2,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 857,
+    "erros": 12
+   }
+  },
+  {
+   "caracteres_sem_linha": 44,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 264,
+     "erros": 7
+    },
+    "prose": {
+     "caracteres": 635,
+     "erros": 25
+    },
+    "total": {
+     "caracteres": 899,
+     "erros": 32
+    }
+   },
+   "lidas": 33,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 35,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 264,
+    "erros": 7
+   },
+   "pagina": 520,
+   "pares": 31,
+   "prose": {
+    "caracteres": 593,
+    "erros": 1
+   },
+   "segundos": 5.54,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 857,
+    "erros": 8
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 368,
+     "erros": 0
+    },
+    "prose": {
+     "caracteres": 1107,
+     "erros": 12
+    },
+    "total": {
+     "caracteres": 1475,
+     "erros": 12
+    }
+   },
+   "lidas": 53,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 55,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 368,
+    "erros": 0
+   },
+   "pagina": 525,
+   "pares": 53,
+   "prose": {
+    "caracteres": 1100,
+    "erros": 5
+   },
+   "segundos": 5.29,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1468,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 368,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 1107,
+     "erros": 10
+    },
+    "total": {
+     "caracteres": 1475,
+     "erros": 11
+    }
+   },
+   "lidas": 53,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 55,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 368,
+    "erros": 1
+   },
+   "pagina": 525,
+   "pares": 53,
+   "prose": {
+    "caracteres": 1100,
+    "erros": 3
+   },
+   "segundos": 4.29,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1468,
+    "erros": 4
+   }
+  },
+  {
+   "caracteres_sem_linha": 30,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 368,
+     "erros": 252
+    },
+    "prose": {
+     "caracteres": 1107,
+     "erros": 1421
+    },
+    "total": {
+     "caracteres": 1475,
+     "erros": 1673
+    }
+   },
+   "lidas": 65,
+   "linha_espuria": 5,
+   "linhas_da_verdade": 55,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 367,
+    "erros": 244
+   },
+   "pagina": 525,
+   "pares": 53,
+   "prose": {
+    "caracteres": 1082,
+    "erros": 1296
+   },
+   "segundos": 26.98,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1449,
+    "erros": 1540
+   }
+  },
+  {
+   "caracteres_sem_linha": 26,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 368,
+     "erros": 94
+    },
+    "prose": {
+     "caracteres": 1107,
+     "erros": 253
+    },
+    "total": {
+     "caracteres": 1475,
+     "erros": 347
+    }
+   },
+   "lidas": 57,
+   "linha_espuria": 4,
+   "linhas_da_verdade": 55,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 367,
+    "erros": 87
+   },
+   "pagina": 525,
+   "pares": 51,
+   "prose": {
+    "caracteres": 1084,
+    "erros": 228
+   },
+   "segundos": 9.35,
+   "sem_linha": 4,
+   "tau": 0.9467,
+   "total": {
+    "caracteres": 1451,
+    "erros": 315
+   }
+  },
+  {
+   "caracteres_sem_linha": 19,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 368,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 1107,
+     "erros": 8
+    },
+    "total": {
+     "caracteres": 1475,
+     "erros": 12
+    }
+   },
+   "lidas": 55,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 55,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 367,
+    "erros": 4
+   },
+   "pagina": 525,
+   "pares": 53,
+   "prose": {
+    "caracteres": 1091,
+    "erros": 4
+   },
+   "segundos": 8.19,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1458,
+    "erros": 8
+   }
+  },
+  {
+   "caracteres_sem_linha": 37,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 368,
+     "erros": 12
+    },
+    "prose": {
+     "caracteres": 1107,
+     "erros": 36
+    },
+    "total": {
+     "caracteres": 1475,
+     "erros": 48
+    }
+   },
+   "lidas": 52,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 55,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 367,
+    "erros": 11
+   },
+   "pagina": 525,
+   "pares": 51,
+   "prose": {
+    "caracteres": 1075,
+    "erros": 4
+   },
+   "segundos": 5.71,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1442,
+    "erros": 15
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 201,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 826,
+     "erros": 17
+    },
+    "total": {
+     "caracteres": 1027,
+     "erros": 19
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 201,
+    "erros": 2
+   },
+   "pagina": 532,
+   "pares": 38,
+   "prose": {
+    "caracteres": 814,
+    "erros": 5
+   },
+   "segundos": 4.02,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1015,
+    "erros": 7
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 201,
+     "erros": 5
+    },
+    "prose": {
+     "caracteres": 826,
+     "erros": 18
+    },
+    "total": {
+     "caracteres": 1027,
+     "erros": 23
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 201,
+    "erros": 5
+   },
+   "pagina": 532,
+   "pares": 38,
+   "prose": {
+    "caracteres": 814,
+    "erros": 6
+   },
+   "segundos": 3.37,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1015,
+    "erros": 11
+   }
+  },
+  {
+   "caracteres_sem_linha": 43,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 201,
+     "erros": 105
+    },
+    "prose": {
+     "caracteres": 826,
+     "erros": 589
+    },
+    "total": {
+     "caracteres": 1027,
+     "erros": 694
+    }
+   },
+   "lidas": 45,
+   "linha_espuria": 3,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 194,
+    "erros": 98
+   },
+   "pagina": 532,
+   "pares": 39,
+   "prose": {
+    "caracteres": 797,
+    "erros": 526
+   },
+   "segundos": 28.95,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 991,
+    "erros": 624
+   }
+  },
+  {
+   "caracteres_sem_linha": 7,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 201,
+     "erros": 79
+    },
+    "prose": {
+     "caracteres": 826,
+     "erros": 168
+    },
+    "total": {
+     "caracteres": 1027,
+     "erros": 247
+    }
+   },
+   "lidas": 39,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 201,
+    "erros": 77
+   },
+   "pagina": 532,
+   "pares": 39,
+   "prose": {
+    "caracteres": 819,
+    "erros": 163
+   },
+   "segundos": 10.77,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1020,
+    "erros": 240
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 201,
+     "erros": 5
+    },
+    "prose": {
+     "caracteres": 826,
+     "erros": 15
+    },
+    "total": {
+     "caracteres": 1027,
+     "erros": 20
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 201,
+    "erros": 5
+   },
+   "pagina": 532,
+   "pares": 38,
+   "prose": {
+    "caracteres": 814,
+    "erros": 3
+   },
+   "segundos": 3.05,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1015,
+    "erros": 8
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 201,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 826,
+     "erros": 17
+    },
+    "total": {
+     "caracteres": 1027,
+     "erros": 21
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 201,
+    "erros": 4
+   },
+   "pagina": 532,
+   "pares": 38,
+   "prose": {
+    "caracteres": 814,
+    "erros": 5
+   },
+   "segundos": 6.66,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 1015,
+    "erros": 9
+   }
+  },
+  {
+   "caracteres_sem_linha": 0,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 94,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 732,
+     "erros": 1
+    },
+    "total": {
+     "caracteres": 826,
+     "erros": 2
+    }
+   },
+   "lidas": 32,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 32,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 94,
+    "erros": 1
+   },
+   "pagina": 580,
+   "pares": 32,
+   "prose": {
+    "caracteres": 732,
+    "erros": 1
+   },
+   "segundos": 4.05,
+   "sem_linha": 0,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 826,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 0,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 94,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 732,
+     "erros": 1
+    },
+    "total": {
+     "caracteres": 826,
+     "erros": 3
+    }
+   },
+   "lidas": 32,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 32,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 94,
+    "erros": 2
+   },
+   "pagina": 580,
+   "pares": 32,
+   "prose": {
+    "caracteres": 732,
+    "erros": 1
+   },
+   "segundos": 4.28,
+   "sem_linha": 0,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 826,
+    "erros": 3
+   }
+  },
+  {
+   "caracteres_sem_linha": 24,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 94,
+     "erros": 3
+    },
+    "prose": {
+     "caracteres": 732,
+     "erros": 25
+    },
+    "total": {
+     "caracteres": 826,
+     "erros": 28
+    }
+   },
+   "lidas": 33,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 32,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 94,
+    "erros": 3
+   },
+   "pagina": 580,
+   "pares": 31,
+   "prose": {
+    "caracteres": 710,
+    "erros": 3
+   },
+   "segundos": 7.54,
+   "sem_linha": 1,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 804,
+    "erros": 6
+   }
+  },
+  {
+   "caracteres_sem_linha": 66,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 94,
+     "erros": 31
+    },
+    "prose": {
+     "caracteres": 732,
+     "erros": 259
+    },
+    "total": {
+     "caracteres": 826,
+     "erros": 290
+    }
+   },
+   "lidas": 31,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 32,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 90,
+    "erros": 26
+   },
+   "pagina": 580,
+   "pares": 29,
+   "prose": {
+    "caracteres": 677,
+    "erros": 208
+   },
+   "segundos": 7.79,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 767,
+    "erros": 234
+   }
+  },
+  {
+   "caracteres_sem_linha": 0,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 94,
+     "erros": 3
+    },
+    "prose": {
+     "caracteres": 732,
+     "erros": 2
+    },
+    "total": {
+     "caracteres": 826,
+     "erros": 5
+    }
+   },
+   "lidas": 32,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 32,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 94,
+    "erros": 3
+   },
+   "pagina": 580,
+   "pares": 32,
+   "prose": {
+    "caracteres": 732,
+    "erros": 2
+   },
+   "segundos": 2.59,
+   "sem_linha": 0,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 826,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 24,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 94,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 732,
+     "erros": 25
+    },
+    "total": {
+     "caracteres": 826,
+     "erros": 29
+    }
+   },
+   "lidas": 31,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 32,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 94,
+    "erros": 4
+   },
+   "pagina": 580,
+   "pares": 31,
+   "prose": {
+    "caracteres": 710,
+    "erros": 3
+   },
+   "segundos": 2.44,
+   "sem_linha": 1,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 804,
+    "erros": 7
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 318,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 653,
+     "erros": 6
+    },
+    "total": {
+     "caracteres": 971,
+     "erros": 8
+    }
+   },
+   "lidas": 37,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 318,
+    "erros": 2
+   },
+   "pagina": 635,
+   "pares": 37,
+   "prose": {
+    "caracteres": 647,
+    "erros": 0
+   },
+   "segundos": 2.77,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 965,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 318,
+     "erros": 6
+    },
+    "prose": {
+     "caracteres": 653,
+     "erros": 6
+    },
+    "total": {
+     "caracteres": 971,
+     "erros": 12
+    }
+   },
+   "lidas": 37,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 318,
+    "erros": 6
+   },
+   "pagina": 635,
+   "pares": 37,
+   "prose": {
+    "caracteres": 647,
+    "erros": 0
+   },
+   "segundos": 2.78,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 965,
+    "erros": 6
+   }
+  },
+  {
+   "caracteres_sem_linha": 68,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 318,
+     "erros": 247
+    },
+    "prose": {
+     "caracteres": 653,
+     "erros": 678
+    },
+    "total": {
+     "caracteres": 971,
+     "erros": 925
+    }
+   },
+   "lidas": 45,
+   "linha_espuria": 7,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 284,
+    "erros": 224
+   },
+   "pagina": 635,
+   "pares": 34,
+   "prose": {
+    "caracteres": 626,
+    "erros": 661
+   },
+   "segundos": 20.52,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 910,
+    "erros": 885
+   }
+  },
+  {
+   "caracteres_sem_linha": 24,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 318,
+     "erros": 155
+    },
+    "prose": {
+     "caracteres": 653,
+     "erros": 122
+    },
+    "total": {
+     "caracteres": 971,
+     "erros": 277
+    }
+   },
+   "lidas": 48,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 317,
+    "erros": 130
+   },
+   "pagina": 635,
+   "pares": 36,
+   "prose": {
+    "caracteres": 632,
+    "erros": 82
+   },
+   "segundos": 7.39,
+   "sem_linha": 3,
+   "tau": 0.9175,
+   "total": {
+    "caracteres": 949,
+    "erros": 212
+   }
+  },
+  {
+   "caracteres_sem_linha": 41,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 318,
+     "erros": 10
+    },
+    "prose": {
+     "caracteres": 653,
+     "erros": 40
+    },
+    "total": {
+     "caracteres": 971,
+     "erros": 50
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 317,
+    "erros": 9
+   },
+   "pagina": 635,
+   "pares": 35,
+   "prose": {
+    "caracteres": 618,
+    "erros": 5
+   },
+   "segundos": 3.23,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 935,
+    "erros": 14
+   }
+  },
+  {
+   "caracteres_sem_linha": 41,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 318,
+     "erros": 12
+    },
+    "prose": {
+     "caracteres": 653,
+     "erros": 28
+    },
+    "total": {
+     "caracteres": 971,
+     "erros": 40
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 317,
+    "erros": 11
+   },
+   "pagina": 635,
+   "pares": 35,
+   "prose": {
+    "caracteres": 618,
+    "erros": 4
+   },
+   "segundos": 6.64,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 935,
+    "erros": 15
+   }
+  },
+  {
+   "caracteres_sem_linha": 5,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 224,
+     "erros": 3
+    },
+    "prose": {
+     "caracteres": 725,
+     "erros": 14
+    },
+    "total": {
+     "caracteres": 949,
+     "erros": 17
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 224,
+    "erros": 3
+   },
+   "pagina": 653,
+   "pares": 38,
+   "prose": {
+    "caracteres": 720,
+    "erros": 9
+   },
+   "segundos": 5.29,
+   "sem_linha": 1,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 944,
+    "erros": 12
+   }
+  },
+  {
+   "caracteres_sem_linha": 23,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 224,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 725,
+     "erros": 27
+    },
+    "total": {
+     "caracteres": 949,
+     "erros": 31
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 224,
+    "erros": 4
+   },
+   "pagina": 653,
+   "pares": 36,
+   "prose": {
+    "caracteres": 703,
+    "erros": 5
+   },
+   "segundos": 5.33,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 927,
+    "erros": 9
+   }
+  },
+  {
+   "caracteres_sem_linha": 18,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 224,
+     "erros": 4
+    },
+    "prose": {
+     "caracteres": 725,
+     "erros": 22
+    },
+    "total": {
+     "caracteres": 949,
+     "erros": 26
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 224,
+    "erros": 5
+   },
+   "pagina": 653,
+   "pares": 37,
+   "prose": {
+    "caracteres": 708,
+    "erros": 4
+   },
+   "segundos": 6.28,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 932,
+    "erros": 9
+   }
+  },
+  {
+   "caracteres_sem_linha": 225,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 224,
+     "erros": 75
+    },
+    "prose": {
+     "caracteres": 725,
+     "erros": 249
+    },
+    "total": {
+     "caracteres": 949,
+     "erros": 324
+    }
+   },
+   "lidas": 34,
+   "linha_espuria": 7,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 222,
+    "erros": 63
+   },
+   "pagina": 653,
+   "pares": 27,
+   "prose": {
+    "caracteres": 538,
+    "erros": 74
+   },
+   "segundos": 7.05,
+   "sem_linha": 12,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 760,
+    "erros": 137
+   }
+  },
+  {
+   "caracteres_sem_linha": 18,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 224,
+     "erros": 7
+    },
+    "prose": {
+     "caracteres": 725,
+     "erros": 21
+    },
+    "total": {
+     "caracteres": 949,
+     "erros": 28
+    }
+   },
+   "lidas": 37,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 224,
+    "erros": 7
+   },
+   "pagina": 653,
+   "pares": 37,
+   "prose": {
+    "caracteres": 708,
+    "erros": 4
+   },
+   "segundos": 5.43,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 932,
+    "erros": 11
+   }
+  },
+  {
+   "caracteres_sem_linha": 19,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 224,
+     "erros": 7
+    },
+    "prose": {
+     "caracteres": 725,
+     "erros": 23
+    },
+    "total": {
+     "caracteres": 949,
+     "erros": 30
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 39,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 224,
+    "erros": 7
+   },
+   "pagina": 653,
+   "pares": 36,
+   "prose": {
+    "caracteres": 707,
+    "erros": 5
+   },
+   "segundos": 4.32,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 931,
+    "erros": 12
+   }
+  },
+  {
+   "caracteres_sem_linha": 10,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 193,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 704,
+     "erros": 14
+    },
+    "total": {
+     "caracteres": 897,
+     "erros": 15
+    }
+   },
+   "lidas": 34,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 36,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 193,
+    "erros": 1
+   },
+   "pagina": 656,
+   "pares": 34,
+   "prose": {
+    "caracteres": 694,
+    "erros": 4
+   },
+   "segundos": 2.66,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 887,
+    "erros": 5
+   }
+  },
+  {
+   "caracteres_sem_linha": 10,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 193,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 704,
+     "erros": 14
+    },
+    "total": {
+     "caracteres": 897,
+     "erros": 16
+    }
+   },
+   "lidas": 34,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 36,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 193,
+    "erros": 2
+   },
+   "pagina": 656,
+   "pares": 34,
+   "prose": {
+    "caracteres": 694,
+    "erros": 4
+   },
+   "segundos": 3.03,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 887,
+    "erros": 6
+   }
+  },
+  {
+   "caracteres_sem_linha": 6,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 193,
+     "erros": 90
+    },
+    "prose": {
+     "caracteres": 704,
+     "erros": 312
+    },
+    "total": {
+     "caracteres": 897,
+     "erros": 402
+    }
+   },
+   "lidas": 39,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 36,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 193,
+    "erros": 89
+   },
+   "pagina": 656,
+   "pares": 34,
+   "prose": {
+    "caracteres": 698,
+    "erros": 312
+   },
+   "segundos": 8.04,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 891,
+    "erros": 401
+   }
+  },
+  {
+   "caracteres_sem_linha": 54,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 193,
+     "erros": 78
+    },
+    "prose": {
+     "caracteres": 704,
+     "erros": 132
+    },
+    "total": {
+     "caracteres": 897,
+     "erros": 210
+    }
+   },
+   "lidas": 45,
+   "linha_espuria": 4,
+   "linhas_da_verdade": 36,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 185,
+    "erros": 69
+   },
+   "pagina": 656,
+   "pares": 34,
+   "prose": {
+    "caracteres": 663,
+    "erros": 90
+   },
+   "segundos": 8.95,
+   "sem_linha": 2,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 848,
+    "erros": 159
+   }
+  },
+  {
+   "caracteres_sem_linha": 33,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 193,
+     "erros": 1
+    },
+    "prose": {
+     "caracteres": 704,
+     "erros": 35
+    },
+    "total": {
+     "caracteres": 897,
+     "erros": 36
+    }
+   },
+   "lidas": 33,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 36,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 193,
+    "erros": 1
+   },
+   "pagina": 656,
+   "pares": 33,
+   "prose": {
+    "caracteres": 672,
+    "erros": 3
+   },
+   "segundos": 5.51,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 865,
+    "erros": 4
+   }
+  },
+  {
+   "caracteres_sem_linha": 34,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 193,
+     "erros": 6
+    },
+    "prose": {
+     "caracteres": 704,
+     "erros": 37
+    },
+    "total": {
+     "caracteres": 897,
+     "erros": 43
+    }
+   },
+   "lidas": 33,
+   "linha_espuria": 1,
+   "linhas_da_verdade": 36,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 193,
+    "erros": 6
+   },
+   "pagina": 656,
+   "pares": 32,
+   "prose": {
+    "caracteres": 671,
+    "erros": 4
+   },
+   "segundos": 5.85,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 864,
+    "erros": 10
+   }
+  },
+  {
+   "caracteres_sem_linha": 12,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 118,
+     "erros": 0
+    },
+    "prose": {
+     "caracteres": 877,
+     "erros": 14
+    },
+    "total": {
+     "caracteres": 995,
+     "erros": 14
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N0",
+   "notation": {
+    "caracteres": 118,
+    "erros": 0
+   },
+   "pagina": 669,
+   "pares": 38,
+   "prose": {
+    "caracteres": 865,
+    "erros": 2
+   },
+   "segundos": 3.11,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 983,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 26,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 118,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 877,
+     "erros": 27
+    },
+    "total": {
+     "caracteres": 995,
+     "erros": 29
+    }
+   },
+   "lidas": 37,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N1",
+   "notation": {
+    "caracteres": 118,
+    "erros": 2
+   },
+   "pagina": 669,
+   "pares": 37,
+   "prose": {
+    "caracteres": 852,
+    "erros": 2
+   },
+   "segundos": 3.47,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 970,
+    "erros": 4
+   }
+  },
+  {
+   "caracteres_sem_linha": 23,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 118,
+     "erros": 5
+    },
+    "prose": {
+     "caracteres": 877,
+     "erros": 23
+    },
+    "total": {
+     "caracteres": 995,
+     "erros": 28
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N2",
+   "notation": {
+    "caracteres": 118,
+    "erros": 5
+   },
+   "pagina": 669,
+   "pares": 36,
+   "prose": {
+    "caracteres": 855,
+    "erros": 1
+   },
+   "segundos": 5.07,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 973,
+    "erros": 6
+   }
+  },
+  {
+   "caracteres_sem_linha": 27,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 118,
+     "erros": 20
+    },
+    "prose": {
+     "caracteres": 877,
+     "erros": 32
+    },
+    "total": {
+     "caracteres": 995,
+     "erros": 52
+    }
+   },
+   "lidas": 36,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N3",
+   "notation": {
+    "caracteres": 118,
+    "erros": 20
+   },
+   "pagina": 669,
+   "pares": 36,
+   "prose": {
+    "caracteres": 851,
+    "erros": 6
+   },
+   "segundos": 3.87,
+   "sem_linha": 5,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 969,
+    "erros": 26
+   }
+  },
+  {
+   "caracteres_sem_linha": 26,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 118,
+     "erros": 2
+    },
+    "prose": {
+     "caracteres": 877,
+     "erros": 13
+    },
+    "total": {
+     "caracteres": 995,
+     "erros": 15
+    }
+   },
+   "lidas": 39,
+   "linha_espuria": 2,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N4_150",
+   "notation": {
+    "caracteres": 118,
+    "erros": 2
+   },
+   "pagina": 669,
+   "pares": 37,
+   "prose": {
+    "caracteres": 852,
+    "erros": 0
+   },
+   "segundos": 5.11,
+   "sem_linha": 4,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 970,
+    "erros": 2
+   }
+  },
+  {
+   "caracteres_sem_linha": 20,
+   "falha": false,
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 118,
+     "erros": 0
+    },
+    "prose": {
+     "caracteres": 877,
+     "erros": 23
+    },
+    "total": {
+     "caracteres": 995,
+     "erros": 23
+    }
+   },
+   "lidas": 38,
+   "linha_espuria": 0,
+   "linhas_da_verdade": 41,
+   "motor_indisponivel": false,
+   "nivel": "N4_134",
+   "notation": {
+    "caracteres": 118,
+    "erros": 0
+   },
+   "pagina": 669,
+   "pares": 38,
+   "prose": {
+    "caracteres": 858,
+    "erros": 4
+   },
+   "segundos": 5.79,
+   "sem_linha": 3,
+   "tau": 1.0,
+   "total": {
+    "caracteres": 976,
+    "erros": 4
+   }
+  }
+ ],
+ "semente": 7,
+ "totais": {
+  "N0": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 4208,
+     "cer": 0.008793,
+     "erros": 37
+    },
+    "prose": {
+     "caracteres": 11942,
+     "cer": 0.012812,
+     "erros": 153
+    },
+    "total": {
+     "caracteres": 16150,
+     "cer": 0.011765,
+     "erros": 190
+    }
+   },
+   "linha_espuria": 1,
+   "notation": {
+    "caracteres": 4208,
+    "cer": 0.008793,
+    "erros": 37
+   },
+   "pares_mais_frequentes": [
+    [
+     "-→",
+     16
+    ],
+    [
+     "0→O",
+     12
+    ],
+    [
+     "⨀→O",
+     9
+    ],
+    [
+     "W→w",
+     7
+    ],
+    [
+     "Δ→△",
+     7
+    ],
+    [
+     "Δ→A",
+     5
+    ],
+    [
+     "\"→''",
+     2
+    ],
+    [
+     "v→y",
+     2
+    ],
+    [
+     "→ ",
+     2
+    ],
+    [
+     "→-",
+     2
+    ],
+    [
+     "→a ",
+     2
+    ],
+    [
+     " →",
+     1
+    ],
+    [
+     "$→S",
+     1
+    ],
+    [
+     ":→ ..",
+     1
+    ],
+    [
+     ";→,.",
+     1
+    ],
+    [
+     "=→:",
+     1
+    ],
+    [
+     "I→[",
+     1
+    ],
+    [
+     "i→1",
+     1
+    ],
+    [
+     "i→t",
+     1
+    ]
+   ],
+   "pareto": [
+    [
+     "falta pontuação",
+     16,
+     0.2162
+    ],
+    [
+     "algarismo → letra",
+     12,
+     0.3784
+    ],
+    [
+     "símbolo → letra",
+     10,
+     0.5135
+    ],
+    [
+     "letra",
+     8,
+     0.6216
+    ],
+    [
+     "caixa da letra",
+     7,
+     0.7162
+    ],
+    [
+     "letra → símbolo",
+     7,
+     0.8108
+    ],
+    [
+     "segmentação (parte)",
+     4,
+     0.8649
+    ],
+    [
+     "sobra espaço",
+     2,
+     0.8919
+    ],
+    [
+     "sobra letra",
+     2,
+     0.9189
+    ],
+    [
+     "sobra pontuação",
+     2,
+     0.9459
+    ],
+    [
+     "falta espaço",
+     1,
+     0.9595
+    ],
+    [
+     "letra → algarismo",
+     1,
+     0.973
+    ],
+    [
+     "letra → pontuação",
+     1,
+     0.9865
+    ],
+    [
+     "símbolo → pontuação",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 11833,
+    "cer": 0.004141,
+    "erros": 49
+   },
+   "segundos": 61.3,
+   "sem_linha": 30,
+   "tau_medio": 1.0,
+   "total": {
+    "caracteres": 16041,
+    "cer": 0.005361,
+    "erros": 86
+   }
+  },
+  "N1": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 4208,
+     "cer": 0.014496,
+     "erros": 61
+    },
+    "prose": {
+     "caracteres": 11942,
+     "cer": 0.019678,
+     "erros": 235
+    },
+    "total": {
+     "caracteres": 16150,
+     "cer": 0.018328,
+     "erros": 296
+    }
+   },
+   "linha_espuria": 5,
+   "notation": {
+    "caracteres": 4206,
+    "cer": 0.014028,
+    "erros": 59
+   },
+   "pares_mais_frequentes": [
+    [
+     "=→:",
+     26
+    ],
+    [
+     "0→O",
+     15
+    ],
+    [
+     "-→",
+     11
+    ],
+    [
+     "⨀→O",
+     9
+    ],
+    [
+     "W→w",
+     7
+    ],
+    [
+     "Δ→△",
+     7
+    ],
+    [
+     "Δ→A",
+     5
+    ],
+    [
+     "→-",
+     3
+    ],
+    [
+     "s→S",
+     2
+    ],
+    [
+     "→a ",
+     2
+    ],
+    [
+     "$→S",
+     1
+    ],
+    [
+     ":→ ..",
+     1
+    ],
+    [
+     ";→,.",
+     1
+    ],
+    [
+     "I→[",
+     1
+    ],
+    [
+     "→ ",
+     1
+    ],
+    [
+     "→ a",
+     1
+    ]
+   ],
+   "pareto": [
+    [
+     "símbolo → pontuação",
+     26,
+     0.2796
+    ],
+    [
+     "algarismo → letra",
+     15,
+     0.4409
+    ],
+    [
+     "falta pontuação",
+     11,
+     0.5591
+    ],
+    [
+     "símbolo → letra",
+     10,
+     0.6667
+    ],
+    [
+     "caixa da letra",
+     9,
+     0.7634
+    ],
+    [
+     "letra → símbolo",
+     7,
+     0.8387
+    ],
+    [
+     "letra",
+     5,
+     0.8925
+    ],
+    [
+     "sobra pontuação",
+     3,
+     0.9247
+    ],
+    [
+     "segmentação (parte)",
+     2,
+     0.9462
+    ],
+    [
+     "sobra espaço",
+     2,
+     0.9677
+    ],
+    [
+     "sobra letra",
+     2,
+     0.9892
+    ],
+    [
+     "letra → pontuação",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 11690,
+    "cer": 0.003251,
+    "erros": 38
+   },
+   "segundos": 64.9,
+   "sem_linha": 41,
+   "tau_medio": 1.0,
+   "total": {
+    "caracteres": 15896,
+    "cer": 0.006102,
+    "erros": 97
+   }
+  },
+  "N2": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 4208,
+     "cer": 0.34173,
+     "erros": 1438
+    },
+    "prose": {
+     "caracteres": 11942,
+     "cer": 0.410233,
+     "erros": 4899
+    },
+    "total": {
+     "caracteres": 16150,
+     "cer": 0.392384,
+     "erros": 6337
+    }
+   },
+   "linha_espuria": 30,
+   "notation": {
+    "caracteres": 4106,
+    "cer": 0.318802,
+    "erros": 1309
+   },
+   "pares_mais_frequentes": [
+    [
+     "1→l",
+     59
+    ],
+    [
+     "s→S",
+     51
+    ],
+    [
+     "o→()",
+     24
+    ],
+    [
+     "i→l",
+     23
+    ],
+    [
+     ".→ ",
+     22
+    ],
+    [
+     "h→l]",
+     22
+    ],
+    [
+     "h→l",
+     21
+    ],
+    [
+     "e→c",
+     20
+    ],
+    [
+     "e→C",
+     18
+    ],
+    [
+     "→r",
+     18
+    ],
+    [
+     "a→1",
+     16
+    ],
+    [
+     ",→",
+     15
+    ],
+    [
+     "x→X",
+     14
+    ],
+    [
+     "→'",
+     14
+    ],
+    [
+     "n→I",
+     13
+    ],
+    [
+     "-→",
+     12
+    ],
+    [
+     "a→z1",
+     12
+    ],
+    [
+     "on→()…",
+     12
+    ],
+    [
+     "→ ",
+     12
+    ],
+    [
+     ",→.",
+     11
+    ]
+   ],
+   "pareto": [
+    [
+     "segmentação (parte)",
+     814,
+     0.4617
+    ],
+    [
+     "letra",
+     188,
+     0.5683
+    ],
+    [
+     "segmentação (junta)",
+     103,
+     0.6268
+    ],
+    [
+     "caixa da letra",
+     76,
+     0.6699
+    ],
+    [
+     "letra → pontuação",
+     67,
+     0.7079
+    ],
+    [
+     "sobra pontuação",
+     67,
+     0.7459
+    ],
+    [
+     "algarismo → letra",
+     66,
+     0.7833
+    ],
+    [
+     "sobra letra",
+     63,
+     0.8191
+    ],
+    [
+     "falta letra",
+     46,
+     0.8452
+    ],
+    [
+     "falta pontuação",
+     38,
+     0.8667
+    ],
+    [
+     "letra → algarismo",
+     26,
+     0.8815
+    ],
+    [
+     "pontuação",
+     25,
+     0.8956
+    ],
+    [
+     "pontuação → espaço",
+     23,
+     0.9087
+    ],
+    [
+     "sobra espaço",
+     23,
+     0.9217
+    ],
+    [
+     "figurina → letra",
+     16,
+     0.9308
+    ],
+    [
+     "letra → símbolo",
+     12,
+     0.9376
+    ],
+    [
+     "pontuação → símbolo",
+     10,
+     0.9433
+    ],
+    [
+     "figurina → símbolo",
+     9,
+     0.9484
+    ],
+    [
+     "falta algarismo",
+     8,
+     0.9529
+    ],
+    [
+     "falta figurina",
+     8,
+     0.9575
+    ],
+    [
+     "pontuação → letra",
+     8,
+     0.962
+    ],
+    [
+     "sobra símbolo",
+     7,
+     0.966
+    ],
+    [
+     "algarismo",
+     6,
+     0.9694
+    ],
+    [
+     "espaço → pontuação",
+     6,
+     0.9728
+    ],
+    [
+     "figurina → pontuação",
+     6,
+     0.9762
+    ],
+    [
+     "falta espaço",
+     5,
+     0.979
+    ],
+    [
+     "algarismo → pontuação",
+     4,
+     0.9813
+    ],
+    [
+     "sobra algarismo",
+     4,
+     0.9836
+    ],
+    [
+     "símbolo → algarismo",
+     4,
+     0.9858
+    ],
+    [
+     "falta símbolo",
+     3,
+     0.9875
+    ],
+    [
+     "símbolo",
+     3,
+     0.9892
+    ],
+    [
+     "símbolo → letra",
+     3,
+     0.9909
+    ],
+    [
+     "algarismo → símbolo",
+     2,
+     0.9921
+    ],
+    [
+     "espaço → algarismo",
+     2,
+     0.9932
+    ],
+    [
+     "figurina → algarismo",
+     2,
+     0.9943
+    ],
+    [
+     "letra → figurina",
+     2,
+     0.9955
+    ],
+    [
+     "sobra figurina",
+     2,
+     0.9966
+    ],
+    [
+     "símbolo → pontuação",
+     2,
+     0.9977
+    ],
+    [
+     "espaço → letra",
+     1,
+     0.9983
+    ],
+    [
+     "figurina",
+     1,
+     0.9989
+    ],
+    [
+     "figurina → espaço",
+     1,
+     0.9994
+    ],
+    [
+     "letra → espaço",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 11533,
+    "cer": 0.372756,
+    "erros": 4299
+   },
+   "segundos": 175.2,
+   "sem_linha": 56,
+   "tau_medio": 1.0,
+   "total": {
+    "caracteres": 15639,
+    "cer": 0.358591,
+    "erros": 5608
+   }
+  },
+  "N3": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 4208,
+     "cer": 0.354325,
+     "erros": 1491
+    },
+    "prose": {
+     "caracteres": 11942,
+     "cer": 0.314688,
+     "erros": 3758
+    },
+    "total": {
+     "caracteres": 16150,
+     "cer": 0.325015,
+     "erros": 5249
+    }
+   },
+   "linha_espuria": 37,
+   "notation": {
+    "caracteres": 4091,
+    "cer": 0.288927,
+    "erros": 1182
+   },
+   "pares_mais_frequentes": [
+    [
+     "1→l",
+     105
+    ],
+    [
+     ".→ ",
+     66
+    ],
+    [
+     " →",
+     38
+    ],
+    [
+     "→.",
+     25
+    ],
+    [
+     "...→ ",
+     19
+    ],
+    [
+     ",→",
+     17
+    ],
+    [
+     "-→",
+     15
+    ],
+    [
+     ".→*",
+     14
+    ],
+    [
+     "→ ",
+     12
+    ],
+    [
+     ".→",
+     11
+    ],
+    [
+     "..→ ",
+     10
+    ],
+    [
+     "e→c",
+     10
+    ],
+    [
+     "x→X",
+     8
+    ],
+    [
+     " t…→",
+     7
+    ],
+    [
+     "0→O",
+     7
+    ],
+    [
+     "→'",
+     7
+    ],
+    [
+     "→:",
+     7
+    ],
+    [
+     "→ .",
+     6
+    ],
+    [
+     "→. ",
+     6
+    ],
+    [
+     "1→I",
+     5
+    ]
+   ],
+   "pareto": [
+    [
+     "segmentação (junta)",
+     172,
+     0.1743
+    ],
+    [
+     "algarismo → letra",
+     120,
+     0.2958
+    ],
+    [
+     "falta letra",
+     77,
+     0.3739
+    ],
+    [
+     "sobra pontuação",
+     76,
+     0.4509
+    ],
+    [
+     "falta espaço",
+     69,
+     0.5208
+    ],
+    [
+     "pontuação → espaço",
+     67,
+     0.5887
+    ],
+    [
+     "segmentação (parte)",
+     66,
+     0.6555
+    ],
+    [
+     "falta pontuação",
+     59,
+     0.7153
+    ],
+    [
+     "letra",
+     49,
+     0.7649
+    ],
+    [
+     "sobra letra",
+     40,
+     0.8055
+    ],
+    [
+     "sobra espaço",
+     32,
+     0.8379
+    ],
+    [
+     "caixa da letra",
+     23,
+     0.8612
+    ],
+    [
+     "falta algarismo",
+     21,
+     0.8825
+    ],
+    [
+     "pontuação → símbolo",
+     16,
+     0.8987
+    ],
+    [
+     "pontuação",
+     12,
+     0.9108
+    ],
+    [
+     "figurina",
+     8,
+     0.9189
+    ],
+    [
+     "algarismo",
+     7,
+     0.926
+    ],
+    [
+     "sobra algarismo",
+     7,
+     0.9331
+    ],
+    [
+     "espaço → pontuação",
+     5,
+     0.9382
+    ],
+    [
+     "falta figurina",
+     5,
+     0.9433
+    ],
+    [
+     "letra → pontuação",
+     5,
+     0.9483
+    ],
+    [
+     "sobra símbolo",
+     5,
+     0.9534
+    ],
+    [
+     "símbolo → letra",
+     5,
+     0.9585
+    ],
+    [
+     "símbolo → pontuação",
+     5,
+     0.9635
+    ],
+    [
+     "letra → algarismo",
+     4,
+     0.9676
+    ],
+    [
+     "letra → símbolo",
+     4,
+     0.9716
+    ],
+    [
+     "sobra figurina",
+     4,
+     0.9757
+    ],
+    [
+     "falta símbolo",
+     3,
+     0.9787
+    ],
+    [
+     "letra → figurina",
+     3,
+     0.9818
+    ],
+    [
+     "algarismo → pontuação",
+     2,
+     0.9838
+    ],
+    [
+     "figurina → algarismo",
+     2,
+     0.9858
+    ],
+    [
+     "figurina → letra",
+     2,
+     0.9878
+    ],
+    [
+     "figurina → pontuação",
+     2,
+     0.9899
+    ],
+    [
+     "figurina → símbolo",
+     2,
+     0.9919
+    ],
+    [
+     "letra → espaço",
+     2,
+     0.9939
+    ],
+    [
+     "símbolo → algarismo",
+     2,
+     0.9959
+    ],
+    [
+     "espaço → letra",
+     1,
+     0.997
+    ],
+    [
+     "espaço → símbolo",
+     1,
+     0.998
+    ],
+    [
+     "pontuação → letra",
+     1,
+     0.999
+    ],
+    [
+     "símbolo",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 11373,
+    "cer": 0.200299,
+    "erros": 2278
+   },
+   "segundos": 118.2,
+   "sem_linha": 64,
+   "tau_medio": 0.8981,
+   "total": {
+    "caracteres": 15464,
+    "cer": 0.223745,
+    "erros": 3460
+   }
+  },
+  "N4_134": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 4208,
+     "cer": 0.03327,
+     "erros": 140
+    },
+    "prose": {
+     "caracteres": 11942,
+     "cer": 0.033663,
+     "erros": 402
+    },
+    "total": {
+     "caracteres": 16150,
+     "cer": 0.03356,
+     "erros": 542
+    }
+   },
+   "linha_espuria": 12,
+   "notation": {
+    "caracteres": 4203,
+    "cer": 0.034499,
+    "erros": 145
+   },
+   "pares_mais_frequentes": [
+    [
+     "1→l",
+     39
+    ],
+    [
+     "e→c",
+     26
+    ],
+    [
+     ".→-",
+     19
+    ],
+    [
+     "Δ→△",
+     7
+    ],
+    [
+     ".→*",
+     5
+    ],
+    [
+     "x→X",
+     5
+    ],
+    [
+     "Δ→A",
+     5
+    ],
+    [
+     "⨀→0",
+     5
+    ],
+    [
+     "W→w",
+     4
+    ],
+    [
+     "i→1",
+     4
+    ],
+    [
+     ")→]",
+     3
+    ],
+    [
+     "-→",
+     3
+    ],
+    [
+     "1→",
+     3
+    ],
+    [
+     "1→]",
+     3
+    ],
+    [
+     "→'",
+     3
+    ],
+    [
+     "\"→''",
+     2
+    ],
+    [
+     ".→,",
+     2
+    ],
+    [
+     "⨀→",
+     2
+    ],
+    [
+     " 2…→",
+     1
+    ],
+    [
+     " 7…→",
+     1
+    ]
+   ],
+   "pareto": [
+    [
+     "algarismo → letra",
+     39,
+     0.2321
+    ],
+    [
+     "letra",
+     34,
+     0.4345
+    ],
+    [
+     "pontuação",
+     25,
+     0.5833
+    ],
+    [
+     "caixa da letra",
+     9,
+     0.6369
+    ],
+    [
+     "letra → símbolo",
+     8,
+     0.6845
+    ],
+    [
+     "falta pontuação",
+     6,
+     0.7202
+    ],
+    [
+     "letra → algarismo",
+     6,
+     0.756
+    ],
+    [
+     "pontuação → símbolo",
+     6,
+     0.7917
+    ],
+    [
+     "segmentação (parte)",
+     5,
+     0.8214
+    ],
+    [
+     "símbolo → algarismo",
+     5,
+     0.8512
+    ],
+    [
+     "falta algarismo",
+     4,
+     0.875
+    ],
+    [
+     "sobra pontuação",
+     4,
+     0.8988
+    ],
+    [
+     "algarismo → pontuação",
+     3,
+     0.9167
+    ],
+    [
+     "falta espaço",
+     3,
+     0.9345
+    ],
+    [
+     "falta figurina",
+     2,
+     0.9464
+    ],
+    [
+     "falta símbolo",
+     2,
+     0.9583
+    ],
+    [
+     "sobra letra",
+     2,
+     0.9702
+    ],
+    [
+     "falta letra",
+     1,
+     0.9762
+    ],
+    [
+     "figurina → símbolo",
+     1,
+     0.9821
+    ],
+    [
+     "sobra espaço",
+     1,
+     0.9881
+    ],
+    [
+     "símbolo → espaço",
+     1,
+     0.994
+    ],
+    [
+     "símbolo → letra",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 11553,
+    "cer": 0.005193,
+    "erros": 60
+   },
+   "segundos": 75.9,
+   "sem_linha": 51,
+   "tau_medio": 1.0,
+   "total": {
+    "caracteres": 15756,
+    "cer": 0.013011,
+    "erros": 205
+   }
+  },
+  "N4_150": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 4208,
+     "cer": 0.023764,
+     "erros": 100
+    },
+    "prose": {
+     "caracteres": 11942,
+     "cer": 0.026461,
+     "erros": 316
+    },
+    "total": {
+     "caracteres": 16150,
+     "cer": 0.025759,
+     "erros": 416
+    }
+   },
+   "linha_espuria": 15,
+   "notation": {
+    "caracteres": 4203,
+    "cer": 0.021651,
+    "erros": 91
+   },
+   "pares_mais_frequentes": [
+    [
+     "1→l",
+     44
+    ],
+    [
+     "=→:",
+     13
+    ],
+    [
+     "Δ→△",
+     7
+    ],
+    [
+     "W→w",
+     6
+    ],
+    [
+     "i→1",
+     6
+    ],
+    [
+     "-→",
+     5
+    ],
+    [
+     "Δ→A",
+     5
+    ],
+    [
+     "⨀→0",
+     5
+    ],
+    [
+     "→ ",
+     4
+    ],
+    [
+     "\"→''",
+     3
+    ],
+    [
+     "⨀→(:)",
+     2
+    ],
+    [
+     ".→,",
+     1
+    ],
+    [
+     ":→ ..",
+     1
+    ],
+    [
+     ":→..",
+     1
+    ],
+    [
+     ";→.,",
+     1
+    ],
+    [
+     "b→f",
+     1
+    ],
+    [
+     "g→¢",
+     1
+    ],
+    [
+     "s→S",
+     1
+    ],
+    [
+     "→'",
+     1
+    ],
+    [
+     "→a ",
+     1
+    ]
+   ],
+   "pareto": [
+    [
+     "algarismo → letra",
+     44,
+     0.3964
+    ],
+    [
+     "símbolo → pontuação",
+     13,
+     0.5135
+    ],
+    [
+     "letra → símbolo",
+     8,
+     0.5856
+    ],
+    [
+     "segmentação (parte)",
+     8,
+     0.6577
+    ],
+    [
+     "caixa da letra",
+     7,
+     0.7207
+    ],
+    [
+     "letra",
+     6,
+     0.7748
+    ],
+    [
+     "letra → algarismo",
+     6,
+     0.8288
+    ],
+    [
+     "falta pontuação",
+     5,
+     0.8739
+    ],
+    [
+     "símbolo → algarismo",
+     5,
+     0.9189
+    ],
+    [
+     "sobra espaço",
+     4,
+     0.955
+    ],
+    [
+     "falta símbolo",
+     1,
+     0.964
+    ],
+    [
+     "pontuação",
+     1,
+     0.973
+    ],
+    [
+     "sobra letra",
+     1,
+     0.982
+    ],
+    [
+     "sobra pontuação",
+     1,
+     0.991
+    ],
+    [
+     "símbolo → letra",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 11605,
+    "cer": 0.003878,
+    "erros": 45
+   },
+   "segundos": 66.3,
+   "sem_linha": 41,
+   "tau_medio": 1.0,
+   "total": {
+    "caracteres": 15808,
+    "cer": 0.008603,
+    "erros": 136
+   }
+  },
+  "todos": {
+   "fim_a_fim": {
+    "notation": {
+     "caracteres": 25248,
+     "cer": 0.129396,
+     "erros": 3267
+    },
+    "prose": {
+     "caracteres": 71652,
+     "cer": 0.136256,
+     "erros": 9763
+    },
+    "total": {
+     "caracteres": 96900,
+     "cer": 0.134469,
+     "erros": 13030
+    }
+   },
+   "linha_espuria": 100,
+   "notation": {
+    "caracteres": 25017,
+    "cer": 0.112843,
+    "erros": 2823
+   },
+   "pares_mais_frequentes": [
+    [
+     "1→l",
+     247
+    ],
+    [
+     ".→ ",
+     88
+    ],
+    [
+     "-→",
+     62
+    ],
+    [
+     "e→c",
+     56
+    ],
+    [
+     "s→S",
+     56
+    ],
+    [
+     "=→:",
+     47
+    ],
+    [
+     " →",
+     43
+    ],
+    [
+     "Δ→△",
+     41
+    ],
+    [
+     "→.",
+     36
+    ],
+    [
+     "0→O",
+     35
+    ],
+    [
+     ",→",
+     33
+    ],
+    [
+     "→ ",
+     32
+    ],
+    [
+     "x→X",
+     27
+    ],
+    [
+     "...→ ",
+     26
+    ],
+    [
+     "W→w",
+     26
+    ],
+    [
+     "Δ→A",
+     26
+    ],
+    [
+     "→'",
+     25
+    ],
+    [
+     "o→()",
+     24
+    ],
+    [
+     ".→*",
+     23
+    ],
+    [
+     "i→l",
+     23
+    ]
+   ],
+   "pareto": [
+    [
+     "segmentação (parte)",
+     899,
+     0.2813
+    ],
+    [
+     "algarismo → letra",
+     296,
+     0.3739
+    ],
+    [
+     "letra",
+     290,
+     0.4646
+    ],
+    [
+     "segmentação (junta)",
+     275,
+     0.5507
+    ],
+    [
+     "sobra pontuação",
+     153,
+     0.5986
+    ],
+    [
+     "falta pontuação",
+     135,
+     0.6408
+    ],
+    [
+     "caixa da letra",
+     131,
+     0.6818
+    ],
+    [
+     "falta letra",
+     124,
+     0.7206
+    ],
+    [
+     "sobra letra",
+     110,
+     0.755
+    ],
+    [
+     "pontuação → espaço",
+     90,
+     0.7832
+    ],
+    [
+     "falta espaço",
+     78,
+     0.8076
+    ],
+    [
+     "letra → pontuação",
+     74,
+     0.8307
+    ],
+    [
+     "sobra espaço",
+     64,
+     0.8508
+    ],
+    [
+     "pontuação",
+     63,
+     0.8705
+    ],
+    [
+     "símbolo → pontuação",
+     47,
+     0.8852
+    ],
+    [
+     "letra → símbolo",
+     46,
+     0.8996
+    ],
+    [
+     "letra → algarismo",
+     43,
+     0.913
+    ],
+    [
+     "falta algarismo",
+     33,
+     0.9233
+    ],
+    [
+     "pontuação → símbolo",
+     32,
+     0.9334
+    ],
+    [
+     "símbolo → letra",
+     30,
+     0.9427
+    ],
+    [
+     "figurina → letra",
+     18,
+     0.9484
+    ],
+    [
+     "símbolo → algarismo",
+     16,
+     0.9534
+    ],
+    [
+     "falta figurina",
+     15,
+     0.9581
+    ],
+    [
+     "algarismo",
+     13,
+     0.9621
+    ],
+    [
+     "figurina → símbolo",
+     12,
+     0.9659
+    ],
+    [
+     "sobra símbolo",
+     12,
+     0.9696
+    ],
+    [
+     "espaço → pontuação",
+     11,
+     0.9731
+    ],
+    [
+     "sobra algarismo",
+     11,
+     0.9765
+    ],
+    [
+     "algarismo → pontuação",
+     9,
+     0.9793
+    ],
+    [
+     "falta símbolo",
+     9,
+     0.9822
+    ],
+    [
+     "figurina",
+     9,
+     0.985
+    ],
+    [
+     "pontuação → letra",
+     9,
+     0.9878
+    ],
+    [
+     "figurina → pontuação",
+     8,
+     0.9903
+    ],
+    [
+     "sobra figurina",
+     6,
+     0.9922
+    ],
+    [
+     "letra → figurina",
+     5,
+     0.9937
+    ],
+    [
+     "figurina → algarismo",
+     4,
+     0.995
+    ],
+    [
+     "símbolo",
+     4,
+     0.9962
+    ],
+    [
+     "letra → espaço",
+     3,
+     0.9972
+    ],
+    [
+     "algarismo → símbolo",
+     2,
+     0.9978
+    ],
+    [
+     "espaço → algarismo",
+     2,
+     0.9984
+    ],
+    [
+     "espaço → letra",
+     2,
+     0.9991
+    ],
+    [
+     "espaço → símbolo",
+     1,
+     0.9994
+    ],
+    [
+     "figurina → espaço",
+     1,
+     0.9997
+    ],
+    [
+     "símbolo → espaço",
+     1,
+     1.0
+    ]
+   ],
+   "prose": {
+    "caracteres": 69587,
+    "cer": 0.097274,
+    "erros": 6769
+   },
+   "segundos": 561.9,
+   "sem_linha": 283,
+   "tau_medio": 0.983,
+   "total": {
+    "caracteres": 94604,
+    "cer": 0.101391,
+    "erros": 9592
+   }
+  }
+ },
+ "versoes": {
+  "pesos": {
+   "diagrama": "efc8b3c552782a0ef9b13e3048159410189ff0dc7e144f30d155d89a5ce22203",
+   "glifos": "6b613d072843194d4c8f17a4beea2a25fcd27d00f0779210418baf5d53f30eb8",
+   "ocupacao": "1b4631f1a936b206d6d19dfea9132aadb070ce115f29e4ee232b53a989828a85"
+  },
+  "pymupdf": "1.27.1",
+  "python": {
+   "versao": "3.13.2"
+  },
+  "tesseract": {
+   "pacote": "eng",
+   "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+   "tessdata": "C:\\Program Files\\Tesseract-OCR\\tessdata",
+   "tipo": "fast",
+   "versao": "5.5.0.20241111"
+  },
+  "torch": "2.10.0+cpu",
+  "torch_threads": 6
+ }
+}

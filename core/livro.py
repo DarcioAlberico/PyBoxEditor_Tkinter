@@ -3956,7 +3956,8 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
                    lex: Optional["lexico.Lexico"] = None,
                    probabilidade: Optional[Callable] = None,
                    candidatas: Optional[Callable] = None,
-                   leitura_candidata: bool = False
+                   leitura_candidata: bool = False,
+                   observar_linhas: Optional[Callable] = None
                    ) -> PaginaExtraida:
     """
     Uma página do PDF vira parágrafos e figuras, lendo só a imagem.
@@ -4001,6 +4002,11 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
     poda consulta quando a leitura não cabe no corpo que a linha votou. Pela
     mesma razão do `probabilidade`: é outra pergunta ao modelo, e sem ela a
     cadeia lê como antes.
+
+    `observar_linhas(linhas)` é o gancho do corpus por construção (ME-02a do motor de estrutura,
+    M-09, do tipo do `podar`): recebe, uma vez por página, as linhas lidas **antes** das passadas do
+    parágrafo, cada uma com a caixa em pixels — `[(Linha, (x0, y0, x1, y1))]`. Só observa: com ele ou
+    sem ele, a página sai a mesma.
     """
     if diagramas not in MODOS_DE_DIAGRAMA:
         raise ValueError(f"modo de diagrama inválido: {diagramas!r} "
@@ -4124,6 +4130,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
         # coluna única também abaixo dela.
 
     medidas: List[Linha] = []
+    caixas_das_medidas: List[Tuple[int, int, int, int]] = []
     for indice_linha, linha in enumerate(quebrar_em_linhas(boxes)):
         (texto, n, pesos, vaos, caixas, origem, dominio,
          registro) = _ler_linha(
@@ -4184,6 +4191,10 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
                                    + max(b.x2 for b in linha)) / 2, colunas),
                 pesos=pesos, lacunas=vaos, dominio=dominio, fonte=origem,
                 registro=len(roteamento) - 1))
+            caixas_das_medidas.append((min(b.x1 for b in linha), min(b.y1 for b in linha),
+                                       max(b.x2 for b in linha), max(b.y2 for b in linha)))
+    if observar_linhas is not None:
+        observar_linhas(list(zip(medidas, caixas_das_medidas)))
 
     resultado = PaginaExtraida(numero=numero, diagramas=len(tabuleiros),
                                respingos_descartados=respingos,
@@ -4418,7 +4429,8 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
             progress_callback=None,
             camada: str = "nunca",
             candidatas: Optional[Callable] = None,
-            variantes=None, leitura_candidata: bool = False) -> List[PaginaExtraida]:
+            variantes=None, leitura_candidata: bool = False,
+            observar_linhas: Optional[Callable] = None) -> List[PaginaExtraida]:
     """
     Lê o PDF inteiro (ou as páginas pedidas).
 
@@ -4508,7 +4520,8 @@ def extrair(input_pdf: str, classificar: Callable, *, dpi: int = 300,
                                             lex=lex,
                                             probabilidade=probabilidade,
                                             candidatas=candidatas,
-                                            leitura_candidata=leitura_candidata))
+                                            leitura_candidata=leitura_candidata,
+                                            observar_linhas=observar_linhas))
             except Cancelled:
                 raise
             except Exception as erro:  # noqa: BLE001 — a página sai como imagem, e o livro segue

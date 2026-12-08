@@ -1,10 +1,11 @@
 {
   "versao": 1,
-  "nota": "O que cada caractere de uma fonte de diagrama desenha (F58). Derivado e conferido por medir_fonte_diagrama.py -- nao editar a mao sem rodar o script depois.",
+  "nota": "O que cada caractere de uma fonte de diagrama desenha (F58). Derivado e conferido por medir_fonte_diagrama.py -- nao editar a mao sem rodar o script depois. A chave fora_do_treino de cada fonte vem de medir_por_construcao.py diagramas --fontes (ME-02b): true so com as 24 casas (12 pecas x 2 cores) sem gemeo nas bases de diagrama; so a fonte true desenha os diagramas por construcao (M-60).",
   "fontes": {
     "SkakNew-Diagram": {
       "arquivo": "fonts/SkakNew-Diagram.otf",
       "sha256": "4c2b86b6e9cd83cb660f0d6101eabb689be851095aaed00ec0bb1619fbe1add1",
+      "fora_do_treino": false,
       "em": 1000,
       "licenca": "LPPL 1.2 ou posterior, (c) 2004-2009 Ulrich Dirr. Redistribuicao autorizada -- ver fonts/SkakNew.pdf. Esta copia ganhou os glifos de moldura do gerar_moldura_da_skaknew.py (F122), e diz isso na tabela de nomes; os 47 glifos de 2004 sao byte a byte os originais, e a original continua em fonts/SkakNew-Diagram-original.otf (sha256 bb0a3c03aba60f88f5b81d4dd76fbbf5ccc190978e481bd2c9c915789dd2aea1).",
       "origem": "posicao inicial impressa na pagina 3 de fonts/SkakNew.pdf, fechada por eliminacao e conferida pela geometria dos glifos e pelas duas redes da F7.4/F7.5",
@@ -78,6 +79,7 @@
     "ChessMerida-Diagram": {
       "arquivo": "fonts/ChessMerida-Diagram.ttf",
       "sha256": "8ce5b7c5355f1405db81bb1f712dbff70358ac2e5ffef3575a30d3f28a0fcc06",
+      "fora_do_treino": false,
       "em": 2048,
       "licenca": "Freeware, (c) 1998 Armando Hernandez Marroquin (Circulo Lasallista de Ajedrez). Redistribuicao MPL-2.0 em github.com/vasiliyaltunin/chess-merida-font, que autoriza modificar. Esta copia ganhou cmap Unicode do gerar_fonte_de_diagrama.py -- os 97 contornos sao byte a byte os de 1998, e so o cmap, a tabela de nomes e a OS/2 mudaram (a OS/2 sobe para a versao 3 porque o Word ignora fonte embutida com a versao 0 -- ED-09).",
       "origem": "mapa de teclado publicado com a fonte (fonts/LEEME__D.TXT, secao PIEZAS, e a tabela em fonts/Merida.jpg), conferido pela geometria dos glifos e pelas quatro provas do medir_fonte_diagrama.py",

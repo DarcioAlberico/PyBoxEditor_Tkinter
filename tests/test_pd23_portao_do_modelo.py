@@ -103,13 +103,20 @@ def test_peso_que_nao_le_pior_fica(producao):
     assert "1.00% → 0.80%" in v.mensagem()
 
 
-def test_dentro_da_tolerancia_por_pagina_mas_o_corpus_inteiro_piora(producao):
-    # Cada página sobe 0,09 ponto (abaixo do 0,1 da rodada), mas são muitas.
+def test_a_l01_da_melhoria_conta_erros_por_pagina_e_no_total(producao):
+    # ME-02b (M-34): a régua é a L-01 da linha de melhoria, em erros, e não a CER com 0,1
+    # ponto de tolerância — que numa página de 10.000 caracteres deixava passar 9 erros.
     antes = [_medida(f"p{i}", 100, 10000) for i in range(3)]
-    depois = [_medida(f"p{i}", 109, 10000) for i in range(3)]
-    assert portao.comparar(antes, depois) == []
-    depois[0] = _medida("p0", 140, 10000)
-    assert portao.comparar(antes, depois) != []
+    assert portao.comparar(antes, [_medida(f"p{i}", 100, 10000) for i in range(3)]) == []
+    # um erro a mais numa página só: o total subiu, e a melhoria não deixa
+    um = [_medida("p0", 101, 10000)] + antes[1:]
+    assert [p.split(":")[0] for p in portao.comparar(antes, um)] == ["total"]
+    # um a mais e um a menos: a página cabe no teto, e o total não subiu
+    troca = [_medida("p0", 101, 10000), _medida("p1", 99, 10000), antes[2]]
+    assert portao.comparar(antes, troca) == []
+    # dois a mais numa página, compensados noutra: a página passa do teto
+    dois = [_medida("p0", 102, 10000), _medida("p1", 98, 10000), antes[2]]
+    assert [p.split(":")[0] for p in portao.comparar(antes, dois)] == ["p0"]
 
 
 @pytest.mark.parametrize("medidas_novas, motivo", [

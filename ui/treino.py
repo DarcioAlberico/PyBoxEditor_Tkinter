@@ -137,6 +137,7 @@ class Treino:
 
             coletor = coleta.Coletor(
                 pasta=pasta, origem=os.path.basename(input_pdf),
+                origem_sha256=coleta.sha256_do_arquivo(input_pdf),
                 max_por_classe=teto,
                 limiar=None if todos else coleta.LIMIAR_PADRAO,
                 # A segunda candidata só é perguntada para o recorte que vai

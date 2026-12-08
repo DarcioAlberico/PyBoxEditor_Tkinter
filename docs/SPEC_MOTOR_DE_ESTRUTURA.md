@@ -1,9 +1,9 @@
 # Spec — Os motores de leitura revistos, e o motor de estrutura do livro de xadrez
 
-Versão: 2.0 (11 rodadas de um crítico e 10 rodadas de três críticos especialistas; a 21ª aprovou com ressalvas, e as ressalvas entraram)
-Data: 2026-12-04
-Estado: **especificação aprovada pelo crítico — nada implementado; espera a aprovação do usuário**
-Base: `master` em `1869944`
+Versão: 2.2 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a; a v2.2, sem rodada, leva duas decisões do usuário na L-22)
+Data: 2026-12-08 (a v2.1 é de 2026-12-07; a v2.0, de 2026-12-04)
+Estado: **em execução** (o registro está no roadmap); a v2.1 — a régua do ganho no real ampliado (ME-02c) — aprovada pelo usuário em 2026-12-07 ("Aprovo, piloto"); a v2.2 — a **auditoria cega** da verdade conhecida na L-22 e o **teto da ampliação** em 600 e 1.200 dpi na M-87 —, pelas decisões do usuário de 2026-12-08 ("Auditoria cega", "Até 600/1.200 dpi")
+Base: `master` em `1869944` (as citações de código da v2.0); a v2.1 revista sobre `89c4bd2`; a v2.2 sobre `ae869b5`
 Roadmap: [ROADMAP_MOTOR_DE_ESTRUTURA.md](ROADMAP_MOTOR_DE_ESTRUTURA.md) (fases `ME-nn`)
 Antecessoras: [SPEC_REVISAO_GERAL_2.md](SPEC_REVISAO_GERAL_2.md),
 [SPEC_IMPLEMENTACAO_OCR.md](SPEC_IMPLEMENTACAO_OCR.md), [ROADMAP_PENDENCIAS.md](ROADMAP_PENDENCIAS.md) (PD-nn)
@@ -129,7 +129,7 @@ remedem no `HEAD` antes de qualquer mudança, e só o número dela vale como bas
   300 e 1,9–4,9 mil a 150; as páginas sem trama, 1,6–2,4 mil. Um livro escaneado a 150 dpi nunca
   dispara. E os 22 erros da p47 são uns cinco defeitos diferentes (o ✓ de `Two methods`, o `5` de
   `CHAPTER 5`, um ponto, a legenda `Diagram 5-1`, o cabeçalho em negativo `A.Yusupov – A.Reuss`,
-  `ROADMAP_OCR.md:1381-1384`), com n = 1. → M-62, D-1.
+  `ROADMAP_OCR.md:1381-1384`), com n = 1. → M-62, M-87.
 - **A-8. "Estar no léxico" não diz quase nada para palavra curta.** O léxico de produção tem
   310.465 formas (os 237 mil nomes em minúsculas) e reconhece 88,9% das combinações de 2 letras,
   21,7% das de 3 e 3,0% das de 4, inclusive `rn`, `cl`, `tl`, `ii`, `lhe`; e a fusão casa tokens
@@ -266,7 +266,8 @@ remedem no `HEAD` antes de qualquer mudança, e só o número dela vale como bas
 - **Q-1. Quatro páginas, um idioma, 47 erros.** Três referências sem conferência contra o
   impresso (`ROADMAP_OCR.md:1380-1388`); um erro vale 0,03 ponto de CER de prosa; a Nunn p237
   não tem erro nenhum. Esse corpus segura o "sem piora", **não** sustenta um "melhorou". → M-09
-  (corpus por construção, sem trocar o real pelo sintético — invariante 12), L-01, L-03.
+  (corpus por construção, sem trocar o real pelo sintético — invariante 12; descritivo desde a ME-02a),
+  M-86 e M-87 (o real ampliado, a régua do ganho desde a v2.1), L-01, L-03.
 - **Q-2. Nada de estrutura é medido.** → M-06, M-07, M-08, M-28.
 
 ## 4. O motor de estrutura
@@ -685,7 +686,9 @@ de `pasta_de_treino()` (que, sem a variável, aponta a base de 644.965 recortes 
 | o depósito de predições (M-69) | `deposito_de_predicoes()` | `PYBOXEDITOR_DEPOSITO_DIR` | não (texto de livro) |
 | a base de treino aumentada (M-76) | `pasta_de_treino_aumentado()` | `PYBOXEDITOR_TREINO_AUMENTADO_DIR` | não |
 | as anotações trancadas (M-75) | `gabarito_trancado_dir()` | `PYBOXEDITOR_TRANCADO_DIR` | não (só os SHA) |
-| `benchmarks/estrutura/`, `benchmarks/por_construcao/` | — | — | sim: números, prefixos, SHA, caixas; nunca texto inteiro de livro |
+| as referências do real ampliado (M-86) | `pasta_do_real_ampliado()` | `PYBOXEDITOR_REAL_AMPLIADO_DIR` | não (texto de livro; o manifesto guarda os SHA do `dev` e o HMAC da lista do `teste`) |
+| os PDFs dos livros (M-86) | `pasta_dos_livros()` | `PYBOXEDITOR_LIVROS_DIR` | não (o padrão é a pasta `PDF/` do projeto, que o `.gitignore` já deixa fora; o manifesto guarda os SHA) |
+| `benchmarks/estrutura/`, `benchmarks/por_construcao/`, `benchmarks/real_ampliado/` | — | — | sim: números, prefixos, SHA, caixas; nunca texto inteiro de livro |
 
 **Determinismo das imagens** (M-69): a degradação usa uma biblioteca só (Pillow) e
 `numpy.random.Generator(PCG64)` com semente tirada de `sha256(semente, página, nível)`, nunca de
@@ -718,6 +721,49 @@ CI nunca compara com um SHA gerado no Windows.
   `exercicio`).
 - **(h) Anotação cega.** As duas anotações não veem a saída do motor nem uma à outra.
 - **(i) Desempate.** As divergências vão ao usuário com a regra citada.
+
+### 4.6d Manual de transcrição (normativo para a M-87)
+
+- **(a) O que entra, e em que ordem.** Todo texto impresso da página, na ordem de leitura (coluna por
+  coluna, de cima para baixo): cabeçalho corrente, número de página, títulos, prosa, notação, legendas
+  de diagrama e notas. **Um parágrafo por linha** da transcrição, como nas 4 referências do
+  `corpus_v2`; título e legenda, uma linha cada. A **tabela** e a **partida em colunas** (brancas |
+  pretas) se leem linha a linha, da esquerda para a direita, uma linha da tabela por linha da
+  transcrição. Saem, com o diagrama, o tabuleiro, as figuras, as coordenadas do tabuleiro e a marca de
+  lado a jogar; os ornamentos (as linhas de `*` do Darcy Lima) saem marcados `⟦orn⟧`.
+- **(b) A grafia do livro.** O que está impresso, não o que devia estar: o erro tipográfico fica, e a
+  grafia anterior ao Acordo Ortográfico (`idéia`) também — a sessão não moderniza. A palavra
+  hifenizada no fim da linha se transcreve **inteira, sem o hífen** (a leitura com léxico a junta,
+  `livro._juntar_no_hifen`, e o hífen solto contaria um erro por linha); o hífen de palavra composta
+  fica, e a dúvida vai à adjudicação. Versalete se escreve em maiúscula.
+- **(c) Os sinais, numa tabela fechada.** Cada sinal impresso tem **um** código: as figurinas
+  `♔♕♖♗♘♙`, numa cor só; os sinais de avaliação nas grafias de `NAG_POR_GRAFIA` de
+  `tokens_da_regua.py` (o `+–` e o `–+` com U+2013; a ideia em `Δ`, U+0394; `□`, `⨀`, `○`, `↑`, `→`,
+  `⇄`); o `†` como impresso (U+2020); `½` em U+00BD; a forma ASCII impressa (`+/=`, `+/-`) em ASCII; a
+  letra de peça (`K`, `Q`, `N`, `C`, `D`, `T`) como impressa. Um sinal fora da tabela vai à adjudicação
+  com o recorte, e a página de símbolos do livro ("Key to symbols", no manifesto) limita o conjunto: o
+  sinal que ela não tem é suspeito. **As equivalências são da conta, não da transcrição**: `Δ≡△`,
+  `†≡✝`, `0-0≡O-O` (e `0-0-0≡O-O-O`) e as grafias de um mesmo NAG se juntam nos dois lados antes da
+  conta, pela `EQUIVALENCIAS` de `real_ampliado.py`; o `_TIPOGRAFIA` do corpus de 4 páginas não muda
+  (a L-01 compara com a base dela).
+- **(d) Dúvida, sem palpite e sem o jogo.** O caractere que a sessão não lê com certeza se marca
+  `⟦?⟧`, ou com as leituras que ela admite (`⟦±|⩲⟧`); nunca um palpite, e **nunca decidido pelo jogo**
+  (a legalidade do lance, a peça plausível na posição): o glifo se lê pelo desenho.
+- **(e) Cegueira, ampliação e contexto.** A sessão vê só a imagem: nem a saída de OCR nenhum, nem a
+  camada de texto do PDF, nem a outra transcrição (§4.6c (h)). A imagem chega com **≥ 4× o pixel da
+  página original** (a página de 150 dpi em 1 bit, a ≥ 600 dpi) — **até 600 dpi**, e a segunda sessão e
+  a releitura até 1.200 (v2.2: a página de 300 dpi vai a 600 e a 1.200, como a de 150; a 4× do pixel
+  de 300, uma folha levava um ladrilho só, e a validação custava o dobro) —, em ladrilhos de meia linha quando a
+  faixa não cabe no visor sem reduzir; cada figurina e cada sinal se relê numa segunda passada a 6–8×.
+  Das duas sessões, **uma lê sem contexto**: ladrilhos de no máximo ¼ de linha, embaralhados, que o
+  script recompõe pela posição; a outra lê as faixas. Toda sessão é nova — a do `dev` também —, nunca a
+  que implementa.
+- **(f) A adjudicação** vê só o ladrilho da disputa e as leituras em disputa, em ordem sorteada e sem
+  a autoria (`--disputas`), e decide pelo impresso. O que ela não decide fica marcado, e **sai só o
+  token**, nunca a linha: com as leituras admitidas (`⟦±|⩲⟧`), qualquer uma delas conta como certa no
+  CER, e o token fica fora do NAG-F1 e dos lances inexatos; com `⟦?⟧`, o token sai das duas contas. As
+  marcas cobrem **≤ 1% dos caracteres da página** (senão a página volta à adjudicação) e se contam por
+  família e por livro: acima de 5% num livro, a família fica "não medida" nele.
 
 ### 4.7 Nomes novos (a criar)
 
@@ -776,6 +822,26 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `deposito_de_predicoes` | função | `config/paths.py` | ME-02a | sim |
 | `PYBOXEDITOR_DEPOSITO_DIR` | variável | `config/paths.py` | ME-02a | sim |
 | `origem_sha256` | campo | `core/coleta.py` (`Coletor`) | ME-02a | sim |
+| `scripts/medidas/real_ampliado.py` | script | — | ME-02c | sim |
+| `--sortear` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--faixas` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--validar` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--rodada` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--teste` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--disputas` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--trancar` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--releitura` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--auditoria` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `--validacao` | opção | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `CONFUSOES_PLANTADAS` | constante | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `construir_parser` | função | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `EQUIVALENCIAS` | constante | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `tests/test_real_ampliado.py` | teste | — | ME-02c | sim |
+| `benchmarks/real_ampliado/` | dado | — | ME-02c | sim |
+| `pasta_do_real_ampliado` | função | `config/paths.py` | ME-02c | sim |
+| `PYBOXEDITOR_REAL_AMPLIADO_DIR` | variável | `config/paths.py` | ME-02c | sim |
+| `pasta_dos_livros` | função | `config/paths.py` | ME-02c | sim |
+| `PYBOXEDITOR_LIVROS_DIR` | variável | `config/paths.py` | ME-02c | sim |
 | `fora_do_treino` | chave | `core/dados/fontes_de_diagrama.json` | ME-02b | sim |
 | `core/estrutura/__init__.py` | pacote | — | ME-03 | sim |
 | `core/estrutura/itens.py` | módulo | — | ME-03 | sim |
@@ -957,7 +1023,8 @@ motor se medem com ele, na mesma entrada; o `notacao.analisar` fica como medida 
   inserções vizinhas (`Rxe4+–` contra `Rxe4 +–`), só conta o que está colado a um lance ou logo
   depois dele (os 40 `!` das referências são quase todos pontuação de prosa), e a canonização é a da
   tabela de `tokens_da_regua.py` (a M-10 só existe na ME-03b). No corpus real
-  é só descritivo; decide no por construção.
+  de 4 páginas é só descritivo; decide no `teste` do real ampliado (M-86; na v2.0 decidia no por
+  construção, que ficou descritivo na ME-02a).
 - **Posição exata** = diagramas com as 64 casas certas; **FEN exato** = posição exata e lado
   certo (o que `medir_diagramas` compara, `ocr_benchmark.py:310-337`); os dois casados por IoU
   da caixa ≥ 0,5, não por ordem.
@@ -1007,6 +1074,8 @@ vista); citar linha (`tests/x.py:175`) só entre parênteses, como molde; "idem"
 | M-60 | **Diagramas por construção**, **estratificados por número de peças** (≤ 8, 9–16, 17–24, 25–32) com cota de ≥ 50 de cada classe de peça × cor da casa por estrato (os 1.273 FEN do Dvoretsky têm mediana de 7 peças, 1.123 sem dama, 121 com 13 ou mais: não representam um livro de meio-jogo); os estratos de 17 a 32 se preenchem com posições tiradas do replay das partidas do Kasparov (EPUB) nos meios-lances 20 a 60, ou do PGN da D-6, com a verdade no próprio replay e nenhuma imagem de livro; redesenhadas nas fontes de diagrama de `core/dados/fontes_de_diagrama.json` — só as rastreadas pelo git, pelo SHA, provadas fora do treino como na M-51; nunca as soltas de `fonts/` que o usuário tem fora do git (`AlphaDia.otf`, `SkakNew-DiagramT.otf`) —, com hachura, giro e os níveis da M-03; o FEN exato se publica **por estrato**, e o L-14 e o τ da M-70 se decidem no estrato do livro-alvo | ME-02b | `tests/test_por_construcao.py::test_diagrama_redesenhado_tem_o_fen`, `::test_cota_por_estrato` [CI]; `scripts/medidas/medir_por_construcao.py --diagramas` [local] | L-20 | — |
 | M-69 | O corpus por construção cabe no tempo: um **depósito de predições** chaveado por (SHA da imagem degradada, versões da M-25, hash dos arquivos da leitura), reaproveitado como "antes" entre as fases (distinto do cache do pipeline, que segue desligado na identidade); as imagens regeneradas pela semente, com o SHA no manifesto, e a medida para se o SHA diverge; execução em paralelo opcional, com L-02 contra a serial; uma fumaça de 15 páginas antes da rodada cheia; o tempo de parede por braço no registro (150 páginas × 5 níveis × 4,9–7,9 s por página dão 61–99 min por braço); a M-60 por amostra estratificada (n = 200 por fonte, nível e estrato de peças); as imagens determinísticas da §4.6b; o depósito em `deposito_de_predicoes()` | ME-02a | `tests/test_por_construcao.py::test_deposito_reaproveita`, `::test_sha_divergente_para` [CI] | L-02 (paralelo × serial) | — |
 | M-26 | Proveniência: o `Coletor` ganha o campo nomeado `origem_sha256: str ou None = None` (hoje só `origem=os.path.basename(...)`, `ui/exportacao.py:166`, `:464`, `ui/treino.py:138`, que vai ao `indice.csv`, `coleta.py:378`, mas não ao nome do arquivo, `:446`, e o `promover`, `:586-650`, não lê o índice: o livro se perde na promoção — nenhum dos 644.965 recortes tem origem); o SHA vai no nome do arquivo e o `promover` o preserva; o coletor recusa as páginas dos PDFs dos dois corpora e das réguas externas (as do Seirawan e a `Box/XADREZ_BÁSICO…pg003`) pelo SHA-256 (invariantes 12 e 13); o manifesto dos livros por construção é versionado em `benchmarks/`. O AbbyChessCraft não importa `core.coleta`, só `LearningService(data_dir=…)`: a assinatura dele fica | ME-02a | `tests/test_por_construcao.py::test_coletor_recusa_corpus` (manifesto falso com o SHA de um PDF sintético), `::test_promover_preserva_a_origem` [CI] | — | — |
+| M-86 | **Real ampliado** (a régua do ganho desde a v2.1, L-03): páginas digitalizadas dos livros do usuário, fora do treino, para o L-03 decidir no real. **Livros:** os PDFs digitalizados de `pasta_dos_livros()` (`config/paths.py`, `PYBOXEDITOR_LIVROS_DIR`; padrão, a pasta `PDF/` do projeto), nenhum nascido digital (o Dvoretsky fica no por construção). **Um livro é uma obra**, não um arquivo: o manifesto lista o SHA-256 de todos os arquivos dela (o "mapeamento corrigido", os `_teste-1`, os `Convertidos/`), e o *Chess Evolution 1* dentro do `Yusupov_Artur_Complete.pdf` (p1721–1984) fica fora do miolo dele; de cada obra, o nome, os SHA, o **idioma**, a **família tipográfica** (os livros da Quality Chess são uma), a página de símbolos ("Key to symbols", quando há) e o **miolo** (o intervalo das páginas de texto, escrito antes do sorteio). ≥ 4 livros de ≥ 2 famílias; fora, pela obra, as 4 páginas do corpus real (L-01) e as da régua externa da M-30. **Elegibilidade:** L-23 (a), com ≥ 10 páginas por livro examinadas antes do sorteio; o livro com alguma acima do limiar é **parcialmente visto** — estrato à parte, só descritivo, fora dos ≥ 4 —; a página sem texto corrido (só diagrama, em branco) sai, contada. **Sorteio e divisão:** o mesmo número de páginas por família tipográfica (repartido entre os livros dela), dentro do miolo; o `dev` por semente pública; o `teste` e os lotes pelo HMAC-SHA256 do sal sobre (obra, página), fora do `dev` e a ≥ 20 páginas de toda página dele (ou noutro capítulo). A divisão por página dentro do livro é **exceção escrita à invariante 13** (§8): o `dev` ajusta regra, não peso; o escopo são estes livros (L-03 item 6); e nenhuma lista, léxico ou regra se tira do texto do `dev`. O sal e a chave ficam com quem não implementa, no molde da ME-01 (`PYBOXEDITOR_CHAVE_TRANCADA`): com o usuário, se ele quiser; senão, a primeira sessão anotadora os gera em `gabarito_trancado_dir()`, e a cegueira de quem implementa é de procedimento (§8b, risco 2). **Tamanho:** L-23 (b) — começa com 6 páginas por família, metade em cada lado, e cresce em lotes de 2 por família, ou com um livro elegível a mais, até 10. **O manifesto**, versionado em `benchmarks/real_ampliado/`, tem esquema próprio, `pyboxeditor.real-ampliado/v1`: as obras, o `dev` (as páginas e o SHA-256 de cada referência), o `teste` só pela contagem e pelo HMAC da lista, e o contador `consultas_ao_teste` da série inteira (o do `benchmarks/por_construcao/conjunto.json` fica congelado em 0). **As referências** (texto de livro) ficam em `pasta_do_real_ampliado()` (`config/paths.py`, `PYBOXEDITOR_REAL_AMPLIADO_DIR`; padrão, `data_dir()/real_ampliado`), fora do git, e as do `teste` cifradas pelo `--trancar`; a imagem não se guarda, rederiva-se do PDF; a suíte reaponta as duas pastas (`tests/conftest.py`). **A leitura medida** é a de produção sobre a página do PDF, pela rodada com `--com-lexico`, `--camada nunca` e 300 dpi (`livro.extrair`, como a janela lê): o `--rodada dev` (e o `--teste`, selado) monta numa pasta temporária de `pasta_do_real_ampliado()` um manifesto derivado, no esquema `pyboxeditor.ocr-corpus/v1` — `page_index_base: 0`, um documento por livro com `split: holdout` e a divisão em `metadata.divisao`, o `source` achado pelo SHA em `pasta_dos_livros()`, a referência em claro —, e o PDF cujo SHA não confere conta como "PDF ausente", nunca como outra edição. **A notação** são os tokens de `tokens_da_regua.py` (M-27) marcados na referência e congelados pelo SHA dela; o classificador do `ocr_ab` fica só no corpus de 4 páginas. **Fora do treino daqui em diante:** antes do sorteio, toda obra do manifesto (todos os SHA) entra inteira em `benchmarks/proveniencia_recusada.json` — o `Coletor` a recusa, e o `promover` passa a recusar o recorte cuja origem no nome (`_o` e o SHA) é de livro recusado; a recusa por página, que entregaria o `teste`, fica para depois do selo aberto (ME-18) | ME-02c | `tests/test_real_ampliado.py::test_sorteio_reproduzivel`, `::test_teste_pelo_hmac_a_20_paginas_do_dev`, `::test_manifesto_derivado_da_rodada`, `::test_pdf_de_outro_sha_e_ausente`, `::test_sem_texto_de_livro_no_repositorio`, `::test_toda_a_obra_recusada`, `::test_promover_recusa_o_livro_de_regua`, `::test_pasta_reapontada_pela_suite`, `::test_teste_grava_so_o_bit`, `::test_setima_consulta_recusada` [CI]; `scripts/medidas/real_ampliado.py --sortear` [local] | L-23 | — |
+| M-87 | **Transcrição pelo agente** (o protocolo da M-75 para texto, pelo manual da §4.6d): cada página transcrita por **duas sessões independentes** de agente, cegas à saída de todo OCR (de qualquer braço), à camada de texto do PDF e uma à outra, sobre a imagem ampliada a **≥ 4× o pixel da página original** (até 600 dpi; a sessão sem contexto e a releitura, 8× até 1.200 — v2.2), que `scripts/medidas/real_ampliado.py --faixas` recorta em faixas e ladrilhos fixos, com sobreposição, sem a segmentação do OCR, e grava em `pasta_do_real_ampliado()`; **uma das duas lê sem contexto** — ladrilhos de no máximo ¼ de linha, embaralhados, que o script recompõe pela posição —, a outra lê as faixas, e as duas releem a 6–8× cada figurina e cada sinal. A discordância entre as duas se conta por caractere (o acordo bruto se registra) e **se adjudica** por uma terceira sessão, que vê só o ladrilho e as leituras em disputa, em ordem sorteada e sem a autoria (`--disputas`); o trecho em que as duas concordam e um **leitor independente** discorda — a camada de texto do PDF (ClearScan ou ABBYY), quando há; nunca o OCR do PyBoxEditor, de produção ou variante, nem o Tesseract que ele usa — vai também à adjudicação. Toda sessão é nova, a do `dev` também, e nunca a que implementa; as do `teste` são **anotadoras** (M-75): recebem as páginas do script pelo sal e gravam as referências cifradas (`--trancar`), sem que a sessão que implementa saiba quais são. **Validação antes de usar** (L-22): um piloto de 2 páginas, com o custo por página (tempo e sessões) no registro, e depois as páginas de verdade conhecida, os pares de confusão e o viés entre os braços. O mesmo protocolo transcreve, fora do real ampliado, as 5 aberturas de lição do *Chess Evolution 1* do estrato "trama" da M-62. Se o usuário conferir páginas (≥ 4, quando puder), a conferência dele entra na L-22 como mais uma verdade conhecida; a validade não depende dela | ME-02c | `tests/test_real_ampliado.py::test_acordo_por_caractere`, `::test_ladrilhos_sem_contexto_recompostos`, `::test_faixas_sem_segmentacao_do_ocr`, `::test_adjudicacao_cega_a_autoria`, `::test_leitor_independente_nao_e_o_ocr` (os três últimos por espião: o `monkeypatch` falha se `livro.extrair` ou o `OCRService` forem chamados), `::test_juncao_colada_pela_leitura_de_a`, `::test_ampliacao_ate_600_e_1200_dpi`, `::test_auditoria_cega_com_canarios`, `::test_portao_dos_canarios` (v2.2) [CI]; `scripts/medidas/real_ampliado.py --validar` [local] | L-22 | **agente** (duas transcrições, a releitura dos glifos e a adjudicação); **usuário** (≥ 4 páginas, se puder; o sal e a chave, se quiser) |
 
 ### 6.2 Núcleo do motor (Onda 1)
 
@@ -1075,12 +1144,12 @@ Cada uma tem uma **métrica primária**, escrita aqui antes de medir (L-03 item 
 | M-55 | O `CONF_MINIMA` se aplica à soma da confiança da **família** de mesma saída canônica (`-`/`–`/`—`; `+`/`✝`), não à classe sozinha | ME-11b | `tests/test_crivo_gramatica.py::test_confianca_por_familia` [CI]; `scripts/medidas/medir_cadeia.py` e o por construção [local] | L-03 (NAG-F1, Holm), L-01 | — |
 | M-56 | `predict` sem modelo e `predict_topk` com índice desconhecido devolvem `""`, não `"?"` (`neural_trainer.py:841`, `:929`: o `?` é NAG e o crivo o aceitaria), como `predict_neural` já faz | ME-00b | `tests/test_neural_trainer.py::test_sem_modelo_nao_e_nag` (`monkeypatch` sobre `_probabilidades` para o índice desconhecido, e o AbbyChessCraft trata `""` como sem palpite, `abbychess/leitor.py:191-199`) [CI] | conserto | — |
 | M-79 | **Conserto** da classe 104 do modelo, `č\t` (uma TAB no rótulo): ela entra no texto da página por `normalizar_saida` (`livro.py:2703`), parte a palavra no `\S+` de `livro.py:1747` — que decide o que o Tesseract substitui — e chega ao PDF pesquisável e ao diagrama (`searchable_pdf.py:341`, `diagrama.py:1060`); o `SINONIMOS_DE_SAIDA` não a pega (troca caractere a caractere, `notacao.py:80`): o conserto é na classe inteira (`replace("\t", "")`) | ME-11a | `tests/test_crivo_gramatica.py::test_classe_com_tab` [CI]; L-01 e L-02 fora das páginas com a classe 104 [local] | conserto | — |
-| M-34 | O portão do peso novo recusa pelo L-07, e a `TOLERANCIA` de 0,1 ponto de `portao_do_modelo.py:41` é trocada pelo L-01 (linha de melhoria); o gabarito só recusa, nunca promove (invariante 12) | ME-02b | `tests/test_portao_por_classe.py::test_par_sintetico_que_so_cai_numa_classe` [CI]; o par de 11-09 continua recusado [local] | L-07 | — |
-| M-76 | **Retreino aumentado da rede de glifos** (`scripts/treinar_aumentado.py`) como **ajuste fino**, não do zero (o treino de hoje recomeça com `SimpleCNN` nova e Adam 1e-3, `neural_trainer.py:445-448`, e a PD-16 mostrou que "a piora é da rodada de treino": `h→b`, `f7→f3`, `x→E`): parte do `6b613d…`, congela `conv1–3` e `fc1` e treina só a `fc2`; **rehearsal** — no mínimo 75% de cada lote vindo da base de hoje, estratificada por classe; **portão de não desaprender** (L-21), e `a–h` e `1–8` entram na lista do L-07; o T se recalibra (F27); uma semente só, pré-registrada; a base de hoje mais os símbolos de avaliação renderizados com fontes **disjuntas das da M-51, comparadas pelo SHA do arquivo** — **sem** recortes das páginas por construção (os livros delas são os que a M-26 recusa) —, numa pasta própria (`pasta_de_treino_aumentado()`; o treino recebe as duas pastas e as soma na carga, e nunca grava em `pasta_de_treino()`); **reproduzível**: semente em `random`, `numpy` e `torch`, `use_deterministic_algorithms(True)`, `num_workers=0`, threads fixas (hoje o `NeuralTrainer` não fixa semente nenhuma, `neural_trainer.py:100-178`), e o `model_meta.json` grava a semente, o SHA da lista de amostras e o SHA das fontes; o peso novo grava como `_candidato` e só vira o de produção com o veredito `PROMOVIDO` do portão, chamado com `avaliar(..., exigir_medida=True)` (hoje `SEM_MEDIDA` deixa o peso no lugar, `portao_do_modelo.py:21-24`; o padrão continua `False` para a janela); entra pelo L-07, pelo L-01 (linha de peso novo) e pela L-03 nas classes de símbolo | ME-12 | `tests/test_treino_aumentado.py::test_fontes_disjuntas`, `::test_livro_do_corpus_fora` (mini-base de 2 classes × 20 PNG por `PYBOXEDITOR_TRAINING_DIR`), `::test_candidato_so_promove_com_medida`, `::test_ajuste_fino_congela_as_convolucoes`, `::test_rehearsal_75` [CI]; `::test_mesma_epoca_mesmo_state_dict` (marca `slow`) [CI]; o portão e a rodada [local] | L-07 (só recusa), L-21, L-01, L-03 (no por construção, pelo erro somado das classes de símbolo; o renderizado nunca entra no L-03) | — |
+| M-34 | O portão do peso novo recusa pelo L-07, e a `TOLERANCIA` de 0,1 ponto de `portao_do_modelo.py:41` é trocada pelo L-01 (linha de melhoria: no corpus de 4 páginas e, com o real ampliado pronto, também no `dev` dele — troca de sinal, a Aagaard p30 à parte —, porque três das quatro páginas têm recortes no treino, §8b risco 10); o gabarito só recusa, nunca promove (invariante 12) | ME-02b | `tests/test_portao_por_classe.py::test_par_sintetico_que_so_cai_numa_classe` [CI]; o par de 11-09 continua recusado [local] | L-07 | — |
+| M-76 | **Retreino aumentado da rede de glifos** (`scripts/treinar_aumentado.py`) como **ajuste fino**, não do zero (o treino de hoje recomeça com `SimpleCNN` nova e Adam 1e-3, `neural_trainer.py:445-448`, e a PD-16 mostrou que "a piora é da rodada de treino": `h→b`, `f7→f3`, `x→E`): parte do `6b613d…`, congela `conv1–3` e `fc1` e treina só a `fc2`; **rehearsal** — no mínimo 75% de cada lote vindo da base de hoje, estratificada por classe; **portão de não desaprender** (L-21), e `a–h` e `1–8` entram na lista do L-07; o T se recalibra (F27); uma semente só, pré-registrada; a base de hoje mais os símbolos de avaliação renderizados com fontes **disjuntas das da M-51, comparadas pelo SHA do arquivo** — **sem** recortes das páginas por construção (os livros delas são os que a M-26 recusa) —, numa pasta própria (`pasta_de_treino_aumentado()`; o treino recebe as duas pastas e as soma na carga, e nunca grava em `pasta_de_treino()`); **reproduzível**: semente em `random`, `numpy` e `torch`, `use_deterministic_algorithms(True)`, `num_workers=0`, threads fixas (hoje o `NeuralTrainer` não fixa semente nenhuma, `neural_trainer.py:100-178`), e o `model_meta.json` grava a semente, o SHA da lista de amostras e o SHA das fontes; o peso novo grava como `_candidato` e só vira o de produção com o veredito `PROMOVIDO` do portão, chamado com `avaliar(..., exigir_medida=True)` (hoje `SEM_MEDIDA` deixa o peso no lugar, `portao_do_modelo.py:21-24`; o padrão continua `False` para a janela); entra pelo L-07, pelo L-01 (linha de peso novo) e pela L-03 nos lances inexatos | ME-12 | `tests/test_treino_aumentado.py::test_fontes_disjuntas`, `::test_livro_do_corpus_fora` (mini-base de 2 classes × 20 PNG por `PYBOXEDITOR_TRAINING_DIR`), `::test_candidato_so_promove_com_medida`, `::test_ajuste_fino_congela_as_convolucoes`, `::test_rehearsal_75` [CI]; `::test_mesma_epoca_mesmo_state_dict` (marca `slow`) [CI]; o portão e a rodada [local] | L-07 (só recusa), L-21, L-01 (no corpus de 4 páginas e no `dev` do real ampliado), L-03 (no `teste` do real ampliado, pelos lances inexatos por 100 lances, com o CER de notação e as classes de símbolo como relato; o renderizado e o por construção nunca entram no L-03) | — |
 | M-30 | O léxico de produção segue o idioma do livro (`idioma_do_pdf` ou a pergunta da janela, `ui/reconhecimento.py:1316`; só `en` e `pt`, um por livro): em `pt`, o Hunspell do editor (`assets/lexico/pt.hunspell.gz`, já no wheel) com os candidatos cobrindo as **flexões** (`palavras ∪ flexoes`), **`nomes=True`** (hoje `Lexicos('pt')` carrega sem nomes: `capablanca`, `kasparov` desconhecidos), os termos de xadrez em português (`fianqueto`, `zugzwang`, `en passant`) e a volta do acento entre os candidatos (`peao` → `peão`); o inglês de hoje para `en` | ME-13 | `tests/test_lexico_por_idioma.py::test_pt_com_nomes_e_termos`, `::test_volta_do_acento`, `::test_hifen_move_se` [CI]; régua externa: as 3 páginas rotuladas `manual` do Seirawan (*Xadrez Vitorioso*) e a `Box/XADREZ_BÁSICO…pg003`, n ≈ 500 palavras, com o intervalo [local] | L-17, L-01 | — |
 | M-31 | A/B da configuração do Tesseract, numa **consulta só** ao `teste` (dpi, `best` e a M-32, Holm k = 3; o Sauvola na trama e o `--user-words` pequeno vão a uma PD, porque pediriam uma segunda consulta), descritas assim: **dpi declarado** (hoje ele estima 361–419 dpi para imagens de 300); **`tessdata_best`** (com o tempo como co-métrica contra os prazos da F124, 180 s por página e 30 s por faixa); **Sauvola na trama** (`thresholding_method=2`, só na região de trama); **`--user-words` pequeno** (só nomes ancorados, invariante 23, e termos de xadrez — nunca as 310 mil formas, que montam o dawg a cada chamada, nem o vocabulário tirado do próprio OCR, circular). Antes do Holm, triagem no `dev`: a variante que não muda ≥ 20 palavras **de prosa** sai sem gastar α (o `--dpi 300` muda 159 palavras na tabela da p237, 15 de notação na p34 e nenhuma de prosa: medido na rodada 19); o `tessdata_best` não está instalado, e instalá-lo é a **D-8**, com o recuo para o `fast` registrado pelo SHA; o tempo do `fast` é 0,9–1,3 s por página, com folga de mais de 100× para o prazo de 180 s | ME-14 | `scripts/medidas/medir_tesseract.py --variante` (rodada, A/B e por construção com o N4) [local] | L-03 (CER de prosa, Holm), L-15, L-01 | **agente**: 100 discordâncias da L-15 julgadas à vista |
 | M-32 | A fusão escolhe a palavra da cadeia só quando **todas** as travas valem: as duas leituras casadas 1:1 com sobreposição ≥ 0,5 nos dois sentidos; ≥ 5 letras, sem figurina nem dígito; a do Tesseract fora do léxico, fora de `TERMOS_XADREZ` e não Capitalizada no meio da frase; distância de edição entre as duas ≤ 2 e ≤ ⅓ do comprimento; a da cadeia com zipf ≥ 3,5 (a régua da PD-20) e nenhum box abaixo de `CONF_MINIMA`. Antes de gastar um lugar no Holm, a **oportunidade** contada no `dev` (Tesseract errado, cadeia certa, travas satisfeitas): com menos de 10 casos, a variante sai sem gastar α | ME-14 | `tests/test_fusao_pelo_lexico.py::test_travas` [CI]; `scripts/medidas/medir_tesseract.py --variante fusao` [local] | L-03 (CER de prosa, Holm), L-15, L-01 | — |
-| M-62 | **Conserto** do gatilho da trama: a segunda passada dispara por uma **densidade** de componentes miúdos por megapixel, calibrada nas 6 aberturas de lição do Yusupov contra as 105 páginas de controle do diário, com o lado escalado pelo dpi, numa função nova, `densidade_de_trama`, no módulo `core/trama.py` (que já existe, da F11, e importa só cv2 e numpy), que `livro` e `ocr_service` usam (a passada está no `OCRService`, que não importa `livro`; o `_binaria_da_trama` de `livro.py:1193` usa `BoxService.TRAMA_ALTURA_PX`, em pixels); a segunda passada captura o `TesseractSemResposta` e devolve a primeira, com WARNING `uma_vez` (hoje ela descarta a primeira e conta para o disjuntor, `livro.py:1318-1327`). É conserto, não melhoria: o corpus real a 300 dpi já dispara o gatilho de hoje, e o por construção só tem trama no N3 (sem oportunidade no L-03) — o defeito é o livro escaneado a 150 dpi, que nunca dispara | ME-14 | `tests/test_trama.py::test_gatilho_independe_do_dpi`, `::test_sem_resposta_devolve_a_primeira`, `tests/test_por_construcao.py::test_nivel_trama_dispara`, `tests/test_estrutura_pura.py::test_sem_ciclo_novo` [CI]; o estrato "trama" (D-1) [local] | conserto: zero disparos nas 105 de controle; L-01 no estrato "trama" (n = 6, reportado à parte) | — |
+| M-62 | **Conserto** do gatilho da trama: a segunda passada dispara por uma **densidade** de componentes miúdos por megapixel, calibrada nas 6 aberturas de lição do Yusupov contra as 105 páginas de controle do diário, com o lado escalado pelo dpi, numa função nova, `densidade_de_trama`, no módulo `core/trama.py` (que já existe, da F11, e importa só cv2 e numpy), que `livro` e `ocr_service` usam (a passada está no `OCRService`, que não importa `livro`; o `_binaria_da_trama` de `livro.py:1193` usa `BoxService.TRAMA_ALTURA_PX`, em pixels); a segunda passada captura o `TesseractSemResposta` e devolve a primeira, com WARNING `uma_vez` (hoje ela descarta a primeira e conta para o disjuntor, `livro.py:1318-1327`). É conserto, não melhoria: o corpus real a 300 dpi já dispara o gatilho de hoje, e o por construção só tem trama no N3 (sem oportunidade no L-03) — o defeito é o livro escaneado a 150 dpi, que nunca dispara | ME-14 | `tests/test_trama.py::test_gatilho_independe_do_dpi`, `::test_sem_resposta_devolve_a_primeira`, `tests/test_por_construcao.py::test_nivel_trama_dispara`, `tests/test_estrutura_pura.py::test_sem_ciclo_novo` [CI]; o estrato "trama" (as aberturas de lição do Yusupov, transcritas pelo protocolo da M-87, fora do real ampliado) [local] | conserto: zero disparos nas 105 de controle; L-01 no estrato "trama" (n = 6, reportado à parte) | — |
 | M-77 | **Conserto**: a **região em negativo** (tarja preta, cabeçalho invertido) invertida antes do Tesseract de página, medida contra o que `core/negativo.py` (F10) já faz na linha, na p47 e nas 5 aberturas de lição (o por construção não tem região em negativo: sem oportunidade no L-03) | ME-14 | `tests/test_negativo_na_pagina.py` [CI]; o estrato "trama" e a p47 [local] | conserto: L-01, L-02 fora das regiões invertidas | — |
 | M-85 | **Conserto**: a linha que só tem pontuação, numa região `unknown`, com o Tesseract abaixo de 0,25 e semelhança 0, sai (na p47, os `:` das linhas 67, 71 e 75 — região `unknown`, `faixa`, confiança 0,16–0,20 — são cisco da trama; teto de 3 caracteres, risco zero) | ME-14 | `tests/test_trama.py::test_linha_so_de_pontuacao_sai` [CI]; o corpus [local] | conserto: L-01 | — |
 | M-37 | **Conserto** do árbitro do diagrama (veto, nunca arbitragem nova): `status()` aceito se a posição vale para **algum** lado, ou para o lado lido (44 dos 1.273 do Dvoretsky valem para um lado só, e o `w` da convenção acusaria `OPPOSITE_CHECK` em diagrama certo), com o `STATUS_IMPOSSIBLE_CHECK` (xeque duplo impossível) já do python-chess; os defeitos de xeque **só vetam**; arbitrar só dentro das top-2 da casa; e a **contagem de capturas dos peões**: para cada lado, o mínimo de capturas que o deslocamento dos peões exige (cada peão casado a uma coluna de origem distinta) ≤ as peças do adversário que faltam — o que viola vira ilustrativo, como na M-70. Medido na rodada 19 em 3.000 posições sintéticas com um erro numa casa: o `status()` pega 20,8%, com a conta da M-70 33,4%, com as capturas 40,4%, e zero falso positivo em 2.993 legais (é condição necessária: não pega estudo nem problema ortodoxo); o bispo preso atrás de peões rende pouco e fica fora. Sobre os FEN do Dvoretsky a legalidade pega pouco das trocas finas (B↔N 0,2%, Q↔R 0,1%, P↔B 1,8%), 27% das trocas de cor, da peça sumida e do peão fantasma, e 100% das K↔Q: é **veto barato**, não melhoria do FEN exato | ME-15 | `tests/test_arbitro_legal.py::test_lado_desconhecido`, `::test_arbitra_so_no_top2`, `::test_capturas_dos_peoes`, `::test_xeque_impossivel` [CI]; zero violações nos 1.273 FEN do Dvoretsky [local]; a injeção de 1 casa errada, com a detecção por tipo de troca [local]; os 346 da F8.4 se na máquina [local] | conserto: zero falso positivo no Dvoretsky e nos 346; nenhum certo perdido além dos 8 de hoje | — |
@@ -1106,8 +1175,8 @@ afrouxa para passar.
 | L-06 | Correção automática por legalidade | **por classe de troca** (A sufixo, B peça, C casa; M-33), cada uma com o limite inferior de Clopper-Pearson **unilateral** da precisão ≥ 0,95, com o α/m da série repartido por Bonferroni entre as classes (com 3 classes, 115 casos sem erro cada; com as 3 e o redesenho da L-14, 121; com 1 erro, 159), no por construção; ≥ 10 casos reais no gabarito por classe, todos certos; o denominador é **toda** troca proposta da classe, inclusive a que estraga um lance certo, e **não** inclui a canonização; a cobertura (trocas ÷ lances ilegais) junto. A classe que não passa fica em `propor` |
 | L-07 | Portão por classe | lista fechada de classes de símbolo (as figurinas, os NAGs da barra rápida, `x + # =`) **e as de lance** (`a–h`, `1–8`, as que quebraram no peso recusado de 11-09), com a régua dita classe a classe — **real** (camada, M-03) quando a camada tem amostra, **renderizada** (M-51) quando não; por classe, **McNemar exato unilateral** sobre os mesmos recortes nos dois pesos (pareado), com Holm sobre os p-valores da lista; recusa quando alguma classe piora com p ajustado < 0,05; n mínimo **calculado com α/K e o erro de base de cada classe** e registrado na ME-02b (com Holm numa lista de ~30 classes, os 80% contra +5 pontos pedem ~400 casos por classe com erro de base de 2% e ~600 com 5%: com n = 200 o poder fica entre 0,05 e 0,31, medido na rodada 20); abaixo disso, a classe se reporta com o "efeito mínimo detectável" dela, e não bloqueia sozinha |
 | L-08 | Função por caminho | o baseline é a regra de hoje da camada (`_abre_paragrafo` pelo negrito), não o trivial (que prevê 2 das 9 funções e fica em ≤ 0,22); macro-F1 só sobre as classes com suporte ≥ 5, e as outras reportadas com o suporte; passa quando o limite inferior do Δ pareado por bootstrap sobre exemplos é > 0 |
-| L-09 | Calibração dos níveis do por construção | os níveis se **calibram nas 13 páginas rotuladas** (`Box/`) e a L-09 se **confere só nas 4 do corpus** (nunca nas mesmas): CER do nível mais leve ≤ CER do corpus real ≤ CER do mais pesado, em prosa e em notação, **e** os 10 pares de confusão mais frequentes no real estão entre os 20 primeiros do nível que casa com ele |
-| L-10 | Validade preditiva do por construção | (a) o peso `2026-11-09_recusado` (`1a5300…`) contra o de produção (`6b613d…`): o intervalo de 95% da notação exclui o zero no sentido da piora; (b) controle A/A: `6b613d…` contra ele mesmo com outra semente de degradação, com o intervalo incluindo o zero; (c) um terceiro par só se medido primeiro no real, com o resultado registrado antes. (O peso da "base inteira" da PD-16 não existe em disco — o `b7e9c5e` não o guardou —, retreiná-lo não daria o mesmo peso, e o veredito dele foi empate só no total: na notação piorou) |
+| L-09 | Calibração dos níveis do por construção | os níveis se **calibram nas 13 páginas rotuladas** (`Box/`) e a L-09 se **confere só nas 4 do corpus** (nunca nas mesmas): CER do nível mais leve ≤ CER do corpus real ≤ CER do mais pesado, em prosa e em notação, **e** os 10 pares de confusão mais frequentes no real estão entre os 20 primeiros do nível que casa com ele. **Medida na ME-02a: não passou** (onze das doze rotuladas acima do nível mais leve; a notação do real abaixo do N0), e as rotuladas estão no treino (de 95% a 99% dos recortes com a impressão do coletor igual à de um recorte da base): a calibração compara o corpus com páginas que a rede decorou. Descritiva desde a v2.1 |
+| L-10 | Validade preditiva do por construção | (a) o peso `2026-11-09_recusado` (`1a5300…`) contra o de produção (`6b613d…`): o intervalo de 95% da notação exclui o zero no sentido da piora; (b) controle A/A: `6b613d…` contra ele mesmo com outra semente de degradação, com o intervalo incluindo o zero; (c) um terceiro par só se medido primeiro no real, com o resultado registrado antes. (O peso da "base inteira" da PD-16 não existe em disco — o `b7e9c5e` não o guardou —, retreiná-lo não daria o mesmo peso, e o veredito dele foi empate só no total: na notação piorou). **Medida na ME-02a: não passou** — no `dev`, o recusado sai melhor na notação, Δ −0,25 pp [−0,42; −0,09], e o A/A inclui o zero. Descritiva desde a v2.1; o par se mede de novo no `dev` do real ampliado (L-03, item 2) |
 | L-11 | Verdade da camada | ≤ 1 discrepância a cada 1.000 caracteres nas 20 páginas auditadas; senão se corrige o extrator antes de medir qualquer coisa |
 | L-14 | Redesenho do diagrama confirmado | limite inferior de Clopper-Pearson unilateral da precisão ≥ 0,95, no **mesmo Bonferroni da L-06** (com as 3 classes de troca e o redesenho, 4 hipóteses: 121 casos sem erro), no por construção (M-60, no estrato de peças do livro-alvo, com a leitura reprovada pelo porteiro como população), **e** ≥ 10 casos reais (os 346 da F8.4 ou o Yusupov), todos certos — como a M-58 tem teto de 8 em 346, o redesenho é **esperado em `propor`** |
 | L-15 | Régua secundária real da prosa | a discordância por palavra Tesseract × camada ClearScan no Yusupov "editable" inteiro (a PD-14 mostrou que a palavra da camada é boa onde se alinha), com 100 discordâncias julgadas à vista, e as famílias A e D do `medir_prosa.py` (a E, "fora do dicionário", não: é circular com `--user-words` e com a M-32); a variante não piora as famílias A e D, e a discordância julgada **cai**, com intervalo pareado (julgamento cego ao braço, M-75) |
@@ -1119,52 +1188,80 @@ afrouxa para passar.
 | L-21 | Não desaprender (ME-12) | acordo ≥ 99,5% do peso candidato com o de produção nas 13 páginas rotuladas, fora das classes de símbolo |
 | L-13 | Validade do renderizado | só para as classes com recall ≥ 0,90 ou n ≥ 800 na camada (com n = 400 e recall 0,80 a meia-largura é 5,5 pontos: a equivalência seria inalcançável), **equivalência**: o intervalo de 95% da diferença de recall (renderizado − real) inteiro dentro de ±5 pontos (pede ~400 por lado), ou a razão das taxas de erro com intervalo dentro de [0,5; 2]; a classe fora disso não usa o renderizado no portão. Que a validade medida em `Δ ⨀ +– ! ?` se transfira a `± ⩲ □` é **suposição**, escrita no registro |
 | L-12 | Descritiva reconhecida | **na ME-03b, por token**: ≥ 95% dos tokens descritivos anotados reconhecidos no Xadrez Básico (a página anotada, D-1), e ≤ 1% dos lances achados com o marcador de descritiva no Dvoretsky, no Nunn e no Yusupov; **na ME-04a**, o que depende da partida: nenhuma `lance_ilegal` no Xadrez Básico e ≤ 1% dos lances achados em partida `descritiva` nos três algébricos (o `sem_posicao` não conta: é fragmento, não descritiva) |
+| L-22 | A transcrição do agente (M-87) | nas **páginas de verdade conhecida** — 10 do Dvoretsky, sorteadas no `dev` do por construção e repartidas entre N0, N1, N4_150 e N4_134 (a verdade da camada, que passou a L-11), e 6 rotuladas **promovidas** de `Box/` (a verdade do `.box` do usuário, comparada sem espaço, linha a linha), duas vezes: como estão e reamostradas a 150 dpi e binarizadas (por sessões que não viram a nítida); escolhidas para dar n ≥ 300 por família —, a transcrição adjudicada, com a marca `⟦?⟧` **contada como discordância**, discorda da verdade em **≤ 1 caractere a cada 1.000** no total; **por família** (letra, algarismo, figurina, sinal de avaliação, pontuação, caixa e espaço — o espaço só no Dvoretsky: o `.box` não o tem), o limite superior de Clopper-Pearson a 95% da discordância fica ≤ 1/10 da taxa de erro do braço de produção nessa família no `dev` (a régua decide por 10%), conferido quando o `dev` está lido. **O viés entre os braços**: os dois pesos do par de 11-09 lidos nas páginas de validação, e o Δ entre eles contado duas vezes, com a verdade do agente e com a conhecida — a diferença entre os dois Δ ≤ 2 erros, e os erros da verdade do agente que coincidem com o erro de algum braço ≤ 0,2 a cada 1.000 (as confusões `⨀→O`, `0→O` e `=→:` do Dvoretsky, que inverteram a L-10, são o caso). **Os pares de confusão** (`±/⩲`, `∓/⩱`, `♔/♕`, `♗/♘`, `⨀/O`): ≥ 30 casos de cada lado, compostos nas fontes da M-51 a 150 dpi em 1 bit e lidos pelo protocolo; validam o leitor e nunca viram régua de ganho; o par que não passa (o limite da família) se junta numa classe só na métrica, e o NAG-F1 dele fica "não medido". A família que não passa sai da métrica primária das fases que a contam ("não medida" no registro); o total ou o viés que não passa **para a fase**. Antes, o **piloto** (2 páginas, uma de cada verdade): acima de 5 a cada 1.000, a fase para sem a validação cheia. A discordância bruta (antes da adjudicação) e a adjudicada se registram as duas, com as marcas por família, e a que a adjudicação atribui à verdade (o `.box` errado) se lista à parte. **A auditoria cega da verdade** (v2.2, pela decisão do usuário de 2026-12-08: só os erros do `.box` da Kasparov p13 davam 3,8 a cada 1.000 no piloto): cada ladrilho em que a transcrição adjudicada difere da verdade, sem marca de dúvida, vai a uma sessão nova que vê a imagem nítida (a página no maior pixel que há) e as duas leituras em ordem sorteada, sem a autoria, misturado a **canários** — ladrilhos em que as duas concordam, com uma confusão plantada numa das leituras, no mínimo 10 por página e tantos quanto os casos reais; a sessão que erra um canário não tira nada da verdade, e, com todos certos, o caso em que ela escolhe a leitura da transcrição sai da verdade e se lista à parte (`real_ampliado.py --auditoria`). O ≤ 1 a cada 1.000 se confere contra a verdade auditada, e a conta contra a crua se registra ao lado. A rotulada cujo `.box` escreve a figurina com a letra da peça (convenção do rótulo, decidida pela própria verdade antes de ler) conta a figurina e a letra juntas, nos dois lados |
+| L-23 | O real ampliado fora do treino e do tamanho que decide (M-86) | **(a) fora do treino, por página**: ≤ 1% dos recortes da página (os boxes do OpenCV) com a impressão do coletor (`coleta._impressao`, os 32×32 que a rede recebe) igual à de algum recorte da base de treino **ou das quarentenas** (`revisao_*`), tomada a **máxima** entre 150, 200 e 300 dpi e entre a caixa e ela deslocada de ±1 px; ≥ 10 páginas examinadas por livro antes do sorteio (o livro com alguma acima de 1% é parcialmente visto, M-86); a régua só vale se separa os dois controles, medidos antes do sorteio com os mesmos boxes do OpenCV — 6 rotuladas **promovidas** de `Box/` (vistas: mediana > 20%) e 6 páginas do Dvoretsky em N4_150 (não vistas: todas < 1%) —, e a Kasparov p20 (digitalizada, rotulada e não promovida: 1,0–1,06% na medida de 2026-12-07) se relata ao lado; a (a) se reconfere contra a base vigente a cada consulta ao `teste`, e contra a lista de amostras do treino da ME-12; **(b) tamanho**: projetado pelo `dev` (o mesmo tamanho e a mesma estratificação do `teste`), o `teste` tem ≥ 150 erros do braço de produção no domínio da métrica primária de cada fase que decide nele (§7b); senão, lotes de 2 páginas por família, ou um livro elegível a mais, até 10 por família. Cada domínio registra o **efeito mínimo detectável** projetado, MDE ≈ 3,5·√(D·d) erros líquidos — D os erros discordantes entre os braços (no pior caso, os do braço de produção), d o efeito de desenho por página medido no `dev`, e 3,5 a soma dos z de α/6 bilateral e de 80% de poder —, escrito antes de a fase dele medir; a 5c o usa. Só a contagem do braço de produção no `dev` decide o tamanho, nunca um efeito |
 
 **A régua do ganho (L-03).**
 
-1. **O conjunto** (ME-02a): N ≥ 150 páginas do corpus por construção, sorteadas por semente, nos cinco
-   níveis da M-03 (N0 a N4); dividido **por capítulo** em `dev` (livre) e `teste`
-   (trancado: cada fase o roda uma vez, no fim). Ajuste de regra só no `dev`.
+1. **O conjunto** (ME-02c, desde a v2.1): o **real ampliado** (M-86) — páginas digitalizadas dos livros
+   do usuário, fora do treino (L-23 (a)), sorteadas dentro do miolo de cada livro, o mesmo número por
+   família tipográfica, e transcritas pelo protocolo da M-87 (L-22); dividido **por página dentro do
+   livro** — a exceção à invariante 13, escrita na M-86 e no item 6 — em `dev` (semente pública, livre)
+   e `teste` (pelo HMAC do sal, a ≥ 20 páginas do `dev`; trancado: cada fase o roda uma vez, no fim). Ajuste de regra só no `dev`. O corpus por
+   construção da ME-02a (150 páginas do Dvoretsky, cinco níveis, `dev` e `teste` por capítulo) fica
+   **descritivo**: L-09 e L-10 não passaram. Ele segue sendo a régua da L-06 e da L-14 (a precisão de
+   uma troca contra a verdade da camada, com os casos reais ao lado) e do portão da L-07 (que só
+   recusa), e não decide ganho nenhum.
 1b. **O teste se gasta.** São m = 6 fases de melhoria a consultá-lo (ME-10, ME-11a, ME-11b, ME-12,
-   ME-14 e ME-16; a ME-13 tem régua própria, o L-17, e os consertos não o consultam): cada uma usa
+   ME-14 e ME-16; a ME-13 tem régua própria, o L-17, e os consertos não o consultam; a ME-16 fechou
+   sem consultá-lo, com a M-38 `transferida`, e a vaga dela fica sem uso — o α/6 não se afrouxa): cada uma usa
    α/m (com todas nulas, α = 0,05 por fase daria ~26% de chance de um falso ganho na série); **m conta
    consultas, não fases**: cada fase faz uma só (a ME-14 mede dpi, `best` e M-32 juntas, Holm k = 3;
-   o Sauvola e o user-words, que pediriam uma segunda, vão a uma PD); o M-60 ganha um `teste` por
-   semente, para a ME-16; o registro tem o contador `consultas_ao_teste`, e a medida recusa a consulta
-   m + 1; quem implementa vê só o bit passa/não e a estimativa pontual — o intervalo e o detalhe por
-   página ficam selados até o fim da série (o espírito do Thresholdout) — o `--teste` grava no
-   registro só o bit, a estimativa pontual e o SHA-256 do JSON completo, que fica em
-   `pasta_das_rodadas()/selado/`, fora do git; os capítulos do `teste` levam sal, no molde do
-   `trancadas.json`; a ME-18 abre o selo e confere os hashes; variante recusada no `teste`
-   não volta a ele; semente nova não faz teste fresco (o texto é o mesmo).
-2. **A validade, antes de decidir qualquer coisa** (ME-02a): L-09 e L-10. Se não passam, o
-   corpus por construção não decide nada e a série volta a só "sem piora".
-3. **A estatística**: a métrica primária da fase (§7b), escrita antes; bootstrap **pareado** (a
-   mesma imagem degradada nos dois braços), reamostrando a página como cluster com os níveis
-   dentro dela, sobre a razão de somas (erros ÷ **oportunidades do domínio da métrica primária**:
-   caracteres de prosa, tokens de NAG, ocorrências de símbolo, diagramas — dito na §7b), B = 10.000, semente registrada;
-   ganho quando o intervalo exclui o zero **e** a redução relativa de erros é ≥ 10%.
+   o Sauvola e o user-words, que pediriam uma segunda, vão a uma PD); o M-60 ganharia um `teste` por
+   semente para a ME-16, que fechou sem ele; o manifesto do real ampliado tem o contador `consultas_ao_teste`, um só para a
+   série (o do `conjunto.json` do por construção fica congelado em 0), e o `--teste` de
+   `real_ampliado.py` recusa a consulta m + 1; quem implementa vê só o bit passa/não e a estimativa
+   pontual — o intervalo e o detalhe por página ficam selados até o fim da série (o espírito do
+   Thresholdout) — o `--teste` grava no registro só o bit, a estimativa pontual e o SHA-256 do JSON
+   completo, que fica, com a rodada do `teste`, em `pasta_das_rodadas()/selado/`, fora do git; a
+   L-23 (a) se reconfere contra a base vigente a cada consulta; as páginas do `teste` saem do HMAC do
+   sal (o molde da ME-01: o sal e a chave com quem não implementa, M-86) e se transcrevem em sessões
+   anotadoras, distintas da que implementa (M-87); a ME-18 abre o selo e confere os hashes; variante recusada no `teste`
+   não volta a ele; semente nova não faz teste fresco (o texto é o mesmo), nem transcrição nova.
+2. **A validade, antes de decidir qualquer coisa** (ME-02c): L-22 (a transcrição) e L-23 (fora do
+   treino e o tamanho). O real ampliado não pede validade preditiva: ele é a população da decisão, no
+   escopo do item 6, e não um substituto dela — o que a L-09 e a L-10 pediam do por construção, e que
+   ele não passou na ME-02a. O par de 11-09 (`1a5300…` contra `6b613d…`) se mede no `dev`, descritivo:
+   o corpus de 4 páginas (três delas com recortes no treino) e o por construção deram sinais opostos na
+   notação, e o registro diz qual dos dois se repete no real ampliado. Pré-registrado: se o peso
+   recusado sair de novo melhor no `dev` (troca de sinal, p < 0,05), abre-se uma PD sobre o portão
+   da M-34. Se a L-22 não passa, a ME-02c
+   para e vai ao usuário; sem real ampliado, as melhorias fecham "recusada: a régua não decide".
+3. **A estatística**: a métrica primária da fase (§7b), escrita antes. **Decide um teste de
+   aleatorização pareado por página**: a diferença de erros de cada página entre os dois braços (o
+   denominador — as **oportunidades do domínio da métrica primária**: caracteres de prosa, lances,
+   tokens de NAG, diagramas, dito na §7b — é o mesmo nos dois, porque a verdade é a mesma), o sinal
+   trocado ao acaso por página, 100.000 permutações, bilateral a α/6, semente registrada; ganho quando
+   o p fica abaixo de α/6 **e** a redução relativa de erros, na estimativa pontual, é ≥ 10%. O
+   bootstrap pareado por página (B = 10.000) dá só o intervalo descritivo: com 3 a 5 páginas por
+   estrato ele subestima a variância (na simulação da rodada 22, 8,3% de falso ganho a α/6 com 3
+   páginas por livro, contra 0,45–0,7% da troca de sinal).
 4. **Várias variantes numa fase** (ME-11b, ME-14): Holm-Bonferroni dentro da fase, com o
    número de variantes e a ordem escritos antes da primeira medida.
-5. **E no real**: L-01 (a linha de melhoria: o total não sobe).
-5b. **Prosa** (ME-14, M-32, M-77): o sinal do ganho se repete em **≥ 2 livros de fonte de texto
-   diferente** aceitos pela camada (o Dvoretsky e o PDF da Quality Chess lido pela camada desde
-   `023306e`), reportados à parte; a validade do L-10 é da rede de glifos, e não vale para o
-   Tesseract.
+5. **E no corpus de 4 páginas**: L-01 (a linha de melhoria: o total não sobe).
+5b. **Prosa** (ME-14, M-32, M-77): o domínio conta só os livros em inglês (o Tesseract de produção
+   lê com o `eng`; o português se reporta à parte, e o pareto dele se reconta depois da ME-13); o sinal
+   do ganho se repete em **≥ 2 livros de família tipográfica diferente** do real ampliado, no `teste`,
+   reportados à parte (a direção, sem α próprio).
 5c. **Triagem**: toda variante da Onda 4 conta a **oportunidade** no `dev` antes de gastar α (casos
    em que ela pode mudar a saída); com menos de 10, sai sem entrar no Holm; e a variante cuja
-   oportunidade no domínio da métrica fica abaixo de 10% dos erros **não pode passar** no L-03 em
-   princípio (o ganho mínimo é 10%): vira conserto ou sai. O teto medido na rodada 19 sobre os 47
+   oportunidade projetada no `teste` fica abaixo do **efeito mínimo detectável** do domínio (L-23 (b))
+   **não pode passar** no L-03 em princípio: vira conserto, se prova um defeito, ou a fase fecha
+   `fechada: recusada`, "sem poder no real ampliado", sem consultar o `teste` (a vaga fica sem uso, e o
+   α/6 não se afrouxa). O teto medido na rodada 19 sobre os 47
    erros de hoje: ME-10 ≤ 8 (as trocas de letra nos lances); ME-12 no domínio dela, as classes de
    símbolo, medido na ME-02a (as trocas de letra não são o domínio dela); ME-11a e ME-16, os tetos
    medidos na ME-02a antes de gastar α; ME-11b 0 no real (nenhum erro
-   de hoje é sufixo NAG; decide no por construção); ME-13 0 no corpus (todo em inglês; decide no
-   L-17); M-31 (dpi) 0; M-32 0 (nenhum erro de 5 letras ou mais); M-62 0 e M-77 ≤ 2 (consertos).
-6. **O escopo dito**: "no Dvoretsky (e nos livros aceitos pela camada) sob estas degradações",
-   nunca "em livros".
+   de hoje é sufixo NAG; decide no `teste` do real ampliado); ME-13 0 no corpus (todo em inglês; decide no
+   L-17); M-31 (dpi) 0; M-32 0 (nenhum erro de 5 letras ou mais); M-62 0 e M-77 ≤ 2 (consertos). Desde a v2.1, as oportunidades e os tetos se recontam no `dev` do real ampliado, no fecho da ME-02c, e o pareto por causa dele ordena as variantes, no lugar do da ME-02a; o da ME-12 se reconta em lances inexatos por 100 lances.
+6. **O escopo dito**: "nos livros do real ampliado, digitalizados como estão, sem notação
+   descritiva e sem diagrama" (os livros e as páginas do manifesto, de poucas casas editoriais), nunca
+   "em livros". É por isso que a divisão por página dentro do livro, exceção à invariante 13, vale aqui:
+   a decisão é sobre estes livros, e o `dev` ajusta regra, não peso.
 
 **§7b. A matriz de decisão** (uma linha por fase que decide alguma coisa; as de identidade decidem
-por L-02 e as de conserto por L-01 da linha de conserto, sem consultar o `teste`):
+por L-02 e as de conserto por L-01 da linha de conserto, sem consultar o `teste`; desde a v2.1, o
+`teste` é o do real ampliado, ME-02c):
 
 | Fase | Classe | Domínio (denominador) | Decide | Corpus | Consultas ao `teste` | α |
 |---|---|---|---|---|---|---|
@@ -1172,28 +1269,29 @@ por L-02 e as de conserto por L-01 da linha de conserto, sem consultar o `teste`
 | ME-05b | estrutura | as 387 figuras que continuam (232 antes da recontagem da ME-00e) | L-05 (com o piso) | camada do Dvoretsky | 0 | — |
 | ME-06 | estrutura | exemplos trancados da M-74 | L-19 | gabarito do agente | 0 | bootstrap |
 | ME-08b | entrega | suspeitas `aponta_erro` | L-18 | livros inteiros | 0 | Wilson 95% |
-| ME-10 | melhoria | trocas propostas, por classe | L-06, L-14 | `teste` e gabarito real | 1 | α/6, Bonferroni entre as classes |
-| ME-11a | melhoria | tokens de NAG | L-03 | `teste` | 1 | α/6 |
-| ME-11b | melhoria | tokens de NAG | L-03, Holm k = 2 | `teste` | 1 | α/6 |
-| ME-12 | melhoria | ocorrências de símbolo | L-03, L-07 (só recusa), L-21 | `teste` | 1 | α/6 |
+| ME-10 | melhoria | trocas propostas, por classe | L-06, L-14 | por construção (L-06, L-14) e os casos reais do `teste` do real ampliado, com a verdade da leitura sem contexto (M-87) | 1 (a consulta única abre o `teste` do por construção e o do real ampliado, e conta uma vez no contador da série) | α/6, Bonferroni entre as classes |
+| ME-11a | melhoria | tokens de NAG | L-03 | `teste` do real ampliado | 1 | α/6 |
+| ME-11b | melhoria | tokens de NAG | L-03, Holm k = 2 | `teste` do real ampliado | 1 | α/6 |
+| ME-12 | melhoria | lances inexatos por 100 lances (os tokens da régua, estratos ancorado e figurina, com o sufixo, depois das equivalências da §4.6d (c); o CER de notação e o NAG-F1 por sinal como relato) | L-03, L-07 (só recusa, no por construção), L-21, e a L-01 também no `dev` do real ampliado (troca de sinal; a Aagaard p30 à parte) | `teste` do real ampliado | 1 | α/6 |
 | ME-13 | melhoria, régua própria | palavras da régua externa | L-17 | externo em português | 0 | 0,05 |
-| ME-14 | melhoria | caracteres de prosa | L-03, Holm k = 3, L-15, 5b | `teste` e 2 livros | 1 | α/6 |
-| ME-16 | melhoria | diagramas de 4° a 10° | L-03, L-19 | `teste` do M-60 | 1 | α/6 |
+| ME-14 | melhoria | caracteres de prosa dos livros em inglês (o português à parte, 5b) | L-03, Holm k = 3, L-15, 5b | `teste` do real ampliado, ≥ 2 livros (5b) | 1 | α/6 |
+| ME-16 | melhoria | diagramas de 4° a 10° | L-03, L-19 | `teste` do M-60 | 0 (fechou com a M-38 `transferida`) | — |
 | ME-06b | estrutura | gabarito do usuário | L-08 | D-1 | 0 | bootstrap |
 
 Os números de base, com o universo: 47 erros de caractere no corpus real (16 + 0 + 9 + 22, todas as
 regiões); 23 de 34 erros de **notação** apontados pela fila de hoje (outro universo); 1.273 FEN do
 Dvoretsky pela camada; 232 das 1.250 figuras com lance numerado depois (o "~18%" é esse teto de
-`confere`, não os ~18% de lances corrompidos que seguem legais, do controle (A)).
+`confere`, não os ~18% de lances corrompidos que seguem legais, do controle (A)); os do real ampliado se contam no fecho da ME-02c.
 
 **Duas classes de mudança de leitura.** **Conserto** é a mudança que tira um defeito provado —
 viola uma invariante, destrói texto certo, ou sai errado em silêncio: M-54, M-56, M-61, M-70, M-37,
 M-62, M-77, M-79, M-85. Entra
 por teste, controle negativo (quando há), L-01 e L-02 fora do que ela toca; **não** precisa de
-L-03. **Melhoria** é o resto da Onda 4, e entra pelo L-03. Se a ME-02a não passa L-09 e L-10, as
-melhorias fecham "recusada: a régua não decide" e vão à `ROADMAP_PENDENCIAS.md` — **menos** a ME-10
-(decide pela L-06 no por construção e na parte real) e a ME-13 (decide pela L-17, régua própria);
-os consertos não dependem disso.
+L-03. **Melhoria** é o resto da Onda 4, e entra pelo L-03, no `teste` do real ampliado (ME-02c; na
+v2.0 era o por construção, que não passou L-09 e L-10 na ME-02a e ficou descritivo). Se a ME-02c
+não passa a L-22, as melhorias fecham "recusada: a régua não decide" e vão à
+`ROADMAP_PENDENCIAS.md` — **menos** a ME-10 (decide pela L-06 no por construção e nos casos reais) e
+a ME-13 (decide pela L-17, régua própria); os consertos não dependem disso.
 
 **Sem efeito mensurável.** Melhoria que passa L-01 e não alcança L-03 **não entra**; o
 registro guarda os números e a edição sai — salvo se for pré-requisito de outra fase, e aí o
@@ -1210,6 +1308,8 @@ registro diz qual.
 | **25.** A posição de uma partida nunca é inventada: vem da posição inicial depois de um delimitador, de um diagrama lido (`posicao_de_partida`) ou do replay; lado, roque e en passant sem evidência ficam marcados ou indecisos, nunca por convenção; NAG que depende do lado só existe com replay. | ME-04a |
 | **26.** Conservação: todo token de um item de notação **ou de um título com lance** vai a exatamente um destino — nó, NAG, comentário, marca, rótulo ou resultado —; a estrutura não apaga texto. | ME-04a |
 | Termos **Lances achados**, **Corpus por construção** | ME-00c, ME-02a |
+| Termo **Real ampliado** | ME-02c |
+| **Exceção à 13** (escrita junto dela): o real ampliado divide `dev` e `teste` por página dentro do livro, a ≥ 20 páginas uma da outra (ou em capítulos distintos), e nenhuma lista, léxico ou regra se tira do texto do `dev`; o escopo da decisão são estes livros (L-03 item 6). | ME-02c |
 | Termos **Estrutura do livro**, **Marca de estrutura** (a `funcao`, distinta do `papel`) | ME-04c |
 | Termo **Ligação de diagrama** | ME-05b |
 
@@ -1226,16 +1326,23 @@ registro diz qual.
   rendimento; cada um cai num balde só.
 - **Corpus por construção**: páginas compostas e degradadas pelo programa com um texto e um FEN
   conhecidos, para medir o que o real não tem em quantidade; nunca substitui nem contamina o holdout
-  real (invariante 12).
+  real (invariante 12). Descritivo desde a ME-02a: não passou a validade (L-09, L-10).
+- **Real ampliado**: páginas digitalizadas dos livros do usuário, fora do treino, transcritas por duas
+  sessões de agente cegas ao OCR, uma delas sem contexto de partida, e validadas em páginas de verdade conhecida (L-22); a régua do ganho
+  (L-03) desde a v2.1. Distinto do corpus real de 4 páginas, que segura o "sem piora" (L-01).
 
 ## 8b. Riscos aceitos
 
 A série os aceita conscientemente; cada um está mitigado onde dá, e o resto fica escrito aqui:
 
-1. O corpus por construção é **um livro só** (o Dvoretsky, fonte Merida); a validade preditiva (L-10)
-   tem um par positivo e vale para a rede de glifos na notação, não para NAG nem para prosa.
+1. O corpus por construção é **um livro só** (o Dvoretsky, fonte Merida) e **não passou** a validade
+   (L-09, L-10) na ME-02a: desde a v2.1 ele só descreve, e só a L-06, a L-14 e o portão da L-07 (que só
+   recusa) o usam — a precisão de uma troca medida nos erros dele pode não ser a dos erros reais, e os
+   casos reais do L-06 ficam ao lado.
 2. O `teste` é reusado em série, com a estimativa pontual visível; o erro da série fica em ~0,10
-   (α/6 × 6, mais os 0,05 próprios da L-17).
+   (α/6 × 6, mais os 0,05 próprios da L-17). No real ampliado, se o sal e a chave ficam na máquina de
+   quem implementa (a primeira sessão anotadora os gera, M-86), a cegueira ao `teste` é só de
+   procedimento.
 3. Falta poder estatístico: "recusada" muitas vezes quererá dizer "não detectado", não "sem efeito".
 4. As duas anotações do agente (M-75) são correlacionadas, e o κ pode sair inflado; o usuário confere
    só 4 páginas.
@@ -1243,18 +1350,44 @@ A série os aceita conscientemente; cada um está mitigado onde dá, e o resto f
    portão e do treino da ME-12 até a amostra chegar ao n da L-07.
 6. A identidade (L-02) vale numa máquina e num interpretador só.
 7. 58% da base de treino tem proveniência desconhecida.
+8. A verdade do real ampliado é do agente (M-87): o erro que as duas transcrições cometem juntas e que
+   nenhum leitor independente contesta fica na verdade, e favorece o braço que erra do mesmo jeito. A
+   L-22 o mede — o Δ do par de 11-09 com a verdade do agente e com a conhecida, e as coincidências entre
+   o erro da verdade e o de um braço — em páginas de verdade conhecida que não são as do real ampliado
+   (o Dvoretsky renderizado e degradado, as rotuladas também a 150 dpi em 1 bit), e a transferência
+   segue suposição. O agente sabe xadrez e tende a pôr a peça plausível: a leitura sem contexto
+   (§4.6d (e)) é a mitigação, e só ela dá a verdade do L-06 real.
+9. O real ampliado é pequeno e de poucas casas editoriais: os quatro livros sem página no treino são
+   dois da Quality Chess, o Rubinstein e o Seirawan, e o Darcy Lima, único português com figurinas,
+   cai na L-23 (a). O efeito mínimo detectável é ≈ 3,5·√(D·d) erros líquidos (D os discordantes, d o
+   efeito de desenho por página): pela Aagaard p30 (por página, ~11 erros de notação, ~5 de prosa e ~2
+   de NAG), 15 a 20 páginas no `teste` dão ~170–220, ~75–100 e ~30–40 erros, e a prosa e o NAG não
+   chegam aos 150. Nesses domínios a 5c tende a fechar as fases "sem poder" (a ME-11a e a ME-11b,
+   provavelmente); a regra por família da L-22 tende a deixar "não medidas" as famílias raras; e
+   "recusada" segue querendo dizer "não detectado" (risco 3). O escopo é o dos livros do manifesto.
+10. Três das quatro páginas do corpus real têm recortes na base de treino (a 300 dpi — a resolução em
+   que a rodada do corpus lê os PDFs —, a impressão do coletor igual em 48% dos recortes da Nunn p237,
+   45% da Yusupov p34 e 20% da p47; 0% na Aagaard p30): a L-01 vê os mesmos recortes que estão na base,
+   o "sem piora" favorece o peso que as decorou, e um peso novo (ME-12) que esquece um recorte decorado
+   perde nela sem ler pior. Para mudança de regra a L-01 fica como está (os dois braços usam o mesmo
+   peso); para peso novo (ME-12, M-34) ela se mede também no `dev` do real ampliado, com a Aagaard p30
+   à parte, e o registro da ME-12 reporta a L-01 por página com essa ressalva.
 
 ## 9. Decisões que são do usuário
 
 - **D-1.** Conferir contra o livro impresso as referências das 4 páginas (três sem
   conferência) e o par `±`/`⩲` da Aagaard p30; anotar e conferir o gabarito de estrutura
   (M-07); a página do Xadrez Básico anotada
-  (M-12); transcrever as aberturas de lição p9, 19, 29, 37 e 57 do Yusupov (que, com a p47 já transcrita, dão as 6 páginas) como o estrato "trama" do
-  corpus real (~6 × 1,3 mil caracteres; M-62); o `.json` com os 2 FEN do corpus real (M-06). Espera: ME-00c (só o `.json` da M-06), ME-01 inteira, ME-03b (a página anotada da M-12),
-  ME-06 (M-28, L-08), ME-10 (parte real do L-06), ME-14 (M-62). A ME-13 **não** espera: a régua
-  externa dela já existe (rodada 7).
+  (M-12); o `.json` com os 2 FEN do corpus real (M-06); e, se puder, conferir ≥ 4 páginas do real
+  ampliado (M-87). Espera: ME-00c (só o `.json` da M-06), ME-01 inteira, ME-03b (a página anotada da
+  M-12), ME-06 (M-28, L-08). A ME-13 **não** espera: a régua externa dela já existe (rodada 7). Desde
+  a v2.1, a ME-10 e a ME-14 também não: os casos reais do L-06 saem do `teste` do real ampliado, e as
+  aberturas de lição p9, 19, 29, 37 e 57 do Yusupov (que, com a p47, dão as 6 páginas do estrato
+  "trama" da M-62) se transcrevem pelo protocolo da M-87, fora do real ampliado (o *Chess Evolution 1*
+  está no treino); a ME-02c usa a conferência se houver, sem esperar por ela.
 - **D-2.** Se páginas novas do gabarito podem guardar o texto no repositório (as 4 atuais já
-  guardam) ou só funções, FEN e hash. Espera: ME-01.
+  guardam) ou só funções, FEN e hash. Espera: ME-01. O real ampliado não espera: a referência dele
+  fica fora do git, com o SHA no manifesto (M-86).
 - **D-3.** Se o modo `aplicar` (correção automática) entra em algum caso, mesmo passando o L-06.
   Espera: ME-10; com "não", a ME-10 fecha "recusada pelo usuário" e o modo fica em `propor`.
 - **D-4.** Se o motor sai ligado (`propor`) por padrão na janela, perguntada no fecho da ME-08b com o
@@ -1789,3 +1922,49 @@ O crítico de xadrez testou 5 trechos reais (Nunn p237, Dvoretsky, um livro em p
 | 13 | engenharia | a fase de cada nome; a árvore da §4.2 | `SuspeitaDeEstrutura` na ME-04a; §4.2 com `motor.py` e a `Ancora` em `itens.py`; referência adiantada |
 | 14 | engenharia | os códigos: 19, 15 ou 20 | 19, numa lista só, com a contagem conferida pela M-47 |
 | 15 | engenharia | resíduos de texto | §4.3 "salvo a M-84"; ME-00c no item 7; M-31 numa consulta; "controles (A) e (B)"; `Origem.leitura` na ME-08a; o `lex` desce a `_ler_linha`; os tipos dos campos da M-84 |
+
+### Rodada 22 — a régua do ganho no real ampliado (v2.0 → v2.1): xadrez **aprovado com ressalvas** (7 graves, 2 médios, 1 menor); medida **não aprovado** (1 bloqueante, 5 graves, 3 médios, 1 menor); engenharia **não aprovado** (2 bloqueantes, 4 graves, 5 médios, 1 menor) — as ressalvas entraram, três delas em parte
+
+A rodada leu o rascunho da v2.1, escrito depois de a ME-02a parar na L-09 e de o usuário responder
+"Mudar a spec" e "Ampliar o real", com a medida da contaminação página a página (o registro da
+ME-02a). O crítico de medida simulou o L-03 com hipótese nula verdadeira (4 livros, 1.500 a 2.000
+repetições): o bootstrap estratificado dava 8,3%, 4,6% e 2,8% de falso ganho a α/6 com 3, 4 e 5
+páginas por livro, e a troca de sinal, 0,45–0,7%. O de xadrez rodou o classificador do `ocr_ab` em
+amostras e leu o *Calculation* a 2× e a 6×. O de engenharia rodou o teste da spec, conferiu o esquema
+`ocr-corpus/v1`, a rodada e o coletor, e achou o erro do registro da ME-02a (a rodada lê o PDF a 300
+dpi, não as imagens a 150). Três ressalvas entraram em parte (2, 12 e 19), com a razão na coluna.
+
+| # | Crítico | Ressalva | O que mudou |
+|---|---|---|---|
+| 1 | medida | bloqueante: o bootstrap estratificado por livro, com 3 a 5 páginas por estrato, é anticonservador | L-03 item 3: decide a troca de sinal pareada por página (100.000 permutações, α/6 bilateral); o bootstrap só descreve; os 10% na estimativa pontual |
+| 2 | medida | o `teste` se deduz do sorteio público menos o `dev` | M-86: o `teste` e os lotes pelo HMAC do sal, e no git só a contagem e o HMAC da lista. **Em parte**: o sal fica com o usuário se ele quiser (o molde da ME-01); senão a primeira sessão anotadora o gera, e a cegueira é de procedimento (risco 2) — o usuário está em controle remoto, e a fase não deve esperá-lo |
+| 3 | medida | a divisão por página contra a invariante 13 | a exceção escrita (M-86, L-03 itens 1 e 6, §8): a ≥ 20 páginas ou noutro capítulo, nenhuma lista, léxico ou regra do `dev` |
+| 4 | medida | a marca de dúvida passa no vazio; a regra por família não é monótona | L-22: `⟦?⟧` conta como discordância; uma regra por família (Clopper-Pearson ≤ 1/10 da taxa de produção no `dev`), n ≥ 300, as famílias espaço e caixa; §4.6d (f): sai só o token, e as marcas ≤ 1% da página |
+| 5 | medida | o viés entre os braços se mede | L-22: o par de 11-09 nas páginas de validação, a diferença entre os Δ ≤ 2 erros, as coincidências ≤ 0,2 a cada 1.000; o N2 trocado pelo N1 e pelo N4_134 |
+| 6 | medida | a impressão exata enxerga um caminho de coleta só | L-23 (a): a máxima entre 150, 200 e 300 dpi e ±1 px; os controles com os boxes do OpenCV e rotuladas promovidas; ≥ 10 páginas por livro e o estrato "parcialmente visto"; reconferida a cada consulta; a recusa antes do sorteio |
+| 7 | medida | o poder: os 150 erros não se alcançam na prosa nem no NAG | L-23 (b) e risco 9: o MDE ≈ 3,5·√(D·d) e a projeção; 5c: a oportunidade abaixo do MDE fecha "sem poder" sem consultar; o lote pode trazer um livro |
+| 8 | medida | a L-01 favorece o peso que decorou as páginas | M-34, M-76, §7b e ME-12: a L-01 também no `dev` do real ampliado, a Aagaard p30 à parte; risco 10; a PD pré-registrada no L-03 item 2 |
+| 9 | medida | o idioma | M-86: o idioma no manifesto; 5b e §7b: a prosa conta só o inglês, o português à parte, o pareto dele depois da ME-13 |
+| 10 | medida | a consulta da ME-10, a D-1, a trama, as sessões do `dev` | §7b: a consulta única da ME-10 abre os dois `teste` e conta uma; a D-1 já estava em "usa se houver", e a ME-02c o diz; a trama fora do real ampliado (M-62, M-87, D-1); §4.6d (e): sessões novas no `dev` |
+| 11 | xadrez | o domínio da notação pelo classificador do `ocr_ab` erra nos dois sentidos | M-86: os tokens de `tokens_da_regua.py`, congelados pelo SHA; o `ocr_ab` só no corpus de 4 páginas |
+| 12 | xadrez | a tabela de sinais não é fechada (`Δ`/`△`, `†`/`✝`, o roque) | §4.6d (c): um código por sinal; as equivalências na `EQUIVALENCIAS` de `real_ampliado.py`; a página de símbolos no manifesto. **Em parte**: o `_TIPOGRAFIA` do corpus de 4 páginas não muda — mudá-lo mexeria na base da L-01 |
+| 13 | xadrez | 300 dpi é só 2× de uma página de 150 dpi | M-87 e §4.6d (e): ≥ 4× o pixel original, em ladrilhos de meia linha; a segunda passada a 6–8× |
+| 14 | xadrez | a validação quase não tem os sinais difíceis | L-22: as rotuladas também a 150 dpi em 1 bit; os pares de confusão, ≥ 30 de cada lado; o par que não passa vira uma classe só |
+| 15 | xadrez | o agente sabe xadrez: a verdade e a ME-10 circulares | §4.6d (d)(e): nada se decide pelo jogo; uma sessão lê ladrilhos de ¼ de linha embaralhados; a adjudicação vê só o ladrilho; o L-06 real só com essa verdade (§7b, risco 8) |
+| 16 | xadrez | tirar a linha com dúvida tira a notação densa | §4.6d (f): só o token, com as leituras admitidas; as marcas por família e livro, e acima de 5% a família fica "não medida" |
+| 17 | xadrez | tabela, partida em colunas, coordenadas, ornamentos, versalete, `½`, `†` | §4.6d (a), (b) e (c) |
+| 18 | xadrez | na ME-12, a conta por caractere dilui o ganho dos sinais | §7b, M-76 e ME-12: lances inexatos por 100 lances; o CER de notação e o NAG-F1 como relato; a 5c nessa métrica |
+| 19 | xadrez | três livros da Quality Chess; o escopo; a grafia antiga | M-86: o mesmo número de páginas por família tipográfica; L-03 item 6: "sem notação descritiva e sem diagrama"; §4.6d (b): `idéia` fica. **Em parte**: a cota é uma por família, e não o teto de ⅓ — com as famílias que sobram fora do treino, dá o mesmo ou menos |
+| 20 | xadrez | as aberturas de lição não saem do real ampliado | como a 10 |
+| 21 | engenharia | bloqueante: o `ocr-corpus/v1` não aceita o que a M-86 descreve | M-86: o esquema `pyboxeditor.real-ampliado/v1` e o manifesto derivado pelo `--rodada`, com `page_index_base: 0`; `pasta_dos_livros`, `PYBOXEDITOR_LIVROS_DIR` e `--rodada` na §4.7; o SHA que não confere é "PDF ausente" |
+| 22 | engenharia | bloqueante: o `teste` à vista (o git, a chave `paginas`, o sal) | M-86: no git só o `dev` e o HMAC; as obras recusadas inteiras durante a série; a chave `paginas` sai da §4.7 (a recusa por página, só depois do selo, na ME-18); o sal como na 2 |
+| 23 | engenharia | a consulta selada sem dono; dois contadores | §4.7: `--teste`; o contador da série no manifesto, o do `conjunto.json` congelado em 0; `::test_teste_grava_so_o_bit`, `::test_setima_consulta_recusada` |
+| 24 | engenharia | um livro não é um arquivo | M-86: a obra com todos os SHA; o miolo do Complete sem as p1721–1984; as 4 páginas do corpus fora pela obra |
+| 25 | engenharia | o `promover` não consulta a proveniência | M-86: o `promover` recusa a origem de livro recusado; L-23 (a) contra as quarentenas e a lista da ME-12; a recusa no passo (3) da ME-02c, antes do sorteio; `::test_promover_recusa_o_livro_de_regua` |
+| 26 | engenharia | o manual contra o formato das referências e o hífen | §4.6d (a)(b): um parágrafo por linha; a palavra hifenizada inteira; M-86: a rodada com `--com-lexico`, `--camada nunca` e 300 dpi |
+| 27 | engenharia | `pasta_do_real_ampliado()` sem padrão nem conftest | M-86 e §4.6b: `data_dir()/real_ampliado`, reapontada pela suíte (`::test_pasta_reapontada_pela_suite`); o `--faixas` grava lá |
+| 28 | engenharia | os testes da M-87 sem código para testar | §4.7: `--disputas`, `--trancar`, `construir_parser`; os testes de cegueira por espião |
+| 29 | engenharia | a ordem e as saídas da ME-02c | o passo da trama; a parada pela régua da L-23 (a) ou por menos de 4 livros ou 2 famílias; o termo e a exceção no `CONTEXT.md` |
+| 30 | engenharia | o registro da ME-02a diz que a rodada lê a 150 dpi | corrigido: a rodada lê o PDF a 300 dpi, e a L-01 vê os recortes da base (risco 10) |
+| 31 | engenharia | a ME-12 com o domínio errado | como a 18 |
+| 32 | engenharia | restos de texto | §3 "M-62, M-87"; 5c, a ME-11b no real ampliado; §7b, o α da ME-16 "—"; no roadmap, "Como uma fase fecha" item 4, Riscos, Paralelismo, ME-13 e a coluna "Pendente de" da ME-02a; D-1 |

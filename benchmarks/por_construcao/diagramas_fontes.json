@@ -1,0 +1,275 @@
+{
+ "base": {
+  "B": 2017,
+  "K": 2961,
+  "N": 1633,
+  "P": 11719,
+  "Q": 1389,
+  "R": 2683,
+  "b": 1995,
+  "k": 2967,
+  "n": 1551,
+  "p": 11784,
+  "q": 1310,
+  "r": 2709
+ },
+ "fontes": {
+  "ChessMerida-Diagram": {
+   "arquivo": "fonts/ChessMerida-Diagram.ttf",
+   "casas": {
+    "B|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "B|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "K|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "K|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "N|clara": {
+     "classe": "vista",
+     "f": 0.6667,
+     "variantes": 24
+    },
+    "N|escura": {
+     "classe": "desconhecida",
+     "f": 0.4167,
+     "variantes": 24
+    },
+    "P|clara": {
+     "classe": "desconhecida",
+     "f": 0.0833,
+     "variantes": 24
+    },
+    "P|escura": {
+     "classe": "desconhecida",
+     "f": 0.0833,
+     "variantes": 24
+    },
+    "Q|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "Q|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "R|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "R|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "b|clara": {
+     "classe": "desconhecida",
+     "f": 0.0417,
+     "variantes": 24
+    },
+    "b|escura": {
+     "classe": "desconhecida",
+     "f": 0.125,
+     "variantes": 24
+    },
+    "k|clara": {
+     "classe": "desconhecida",
+     "f": 0.0833,
+     "variantes": 24
+    },
+    "k|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "n|clara": {
+     "classe": "vista",
+     "f": 0.6667,
+     "variantes": 24
+    },
+    "n|escura": {
+     "classe": "desconhecida",
+     "f": 0.375,
+     "variantes": 24
+    },
+    "p|clara": {
+     "classe": "desconhecida",
+     "f": 0.1667,
+     "variantes": 24
+    },
+    "p|escura": {
+     "classe": "desconhecida",
+     "f": 0.0417,
+     "variantes": 24
+    },
+    "q|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "q|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "r|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "r|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    }
+   },
+   "fora_do_treino": false,
+   "rastreada": true,
+   "sha_confere": true
+  },
+  "SkakNew-Diagram": {
+   "arquivo": "fonts/SkakNew-Diagram.otf",
+   "casas": {
+    "B|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "B|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "K|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "K|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "N|clara": {
+     "classe": "vista",
+     "f": 0.7083,
+     "variantes": 24
+    },
+    "N|escura": {
+     "classe": "desconhecida",
+     "f": 0.4583,
+     "variantes": 24
+    },
+    "P|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "P|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "Q|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "Q|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "R|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "R|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "b|clara": {
+     "classe": "desconhecida",
+     "f": 0.0417,
+     "variantes": 24
+    },
+    "b|escura": {
+     "classe": "desconhecida",
+     "f": 0.0417,
+     "variantes": 24
+    },
+    "k|clara": {
+     "classe": "desconhecida",
+     "f": 0.0417,
+     "variantes": 24
+    },
+    "k|escura": {
+     "classe": "desconhecida",
+     "f": 0.0417,
+     "variantes": 24
+    },
+    "n|clara": {
+     "classe": "vista",
+     "f": 0.6667,
+     "variantes": 24
+    },
+    "n|escura": {
+     "classe": "desconhecida",
+     "f": 0.4583,
+     "variantes": 24
+    },
+    "p|clara": {
+     "classe": "desconhecida",
+     "f": 0.1667,
+     "variantes": 24
+    },
+    "p|escura": {
+     "classe": "desconhecida",
+     "f": 0.0833,
+     "variantes": 24
+    },
+    "q|clara": {
+     "classe": "desconhecida",
+     "f": 0.0833,
+     "variantes": 24
+    },
+    "q|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "r|clara": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    },
+    "r|escura": {
+     "classe": "nao_vista",
+     "f": 0.0,
+     "variantes": 24
+    }
+   },
+   "fora_do_treino": false,
+   "rastreada": true,
+   "sha_confere": true
+  }
+ },
+ "segundos": 42.1
+}
