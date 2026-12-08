@@ -1,9 +1,9 @@
 # Roadmap — Os motores de leitura revistos, e o motor de estrutura
 
-Versão: 2.0 (11 rodadas de um crítico e 10 rodadas de três críticos especialistas; a 21ª aprovou com ressalvas, e as ressalvas entraram)
-Data: 2026-12-04
-Estado: **planejado — nenhuma fase começou; espera a aprovação do usuário**
-Base: `master` em `1869944`
+Versão: 2.1 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a)
+Data: 2026-12-07 (a v2.0 é de 2026-12-04)
+Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — espera a aprovação do usuário
+Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`
 Spec: [SPEC_MOTOR_DE_ESTRUTURA.md](SPEC_MOTOR_DE_ESTRUTURA.md) (requisitos `M-nn`, limiares `L-nn`,
 decisões `D-n`; o registro do crítico na §11)
 
@@ -20,7 +20,10 @@ dependências" é a fonte do grafo, que `tests/test_spec_motor_de_estrutura.py` 
    defeitos que hoje estragam a saída em silêncio (o corretor de prosa, o `"?"` do `predict`, a
    SkakNew, o rei inventado), que não precisam da régua de ganho.
 2. **Ao lado do núcleo, os gabaritos** (ME-01, que espera o usuário; ME-02a e ME-02b, o corpus por
-   construção). São `scripts/` e `benchmarks/`: correm em paralelo com a Onda 1.
+   construção, descritivo desde a ME-02a; ME-02c, o real ampliado, a régua do ganho desde a v2.1). São
+   `scripts/` e `benchmarks/` (a ME-02c toca também `core/coleta.py`, `config/paths.py` e
+   `tests/conftest.py`): correm em paralelo com a Onda 1, e a ME-02c fecha antes da primeira
+   melhoria da Onda 4.
 3. **O núcleo puro** (Onda 1: ME-03, ME-03b, ME-04a, ME-04b, ME-04c): a migração do que o editor já faz,
    com paridade; a correção dos defeitos de xadrez herdados (o editor que o usuário usa hoje
    melhora aqui: `Cf3` deixa de virar `f3`, o diagrama deixa de ser "brancas, lance 1"); a árvore,
@@ -36,8 +39,8 @@ dependências" é a fonte do grafo, que `tests/test_spec_motor_de_estrutura.py` 
 
 **Ordem topológica:** ME-00a → ME-00b → ME-00c → ME-00e → ME-03 → ME-03b → ME-04a → ME-04b →
 ME-04c → ME-05a → ME-05b → ME-06 → ME-09 → ME-08a → ME-08b → ME-15 → ME-16 → ME-11a → ME-12 →
-ME-11b → ME-13 → ME-14 → ME-10 → ME-06b → ME-18; em paralelo, ME-01 depois da ME-00a, e ME-02a → ME-02b depois da
-ME-00e.
+ME-11b → ME-13 → ME-14 → ME-10 → ME-06b → ME-18; em paralelo, ME-01 depois da ME-00a, e ME-02a → ME-02b e
+ME-02a → ME-02c depois da ME-00e (a ME-02c antes da ME-11a).
 
 ## As dependências
 
@@ -54,6 +57,7 @@ dependia dela fica "pendente de" (não é estado da fase; é uma linha do regist
 | ME-01 | ME-00a | D-1, D-2 (só as páginas do usuário), D-6 |
 | ME-02a | ME-00e | — |
 | ME-02b | ME-02a | — |
+| ME-02c | ME-02a | D-1 (a conferência de ≥ 4 páginas, M-87) |
 | ME-03 | ME-00a, ME-01 (o gabarito do agente congelado por SHA, M-75) | — |
 | ME-03b | ME-03, ME-00e (a régua M-27 e a base de estrutura) | D-1 (a página anotada da M-12) |
 | ME-04a | ME-03b | — |
@@ -67,12 +71,12 @@ dependia dela fica "pendente de" (não é estado da fase; é uma linha do regist
 | ME-08b | ME-08a | — |
 | ME-15 | ME-08b, ME-00e, ME-02b (M-60) | os 346; D-7 |
 | ME-16 | ME-15, ME-02b (M-60) | D-7 |
-| ME-11a | ME-16, ME-03b, ME-02b | D-7 |
-| ME-12 | ME-11a, ME-02b (M-51, o portão M-34) | D-7 |
+| ME-11a | ME-16, ME-03b, ME-02b, ME-02c (a régua do ganho) | D-7 |
+| ME-12 | ME-11a, ME-02b (M-51, o portão M-34), ME-02c | D-7 |
 | ME-11b | ME-12 (o crivo e a família medidos sobre o peso que fica) | — |
 | ME-13 | ME-11b, ME-00b | — |
-| ME-14 | ME-13 (o léxico da M-32), ME-02a | D-1 (o estrato "trama" da M-62); D-8 (a variante `best`) |
-| ME-10 | ME-14, ME-08b (o diário), ME-05b (M-58), ME-02a (L-09, L-10) | ME-01 conferido (parte real do L-06), D-3 |
+| ME-14 | ME-13 (o léxico da M-32), ME-02c (a régua do ganho e o estrato "trama" da M-62) | D-8 (a variante `best`) |
+| ME-10 | ME-14, ME-08b (o diário), ME-05b (M-58), ME-02c (os casos reais do L-06) | D-3 |
 | ME-06b | ME-06, ME-10 | ME-01 conferido pelo usuário (D-1): sem ele, `transferida: PD-nn` |
 | ME-18 | todas | D-4 |
 
@@ -92,10 +96,11 @@ leitura).
 | `core/editor/importar_ir.py`, `ui/editor/` | ME-08a |
 | `core/editorial_*`, `ui/exportacao.py` | ME-04c, ME-08b |
 | `core/notacao.py` | ME-03, ME-03b, ME-11a |
-| `scripts/`, `benchmarks/` | ME-00a, ME-00c, ME-01, ME-02a, ME-02b |
+| `scripts/`, `benchmarks/` | ME-00a, ME-00c, ME-01, ME-02a, ME-02b, ME-02c |
+| `core/coleta.py`, `config/paths.py`, `tests/conftest.py` | ME-02a, ME-02c, ME-12 |
 | `custom_model.pth`, `model_meta.json` (o peso da rede de glifos) | ME-12 |
 
-Por isso: **em paralelo** só a ME-01 e a ME-02a/02b ao lado das fases do núcleo; o resto, em série,
+Por isso: **em paralelo** só a ME-01 e a ME-02a/02b/02c ao lado das fases do núcleo; o resto, em série,
 na ordem topológica. Fase que muda a leitura (ME-00b, ME-00e e toda a Onda 4) refaz o "antes" das
 seguintes depois do merge.
 
@@ -122,9 +127,9 @@ O usuário pode nunca anotar nada. Sem a D-1, a série ainda entrega: a régua (
 consertos (ME-00b, ME-00e); o corpus por construção (ME-02a, ME-02b); o núcleo, a árvore e a âncora
 (ME-03 a ME-04c); a ligação medida pela camada (ME-05a, ME-05b, L-05); as funções sem a medida de função
 (ME-06); os exercícios (ME-06); o editor, a fila e o PGN (ME-08a, ME-08b, ME-09); e a Onda 4 pelo
-corpus por construção. Fica sem: a medida de função e de árvore contra gabarito (M-28, L-08); a parte
-real do L-06 (a ME-10 fica em `propor`); o estrato "trama" da M-62; o `.json` dos 2 FEN reais; a
-página descritiva anotada da M-12. A D-6 (PGN público) daria a árvore da linha principal sem a D-1.
+real ampliado (ME-02c), que o agente transcreve e a L-22 valida sem o usuário. Fica sem: a medida de
+função e de árvore contra gabarito (M-28, L-08); o `.json` dos 2 FEN reais; a página descritiva
+anotada da M-12; e a conferência do usuário nas transcrições do agente. A D-6 (PGN público) daria a árvore da linha principal sem a D-1.
 
 ## Como uma fase fecha
 
@@ -157,10 +162,10 @@ esta série muda ou acrescenta:
 4. **Fase que muda leitura** fecha numa das saídas abaixo, escrita no registro. **Conserto** (ME-00b,
    ME-00e) entra por teste, controle negativo, L-01 e L-02 fora do que ela toca, sem L-03.
    **Conserto** também é a ME-15 (M-37), a M-79 da ME-11a e a M-62, a M-77 e a M-85 da ME-14. **Melhoria**
-   (ME-10, ME-11a pela M-52, ME-11b, ME-12, ME-13, ME-14 pela M-31 e a M-32, ME-16) entra por L-01 no real (a linha de melhoria: o
-   total não sobe) e L-03 na métrica primária da
+   (ME-10, ME-11a pela M-52, ME-11b, ME-12, ME-13, ME-14 pela M-31 e a M-32, ME-16) entra por L-01 no corpus de 4 páginas (a linha de melhoria: o
+   total não sobe; o peso novo também no `dev` do real ampliado) e L-03 na métrica primária da
    §6.5 da spec; sem L-03, é recusada (inclui "sem efeito mensurável" e "a régua não decide", quando
-   a ME-02a não passa L-09 e L-10).
+   a ME-02c não passa a L-22).
 5. **Teste pulado não fecha requisito.** Verificação [local] é medida: o JSON vai ao registro com o
    SHA-256 do livro e as versões (M-25).
 6. **O núcleo é puro** (M-29).
@@ -223,7 +228,7 @@ rodada de volta à base), com três casos desta série:
 
 | Risco | Prob. | Impacto | Mitigação |
 |---|---|---|---|
-| O por construção não passa L-09/L-10, e as melhorias não decidem | média | alto | a fumaça do L-10 abre a ME-02a (15 páginas, M-69); os consertos não dependem disso |
+| A L-22 ou a L-23 não passam no real ampliado (o agente não lê com a precisão pedida, ou sobram menos de 4 livros fora do treino), e as melhorias não decidem; o custo das transcrições (duas sessões por página, a releitura dos glifos, a adjudicação e as anotadoras: da ordem de 200 sessões de agente) | média | alto | o piloto de 2 páginas mede a precisão e o custo antes da validação cheia (ME-02c); a 5c fecha "sem poder" sem gastar α; os consertos não dependem disso |
 | Suíte do AbbyChessCraft vermelha | média | alto (13 fases a tocam; a ME-04a está no caminho crítico) | contagem de base na ME-00a; regra de parada (abaixo); nada se grava lá |
 | O usuário commita em `livro.py` ou troca o peso no meio | alta | médio | item 11 do "Como uma fase fecha" |
 | A D-1 nunca vem | alta | médio | "Se a D-1 não vier" |
@@ -362,8 +367,9 @@ contador `consultas_ao_teste` zerado e m = 6 consultas declarado (L-03 1b), com 
 (reconhecimento, ordem, fim a fim) separadas;
 o **pareto por causa** dos erros do corpus real e do `dev` no registro (é ele que ordena as variantes
 da Onda 4); L-09 e L-10
-medidos — se não passam, a fase fecha "o por construção não decide", e as melhorias da Onda 4 fecham
-"recusada: a régua não decide"; o tempo de parede de cada braço no registro; a tabela da rede atual
+medidos — se não passam, a fase fecha "o por construção não decide" (desde a v2.1, a régua do ganho
+passa ao real ampliado da ME-02c; na v2.0, as melhorias da Onda 4 fechariam "recusada: a régua não
+decide"); o tempo de parede de cada braço no registro; a tabela da rede atual
 (`6b613d…`) por nível e por "fonte vista no treino".
 
 ### ME-02b. O renderizado, os diagramas por construção e o portão por classe
@@ -378,6 +384,47 @@ por construção por **estrato de peças** (≤ 8, 9–16, 17–24, 25–32), co
 estratos altos tirados do replay do Kasparov, com o FEN exato da produção por estrato no registro e
 a L-20 conferida; o portão por classe recusa o par
 sintético, e o par de 11-09 continua recusado.
+
+### ME-02c. O real ampliado
+
+**Requisitos:** M-86, M-87.
+
+A régua do ganho desde a v2.1 (spec §7, L-03), no lugar do corpus por construção, que não passou a
+validade na ME-02a. Páginas digitalizadas dos livros do usuário, fora do treino (L-23 (a)),
+transcritas por duas sessões de agente cegas ao OCR — uma delas sem contexto de partida — e validadas
+em páginas de verdade conhecida (L-22); o usuário não transcreve nada. A D-1 é "usa se houver": a
+conferência do usuário entra na L-22 se vier, e a fase não a espera.
+
+**Ordem:** (1) o **piloto** do protocolo (2 páginas de verdade conhecida), com o custo por página —
+tempo e sessões — no registro; (2) a **validação** cheia da L-22: 10 páginas do Dvoretsky em N0, N1,
+N4_150 e N4_134, 6 rotuladas promovidas como estão e a 150 dpi em 1 bit, os pares de confusão e o viés
+do par de 11-09; (3) a **recusa** ligada antes do sorteio: as obras do manifesto (todos os SHA)
+inteiras em `proveniencia_recusada.json` e o `promover` recusando-as; depois, a régua da
+**elegibilidade** conferida nos dois controles, ≥ 10 páginas examinadas por livro, o **miolo** de cada
+livro e o **sorteio** (L-23 (a)): 6 páginas por família tipográfica, o `dev` por semente e o `teste`
+pelo HMAC do sal, a ≥ 20 páginas do `dev`; (4) as **transcrições** e a adjudicação do `dev`, por
+sessões novas; (5) a leitura de produção do `dev` (`--rodada dev`), a regra por família da L-22
+contra as taxas do `dev` e o **tamanho** (L-23 (b)), com os lotes se preciso; (6) as 5 aberturas de
+lição do *Chess Evolution 1* do estrato "trama" da M-62 (p9, 19, 29, 37 e 57), transcritas pelo mesmo
+protocolo, fora do real ampliado (o livro está no treino); (7) o `teste` transcrito pelas sessões
+anotadoras e trancado, sem ser lido por nenhum braço.
+
+**Pronto quando:** os testes da M-86 e da M-87 passam; L-22 e L-23 no registro, com a discordância
+bruta e a adjudicada, as marcas por família e o viés do par de 11-09; o manifesto
+`pyboxeditor.real-ampliado/v1` com as obras (nome, todos os SHA-256, idioma, família tipográfica,
+página de símbolos), o miolo, o `dev` (as páginas e o SHA de cada referência) e o `teste` só pela
+contagem e pelo HMAC da lista — no git não entra página nenhuma do `teste`; as obras recusadas
+inteiras pela M-26 e pelo `promover`; o **pareto por causa** e os tetos da triagem 5c recontados no
+`dev` (é ele que ordena as variantes da Onda 4, no lugar do da ME-02a; o da ME-12 em lances inexatos);
+a contagem de erros por domínio no `dev`, a projeção do `teste` e o efeito mínimo detectável de cada
+fase que decide; o par de 11-09 medido no `dev` (descritivo, L-03 item 2, com a PD pré-registrada); o
+contador `consultas_ao_teste` da série em 0 no manifesto, o do `conjunto.json` congelado, m = 6
+mantido e o selo em `pasta_das_rodadas()/selado/`; o termo **Real ampliado** e a exceção à invariante
+13 no `CONTEXT.md`.
+**Saídas:** fechada; **parada** se a L-22 não passa no piloto ou na validação (o agente não lê com a
+precisão que a régua pede), se a régua da L-23 (a) não separa os controles, ou se sobram menos de 4
+livros fora do treino ou de 2 famílias tipográficas — a decisão vai ao usuário, e as melhorias
+esperam.
 
 ---
 
@@ -585,7 +632,8 @@ relatório.
 
 Ordem pelo valor para o leitor. As fases de **conserto** (ME-15; a M-79 da ME-11a; a M-62, a M-77 e a
 M-85 da ME-14) entram por teste, controle negativo, L-01 e L-02 fora do que tocam; as de **melhoria**,
-por L-01 no real e L-03 na métrica primária, com α/m (m = 6) e a triagem 5c; "sem efeito mensurável"
+por L-01 no corpus de 4 páginas e L-03 na métrica primária, no `teste` do real ampliado (ME-02c), com
+α/m (m = 6) e a triagem 5c; "sem efeito mensurável"
 e "a régua não decide" são recusas. Cada variante existe como campo de `VariantesDeLeitura` (M-84),
 com o padrão de hoje até o fecho que a aceita.
 
@@ -610,17 +658,18 @@ legalidade no `pdf_nativo.extrair` vai à D-7.
 
 **Requisitos:** M-52, M-79.
 **Ordem:** a M-79 primeiro (conserto); o congelamento do domínio da régua (M-52, primeira metade); a
-gramática nova convive com a velha (`VariantesDeLeitura.gramatica`), medida pela NAG-F1 no por
-construção; aceita, os outros cinco consumidores de `e_token_de_notacao` trocam, com o diff listado.
+gramática nova convive com a velha (`VariantesDeLeitura.gramatica`), medida pela NAG-F1 no `teste`
+do real ampliado; aceita, os outros cinco consumidores de `e_token_de_notacao` trocam, com o diff listado.
 **Pronto quando** também: os seis consumidores conferidos e a suíte do AbbyChessCraft (`busca.py:81-85`
 dele), com a D-7.
 
 ### ME-12. O retreino aumentado da rede de glifos
 
 **Requisitos:** M-76.
-**Métrica primária:** o erro somado das classes de símbolo no por construção (L-03; o renderizado
-nunca entra no L-03, só no portão), com o portão por classe (L-07, com `a–h` e `1–8`, só recusa), o
-portão de não desaprender (L-21: ≥ 99,5% de acordo nas 13 páginas rotuladas fora dos símbolos) e o L-01 na linha de melhoria (o total não sobe). É **ajuste fino**
+**Métrica primária:** os lances inexatos por 100 lances no `teste` do real ampliado (L-03: os tokens
+da régua, estratos ancorado e figurina, com o sufixo, depois das equivalências da spec §4.6d (c); o
+CER de notação e o NAG-F1 por sinal como relato; o renderizado e o por construção nunca entram no L-03, só no portão), com o portão por classe (L-07, com `a–h` e `1–8`, só recusa), o
+portão de não desaprender (L-21: ≥ 99,5% de acordo nas 13 páginas rotuladas fora dos símbolos) e o L-01 na linha de melhoria (o total não sobe), no corpus de 4 páginas e no `dev` do real ampliado (troca de sinal; a Aagaard p30 à parte; spec §8b, risco 10); a L-23 (a) se reconfere contra a lista de amostras do treino dela. É **ajuste fino**
 do `6b613d…` (só a `fc2`, com rehearsal de 75%), não treino do zero — o molde que a PD-16 recusou não
 se repete. As fontes do treino são disjuntas das da M-51 pelo SHA do arquivo, e a base aumentada mora
 em `pasta_de_treino_aumentado()`. **Custo:** ~9,5 min por época sem o cache de recortes e ~7 s com ele
@@ -632,7 +681,7 @@ O programa do AbbyChessCraft muda quando o peso for promovido: aviso ao usuário
 ### ME-11b. O crivo e a confiança por família, sobre o peso que ficou
 
 **Requisitos:** M-35, M-55.
-**Métrica primária:** NAG-F1 no por construção (no real o teto é 0: nenhum erro de hoje é sufixo NAG).
+**Métrica primária:** NAG-F1 no `teste` do real ampliado (no corpus de 4 páginas o teto é 0: nenhum erro de hoje é sufixo NAG).
 Duas variantes, crivo e família, k = 2, Holm, nessa ordem, medidas sobre o peso que a ME-12 deixou; uma consulta ao `teste` (o
 retreino muda o top-k e a temperatura, que é o que elas usam).
 
@@ -641,17 +690,18 @@ retreino muda o top-k e a temperatura, que é o que elas usam).
 **Requisitos:** M-30.
 **Métrica primária:** palavras erradas na régua externa em português (as 3 páginas `manual` do
 Seirawan e a `pg003` do Xadrez Básico, n ≈ 500 palavras), pelo L-17 (McNemar exato, α próprio); não
-depende da ME-02a nem consulta o `teste`. A M-30 é uma fábrica em `core.lexico`, que não importa
+depende da ME-02a nem da ME-02c, nem consulta o `teste`. A M-30 é uma fábrica em `core.lexico`, que não importa
 `core.editor`; a assinatura de `lexico.carregar` não muda.
 
 ### ME-14. O Tesseract, a fusão e a trama
 
 **Requisitos:** M-31, M-32, M-62, M-77, M-85.
 **Ordem:** os consertos primeiro — M-85 (a linha só de pontuação), M-62 (`core/trama.py`, o gatilho
-por densidade, com o estrato "trama" reportado à parte — **pendente de D-1** sem o estrato) e M-77 (o
+por densidade, com o estrato "trama" reportado à parte — as aberturas de lição do Yusupov, transcritas pela M-87 na
+ME-02c) e M-77 (o
 negativo na página) —; depois as melhorias, por `scripts/medidas/medir_tesseract.py --variante`: a
 M-31 (dpi e `best` — este **pendente de D-8**) e a M-32 numa **consulta só** ao `teste` (Holm k = 3;
-o Sauvola na trama e o user-words, que pediriam uma segunda, vão a uma PD), na ordem do pareto por causa da ME-02a, com a régua secundária real (L-15), a triagem no `dev` (só
+o Sauvola na trama e o user-words, que pediriam uma segunda, vão a uma PD), na ordem do pareto por causa da ME-02c, com a régua secundária real (L-15), a triagem no `dev` (só
 palavras de prosa) e o Holm sobre as que sobrarem; o ganho de prosa se repete em ≥ 2 livros de fonte
 diferente (spec §7, 5b); `disjuntor_disparou` invalida o par; o p95 por página do `best` antes do
 Holm. Cada variante entra ou é recusada por si. A suíte do AbbyChessCraft não passa por este caminho:
@@ -663,7 +713,8 @@ aviso ao usuário.
 **Métrica primária:** precisão da troca **por classe** (L-06: A sufixo, B peça, C casa, com
 Bonferroni, com o redesenho da L-14 na mesma família: 4 hipóteses, 121 casos sem erro); o redesenho é
 **esperado em `propor`** (o teto da M-58 é 8 em 346). **Saídas:** cada classe entra (L-06 e L-01) ou fica em `propor`; a
-parte real do L-06 **pendente de D-1** (sem os 10 casos reais por classe); com D-3 "não",
+parte real do L-06 sai do `teste` do real ampliado, na consulta única da fase (as trocas propostas nas páginas dele, com a verdade da leitura sem contexto da M-87;
+a classe sem 10 casos reais fica em `propor`); com D-3 "não",
 `fechada: recusada` pelo usuário. Os eventos do motor ficam fora do treino, da pilha de desfazer do
 usuário e do gate.
 
@@ -694,9 +745,11 @@ suíte passa numa exportação limpa do `HEAD`; a suíte do AbbyChessCraft está
 
 ## Riscos aceitos
 
-Os sete da spec §8b — um livro só no corpus por construção, o `teste` reusado em série (erro da série
-~0,10), pouco poder ("recusada" pode ser "não detectado"), anotações do agente correlacionadas, o
-portão cego às classes raras, a identidade numa máquina só e 58% da base de treino sem proveniência —
+Os dez da spec §8b — um livro só no corpus por construção (descritivo desde a ME-02a), o `teste`
+reusado em série (erro da série ~0,10), pouco poder ("recusada" pode ser "não detectado"), anotações
+do agente correlacionadas, o portão cego às classes raras, a identidade numa máquina só, 58% da base
+de treino sem proveniência, a verdade do real ampliado dada pelo agente, o tamanho dele, e três das
+quatro páginas do corpus real com recortes no treino —
 ficam aceitos; nenhuma fase os resolve, e o registro de cada uma não os repete.
 
 ## Registro de execução
@@ -714,7 +767,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-00c | fechada | `89689f8`; o corpus corrigido (`0ab06cc8…`): 47 erros, rodadas `2026-12-04-205818` e `-205906` | L-02 (o padrão da M-84) | o deste registro | 6 → 6 (o mesmo conjunto) | D-1 (o `.json` dos 2 FEN da M-06) |
 | ME-00e | fechada | `a8a1688` (a da ME-00c: 47 erros) | L-01 (conserto), L-02, zero violações da conta | o deste registro | 6 → 6 (o mesmo conjunto) | ME-02b (o τ da M-70) |
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
-| ME-02a | parada: L-09 e L-10, com o usuário | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, o deste registro | 6 → 6 (o mesmo conjunto) | usuário (L-09 e L-10 não passam: fechar "o por construção não decide" ou mudar a spec) |
+| ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -2439,7 +2492,7 @@ Suíte da exportação limpa: 4.775 passed.
 
 ### Registro da ME-02a
 
-**Parada na L-09, com o usuário** (começou em 2026-12-07, a pedido do usuário — "Push e ME-02a" —, com a
+**Fechada: "o por construção não decide"**, depois de parar na L-09 e de o usuário mudar a spec — a v2.1, no fim deste registro (começou em 2026-12-07, a pedido do usuário — "Push e ME-02a" —, com a
 ME-16 fechada e no origin). Corre em paralelo ao núcleo (ME-00e fechada); a ME-02b, que as próximas do núcleo (ME-11a,
 ME-12) pedem, vem depois dela.
 
@@ -2732,3 +2785,52 @@ O que fica, decida-se o que for (os nomes da §4.7 que "ficam se recusada"): o `
 do `config/paths.py`; o `scripts/medidas/medir_por_construcao.py`, o `scripts/medidas/medir_simbolos.py` e
 o `benchmarks/por_construcao/`, com as medidas desta fase; e o gancho de leitura (L-02 idêntica), os
 níveis e a verdade da camada, que são o que a ME-02b usaria.
+
+**Depois da parada, para a decisão do usuário** (2026-12-07; o usuário respondeu "Mudar a spec"; medidas
+exploratórias, fora dos limiares, com os instrumentos no scratchpad da sessão):
+
+- **Nenhum outro livro serve de verdade.** Dos PDFs da pasta `PDF/`, só o Dvoretsky passa pela camada
+  (38 de 39 na amostra do `pdf_nativo.amostrar`). O *Attacking Manual I* e o *Yusupov Complete* são
+  digitalizações com texto do ClearScan (fontes `Fd…`, a figurina sem Unicode), 0 de 38 e 0 de 40; o
+  Rubinstein é ABBYY, 0 de 38. Não há livro nascido digital de fonte vista na máquina.
+- **As rotuladas estão na base de treino.** O pHash (32×32, DCT 8×8, a regra da M-51) de cada recorte
+  casado com o rótulo, contra os 646.984 recortes da base na mesma classe: em 8 das 12 rotuladas, de
+  **74% a 96%** dos recortes têm um gêmeo exato (Hamming 0) na base; nas outras 4 (as duas da
+  *Practical Chess Defence* e as p108 e p128 do Kasparov), de 36% a 45%. No controle, 5 páginas do
+  Dvoretsky no N0: de 22% a 27% (a mesma letra da Times colide no pHash). A calibração da L-09 compara o
+  corpus com páginas que a rede viu no treino: nenhuma página de fora fica tão limpa quanto elas, e a
+  metade "calibração" da L-09 não passa com corpus nenhum. É defeito da L-09, não do Dvoretsky.
+- **A inversão do L-10 não vem da figurina.** No OCR de produção, a figurina do Dvoretsky sai com **zero**
+  erros no N0 e no N1, nos dois pesos (os 67,6% da tabela da calibração são da rede sozinha, sem o
+  resto da leitura). Os erros de notação a menos do recusado vêm de um punhado de glifos do livro: o
+  zugzwang `⨀` lido `O` (33 vezes na produção, 0 no recusado, no N0 e no N1), o `=` lido `:` (146 → 130
+  no N1), o `0` lido `O` (114 → 51 no N1; no N0, ao contrário, 102 → 114); no N4 a 150 dpi o recusado
+  piora pelo `x` lido `X` (0 → 63). Uma régua de um livro só é dominada pelos poucos glifos próprios
+  dele, e o peso que acerta esses glifos ganha, diga o real o que disser. O "a falha é de fonte" acima
+  vale para a calibração; para o L-10, o que decide são esses glifos, não a figurina.
+- **Os pares da conferência não têm como passar** com o corpus real de hoje: 47 erros em 29 pares, quase
+  todos únicos.
+- **Onde há páginas fora do treino** (para a v2.1; a impressão do coletor — `coleta._impressao`, os 32×32
+  que a rede recebe — de cada recorte da página a 300 dpi, contra as 204.344 impressões distintas da
+  base): as rotuladas, com os boxes do `.box`, saem de 95% a 99% iguais (uma em 1%: rotulada e não
+  promovida), e com os boxes do OpenCV de 29% a 93%; o Dvoretsky em N0 e em N4_150, 0%. Nos livros:
+  o *Calculation* do Aagaard (4 páginas), o *Attacking Manual I* (2), o Rubinstein (2) e o Seirawan
+  (2), **0%**; o *Yusupov Complete*, 0% na p835 e 66% na p2089; a Nunn, de 46% a 79% das p70 às p240
+  e 0,1% na p283; o *Chess Evolution 1*, de 20% a 45% nas cinco; o Darcy Lima, de 4% a 10%. O pHash
+  d0, mais frouxo, mistura "a página está no treino" com "a fonte do livro está no treino" (o
+  *Attacking Manual*, 0% na impressão, sai de 14% a 25% no d0) e não serve para a elegibilidade.
+- **Três das quatro páginas do corpus real têm recortes no treino.** A 300 dpi, como a leitura de
+  produção rasteriza, a Nunn p237 tem 48% dos recortes com a impressão igual à de um recorte da base,
+  a Yusupov p34 45% e a p47 20%; a Aagaard p30, 0%. A rodada do corpus lê o PDF de cada página a
+  300 dpi (`--dpi`, padrão 300), e a L-01 vê os mesmos recortes que estão na base — as imagens
+  materializadas a 150 dpi do `corpus_v2`, em que nenhuma impressão coincide, não são o que ela lê: o
+  zero erro da Nunn p237 e o "sem piora" da L-01 se leem com isso (spec §8b, risco 10).
+
+**Fecho, pela decisão do usuário** (2026-12-07). O usuário respondeu "Mudar a spec" e, entre os
+caminhos, "Ampliar o real". A v2.1 da spec (rodada 22) fecha esta fase na saída escrita no "Pronto
+quando" — **"o por construção não decide"** — e troca a consequência: em vez de as melhorias da Onda 4
+fecharem "recusada: a régua não decide", a régua do ganho passa ao **real ampliado** da ME-02c (M-86,
+M-87, L-22, L-23), com páginas dos livros fora do treino pela impressão do coletor (acima). O corpus
+por construção fica descritivo: a ME-10 segue nele na L-06 e na L-14, a ME-02b no renderizado e nos
+diagramas, e o portão da L-07 só recusa. Os nomes da §4.7 desta fase existem e ficam. Estado:
+`fechada`.
