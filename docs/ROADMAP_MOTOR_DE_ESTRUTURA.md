@@ -1676,6 +1676,36 @@ não rende sem mudar a saída: só ~500 dos 42.794 lances caem num nó que já e
 passo poupa 20% dos passos dele (~0,1 s), e o empate com 4 ou 3 meios-lances em vez de 8 derruba a L-05
 para 367.
 
+**A L-16 retomada** (2026-12-08; escrito antes de mexer no código). O instrumento passa a ser um script
+do repositório, `scripts/medidas/medir_orcamento_do_motor.py`, e não mais os scripts de sessão:
+
+- ele faz o `extrair` do Dvoretsky uma vez;
+- roda o `estruturar` em `marcar` três vezes sobre os itens dele, e vale o melhor;
+- mede o pico do `tracemalloc` numa passada à parte;
+- e tira o SHA-256 de uma forma canônica da `EstruturaDoLivro` inteira (os dicionários e os conjuntos
+  ordenados).
+
+A máquina é a do usuário, com o trabalho dele aberto (o AbbyChessCraft e a suíte de outro projeto), e
+uma rodada sob carga deu 14,4%. Por isso a decisão é pela **mediana de três rodadas**, cada uma num
+processo.
+
+- **Base**, no `HEAD` `d2f5ed9`:
+  - as três rodadas deram 11,14%, 14,44% e 11,55% (6,11 s / 54,8 s; 9,12 s / 63,2 s; 6,11 s / 52,9 s);
+    a **mediana é 11,55%**;
+  - pico de 143,1 MB;
+  - SHA `fc40a7d7…24895e04c`, com 826 partidas, 553 suspeitas e 42.794 lances jogados.
+- **Limiar**: o da spec, sem mudança. A mediana tem de ficar ≤ 10,0% e o pico ≤ 150 MB.
+- **L-02**: o SHA tem de ser igual ao da base. Um corte que muda a saída é recusado, por menor que seja
+  a mudança.
+- **O que se corta**: primeiro, o trabalho que cresce com o quadrado do parágrafo:
+  - a lista dos lances seguintes, refeita a cada lance, que só serve à proposta do lance ilegal;
+  - o começo da frase, procurado desde o início do texto a cada `?` colado a um lance;
+  - o prefixo do texto, copiado a cada lance na ancoragem sem os planos.
+
+  Depois, o que mais o perfil apontar, sem mudar regra nenhuma.
+- Se a mediana não passar com a saída idêntica, a ME-05b segue `em andamento` pela L-16, com o número
+  novo.
+
 ### Registro da ME-06
 
 **Em andamento** (começou em 2026-12-06 com a ME-05b `em andamento` só pela L-16, por decisão do
