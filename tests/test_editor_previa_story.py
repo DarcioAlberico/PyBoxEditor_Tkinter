@@ -96,6 +96,51 @@ def test_capitulo_longo_vai_em_fatias_e_o_mapa_ida_e_volta():
     assert d.linha_em(pagina, 2, y1 + 0.5) == 70
 
 
+def test_o_story_que_recomeca_o_capitulo_para_na_volta_e_avisa(monkeypatch):
+    """
+    PD-33: o PyMuPDF 1.26.6, com figura no capítulo, termina o capítulo, devolve "tem mais"
+    e o repõe do começo, fatia após fatia, até o teto de 2.000 (o capítulo de prova do
+    editor: 2.001 fatias contra 4 no 1.27.1). O `Story` de mentira faz o mesmo sobre o
+    verdadeiro; a prévia para na volta, igual à de um `Story` que termina, e diz por quê.
+    """
+    import fitz
+
+    corpo = "".join(f"<p>Parágrafo {k} com texto bastante para ocupar uma linha inteira da prévia.</p>\n"
+                    for k in range(60))
+    texto = _xhtml(corpo)
+    certo = ps.desenhar(texto, "Text/c.xhtml", largura_pt=300)
+    assert certo.paginas > 1 and not certo.avisos
+    verdadeiro = fitz.Story
+
+    class StoryQueRecomeca:
+        """Acabou o capítulo: diz que tem mais, e a próxima fatia é a primeira de novo."""
+
+        def __init__(self, *a, **k):
+            self._args = (a, k)
+            self._story = verdadeiro(*a, **k)
+            self._acabou = False
+
+        def place(self, rect):
+            if self._acabou:
+                self._story = verdadeiro(*self._args[0], **self._args[1])
+                self._acabou = False
+            mais, preenchido = self._story.place(rect)
+            self._acabou = not mais
+            return True, preenchido
+
+        def element_positions(self, funcao, args):
+            return self._story.element_positions(funcao, args)
+
+        def draw(self, dev):
+            return self._story.draw(dev)
+
+    monkeypatch.setattr(fitz, "Story", StoryQueRecomeca)
+    d = ps.desenhar(texto, "Text/c.xhtml", largura_pt=300)
+    assert d.paginas == certo.paginas and d.posicoes == certo.posicoes
+    assert fitz.open("pdf", d.pdf).page_count == d.paginas
+    assert len(d.avisos) == 1 and "recomeçou o capítulo" in d.avisos[0]
+
+
 def test_o_bloco_mais_interno_ganha_o_clique():
     texto = _xhtml('<div class="caixa">\n<p>dentro</p>\n</div>\n')
     d = ps.desenhar(texto, "Text/c.xhtml")

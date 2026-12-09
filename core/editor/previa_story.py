@@ -26,12 +26,13 @@ Sem Tk: devolve `Desenho` (o PDF em memória, o tamanho das páginas e o mapa). 
 
 from __future__ import annotations
 
+import logging
 import posixpath
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
-from core.log import logger
+from core.log import logger, uma_vez
 
 log = logger(__name__)
 
@@ -309,9 +310,20 @@ def _desenhar(fitz: Any, html: str, ids: dict[str, int], css: str, arquivo_fitz:
     writer = fitz.DocumentWriter(buffer)
     vistos: list[tuple[int, int, tuple[float, float, float, float]]] = []
     links: list[tuple[int, tuple[float, float, float, float], str]] = []
+    avisos = list(montador.avisos)
+    # O `id` que abre numa fatia já tinha aberto noutra: o `Story` recomeçou o capítulo. É o
+    # PyMuPDF 1.26.6 com figura (PD-33): fecha o capítulo, devolve "tem mais" e o repõe do
+    # começo, fatia após fatia, até o teto de 2.000. No 1.27.1 nenhum `id` abre duas vezes,
+    # nem o do parágrafo que atravessa 13 fatias.
+    abertos: set[str] = set()
+    da_fatia: list[str] = []
 
     def posicao(p: Any) -> None:
         pagina = int(getattr(p, "pagina", 0))
+        if p.id and p.open_close & 1:
+            da_fatia.append(str(p.id))
+            if p.id in abertos:
+                return
         href = getattr(p, "href", None)
         if href and p.open_close & 1:
             _juntar_link(links, (pagina, tuple(float(v) for v in p.rect), str(href)))
@@ -327,18 +339,37 @@ def _desenhar(fitz: Any, html: str, ids: dict[str, int], css: str, arquivo_fitz:
             vistos.append((linha, pagina, tuple(float(v) for v in p.rect)))
 
     n = 0
+    recomecou = False
     while True:
         dev = writer.begin_page(mediabox)
         mais, _preenchido = story.place(rect)
+        da_fatia.clear()
         story.element_positions(posicao, {"pagina": n})
+        if any(i in abertos for i in da_fatia):
+            # A fatia que recomeça não se desenha (a página dela, em branco, sai abaixo).
+            recomecou = True
+            writer.end_page()
+            break
+        abertos.update(da_fatia)
         story.draw(dev)
         writer.end_page()
         n += 1
         if not mais or n > 2000:
             break
     writer.close()
-    return Desenho(pdf=buffer.getvalue(), largura_pt=largura_pt, altura_pt=ALTURA_DA_FATIA_PT, paginas=n,
-                   posicoes=vistos, avisos=list(montador.avisos), links=links)
+    pdf = buffer.getvalue()
+    if recomecou:
+        doc = fitz.open("pdf", pdf)
+        doc.delete_page(-1)
+        pdf = doc.tobytes()
+        doc.close()
+        versao = getattr(fitz, "VersionBind", "?")
+        avisos.append(f"o PyMuPDF {versao} recomeçou o capítulo na fatia {n + 1}: a prévia parou ali "
+                      "(a versão testada é a do constraints.txt)")
+        uma_vez(log, f"recomeco:{versao}", logging.WARNING,
+                "a prévia parou: o PyMuPDF %s recomeçou o capítulo na fatia %d (PD-33)", versao, n + 1)
+    return Desenho(pdf=pdf, largura_pt=largura_pt, altura_pt=ALTURA_DA_FATIA_PT, paginas=n,
+                   posicoes=vistos, avisos=avisos, links=links)
 
 
 __all__ = ["Desenho", "Montador", "desenhar", "marcar_linhas", "resolver", "ELEMENTOS_DE_BLOCO",

@@ -11,6 +11,7 @@ from tkinter import messagebox
 
 from config.paths import crash_log_path, ensure_data_dir
 from core.log import configurar as _configurar_arquivo_de_log, logger
+from core.versoes import avisar_diferencas
 
 log = logger("appy")
 
@@ -221,9 +222,12 @@ def main(argv=None):
     log.info("PyBoxEditor abre: %s",
              "editor de livros" if argumentos.editor is not None else "janela principal")
     if argumentos.editor is not None:
+        avisar_diferencas()
         editor(argumentos.editor, argumentos.fechar_apos, argumentos.diagnostico_modulos)
         return
     from ui.main_window import MainWindow
+
+    avisar_diferencas()     # depois do import: o `cv2` carregado diz a versão dele, e não a do pip (PD-33)
 
     _declarar_dpi()
     try:
