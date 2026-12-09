@@ -76,7 +76,9 @@ class RelatorioSubstituicao:
     dry_run: bool = False
     total_paginas: int = 0
     substituicoes: List[Substituicao] = field(default_factory=list)
-    # blocos que a heurística de diagrama pulou: (página, quantos spans)
+    # diagramas que a conversão pulou — o bloco que `is_block_a_diagram`
+    # reconheceu, ou o tabuleiro composto casa a casa de `diagramas_em_fonte`,
+    # um registro por tabuleiro: (página, quantos spans)
     diagramas_ignorados: List[Tuple[int, int]] = field(default_factory=list)
     fonte_saida: str = ""
     # Toda fonte que apareceu no documento, e quais delas `is_chess_font`

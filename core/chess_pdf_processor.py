@@ -1,6 +1,6 @@
 import fitz  # PyMuPDF
 import os
-from typing import Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from core import perfis, relatorio_pdf
 
@@ -124,21 +124,89 @@ def is_chess_font(font_name: str) -> bool:
     return any(kw in font_lower for kw in CHESS_FONT_KEYWORDS)
 
 
-def is_diagram_span(span: dict) -> bool:
+#: A folga em volta da caixa de um diagrama em fonte, em corpos do glifo dele.
+#:
+#: O span conta como do diagrama quando o **centro** dele cai na caixa, e não
+#: quando a caixa o contém inteiro: no Dvoretsky, o espaço de 0,7 pt que
+#: precede cada casa começa 0,08 pt à esquerda dela, e o da coluna `a` ficaria
+#: de fora por esse fio. A folga é para o espaço que viesse *depois* da última
+#: coluna, cujo centro cairia fora da caixa. Um quarto de corpo são 6 pt no
+#: diagrama de 24 pt; medido nos 1.273 tabuleiros do livro, o centro de texto
+#: mais perto de um deles — o rótulo de coluna — fica a 14 pt da caixa.
+FOLGA_DO_DIAGRAMA = 0.25
+
+
+def diagramas_em_fonte(page: fitz.Page, texto: Optional[dict] = None) -> List[fitz.Rect]:
     """
-    Check if a span is likely part of a diagram.
-    For inline substitution, we want to IGNORE these spans.
-    A diagram span usually has:
-    - Only a few characters but it's part of a very dense block, OR
-    - It's very wide/tall, OR
-    - It contains repetitive structures (though this is harder to check on a single span level).
-    
-    A simpler heuristic contextually:
-     diagrams usually consist of many lines of chess fonts in a single block.
+    As caixas dos diagramas que a página compõe em fonte de diagrama.
+
+    `is_block_a_diagram` só vê o diagrama que o MuPDF junta num bloco de várias
+    linhas. O Dvoretsky de 2025 compõe cada casa como um texto à parte — o
+    glifo em Chess-Merida, precedido de um espaço de 0,7 pt acima da linha de
+    base —, e esse salto de linha de base num corpo tão pequeno faz o MuPDF
+    abrir **um bloco por casa**: 64 blocos de uma linha, nenhum com as quatro
+    que a heurística pede. Medido na p. 21 (índice 20): os 128 spans do
+    tabuleiro seriam cobertos pelo retângulo branco e reescritos na fonte de
+    símbolos, e nenhum diagrama era registrado. No livro inteiro eram 162.944
+    substituições, todas nos 1.273 tabuleiros.
+
+    Quem acha o tabuleiro aqui é o decodificador da camada (`pdf_nativo`,
+    F110), que não depende de como o MuPDF agrupou: junta os glifos de fonte de
+    diagrama por vizinhança e só aceita a grade 8×8 em que cada casa tem a cor
+    que a posição dela manda — a prova de que o mapa da fonte está certo, e o
+    que impede três figurinas numa frase de virar tabuleiro. Os pedaços (quatro
+    glifos ou mais que não fecham 8×8, o canto de tabuleiro que alguns livros
+    imprimem) também voltam: não são texto. É o lado seguro da aposta — quatro
+    figurinas em fonte de diagrama coladas numa linha também fazem um pedaço, e
+    ficam como o livro as imprimiu: perde-se a substituição delas, e não um
+    diagrama. Cada caixa cobre o grupo inteiro, moldura em glifo incluída, e já
+    traz a `FOLGA_DO_DIAGRAMA`.
+
+    `texto` é o `get_text("dict")` que quem chama já extraiu: sem fonte de
+    diagrama nele, a página não é lida de novo.
     """
-    # This function is a placeholder; diagram detection is better done at the block level.
-    # We will implement diagram detection at the block level in the main function.
-    return False
+    # Aqui dentro, e não no topo: o `pdf_nativo` traz o `livro`, e quem importa
+    # este módulo só pelas fontes (`ui/fontes.py`, `searchable_pdf`) não paga.
+    from core import pdf_nativo
+
+    if texto is not None:
+        fontes = {span.get("font", "")
+                  for bloco in texto.get("blocks", ())
+                  for linha in bloco.get("lines", ())
+                  for span in linha.get("spans", ())}
+        if not any(pdf_nativo.mapa_de_diagrama(nome) is not None for nome in fontes):
+            return []
+
+    tabuleiros, pedacos, _soltos = pdf_nativo._tabuleiros(pdf_nativo._glifos(page))
+    caixas = []
+    for grupo in [t.glifos for t in tabuleiros] + pedacos:
+        folga = FOLGA_DO_DIAGRAMA * max(g.tamanho for g in grupo)
+        caixas.append(fitz.Rect(min(g.x0 for g in grupo) - folga,
+                                min(g.y0 for g in grupo) - folga,
+                                max(g.x1 for g in grupo) + folga,
+                                max(g.y1 for g in grupo) + folga))
+    return caixas
+
+
+def _diagrama_do_span(span: dict, diagramas: Sequence[fitz.Rect]) -> Optional[int]:
+    """O índice, em `diagramas`, da caixa em que o centro do span cai — ou `None`."""
+    x0, y0, x1, y1 = span["bbox"]
+    centro = fitz.Point((x0 + x1) / 2, (y0 + y1) / 2)
+    for i, caixa in enumerate(diagramas):
+        if centro in caixa:
+            return i
+    return None
+
+
+def is_diagram_span(span: dict, diagramas: Sequence[fitz.Rect] = ()) -> bool:
+    """
+    O span faz parte de um dos diagramas em fonte da página?
+
+    `diagramas` são as caixas de `diagramas_em_fonte`. É a decisão por span, a
+    que o diagrama composto casa a casa exige; o que o MuPDF junta num bloco
+    só continua sendo decidido pelo bloco, em `is_block_a_diagram`.
+    """
+    return _diagrama_do_span(span, diagramas) is not None
 
 
 def is_block_a_diagram(block: dict, perfil=None) -> bool:
@@ -371,6 +439,12 @@ def analisar_substituicao(input_pdf: str, output_pdf: str,
         if "blocks" not in text_page:
             continue
 
+        # O tabuleiro composto casa a casa não cabe num bloco: ele é achado na
+        # página inteira, antes do primeiro span, e cada span de xadrez é
+        # conferido contra ele (`diagramas_em_fonte`).
+        diagramas = diagramas_em_fonte(page, text_page)
+        spans_por_diagrama = [0] * len(diagramas)
+
         for block in text_page["blocks"]:
             # Skip image blocks
             if block.get("type", 0) != 0:
@@ -409,6 +483,10 @@ def analisar_substituicao(input_pdf: str, output_pdf: str,
                 for span in line.get("spans", []):
                     if not is_chess_font(span["font"]):
                         continue
+                    diagrama = _diagrama_do_span(span, diagramas)
+                    if diagrama is not None:
+                        spans_por_diagrama[diagrama] += 1
+                        continue
                     # Em dry-run nem o alias é registrado: insert_font já altera
                     # o documento, e o combinado é não encostar nele.
                     if not dry_run and not fonte_registrada:
@@ -424,6 +502,12 @@ def analisar_substituicao(input_pdf: str, output_pdf: str,
                     if sub is not None:
                         sub.perfil = escolhido.nome if escolhido else ""
                         rel.substituicoes.append(sub)
+
+        # Um registro por tabuleiro, como o do bloco de diagrama. O tabuleiro
+        # que `is_block_a_diagram` já pulou inteiro não soma span nenhum aqui,
+        # e por isso não sai registrado duas vezes.
+        rel.diagramas_ignorados.extend(
+            (page_num, spans) for spans in spans_por_diagrama if spans)
 
     rel.fontes_vistas = sorted(fontes_vistas)
     rel.fontes_de_xadrez = sorted(fontes_de_xadrez)
