@@ -63,17 +63,26 @@ class _Raiz:
 def test_start_devolve_o_controle_na_hora():
     """O critério da F4.1: nenhuma operação bloqueia a UI.
 
-    Um trabalho de ~0,6 s tem que devolver o controle em milissegundos.
+    Um trabalho de ~0,6 s tem que devolver o controle antes de terminar. O que se
+    mede é isso — o trabalho ainda rodando quando `start()` volta —, e não um teto
+    de milissegundos: com a máquina ocupada (a suíte em paralelo, PD-36), só criar
+    a thread já passou de 100 ms, e o teto antigo falhava sem que nada bloqueasse.
     """
     with _Raiz() as r:
         pronto = {}
+        terminou = threading.Event()
+
+        def trabalho(h):
+            time.sleep(0.6)
+            terminou.set()
+            return "fim"
 
         t0 = time.perf_counter()
-        r.task.start(lambda h: time.sleep(0.6) or "fim",
-                     on_done=lambda res: pronto.update(res=res))
+        r.task.start(trabalho, on_done=lambda res: pronto.update(res=res))
         decorrido = (time.perf_counter() - t0) * 1000
 
-        assert decorrido < 100, f"start() bloqueou por {decorrido:.0f} ms"
+        assert not terminou.is_set(), f"start() esperou o trabalho acabar ({decorrido:.0f} ms)"
+        assert decorrido < 300, f"start() bloqueou por {decorrido:.0f} ms"
 
         ciclos = r.bombear(lambda: "res" in pronto)
         assert pronto["res"] == "fim"

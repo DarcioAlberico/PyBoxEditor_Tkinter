@@ -103,6 +103,16 @@ módulo),
 `core/biblioteca/abbyy_ocr.py` 67%, `core/services/ocr_service.py` 71%. O `pytest-cov` vem
 com `pip install -e ".[dev]"`; o `cobertura.json` e o `.coverage` ficam fora do git.
 
+Em 2026-12-08 (PD-36, depois da série Sigil, do motor de estrutura e da PD-35): **89,5%**
+— 57.018 de 63.741 linhas, com 4.874 testes —, `core` 91,7%, `core/editor` 92,4%,
+`core/estrutura` 95,4%, `core/services` 91,5%, `core/biblioteca` 86,4%, `ui/editor` 86,0%,
+`ui` 82,7%, `config` 94,3%, `appy.py` 53,7%. Abaixo de 60% com mais de 40 linhas sobram três:
+`core/calibracao_de_pagina.py` 47% (o `coletar`), `ui/treino.py` 53% (as ações de menu do
+treino: `train_line_ocr`, `criar_recortes_action`, `promover_revisao_action`, que abrem diálogo
+e disparam trabalho) e o `appy.py`. Em linhas sem teste, depois do `ui/treino.py` (208) vêm
+`ui/dialogo_rotulagem.py` (166, a geração de boxes e o pré-OCR do diálogo), `ui/reconhecimento.py`
+(151) e `ui/editor/xadrez.py` (138).
+
 ## Editor de livro
 
 O editor (`appy.py --editor [arquivo] [--fechar-apos N] [--diagnostico-modulos]`, ou
