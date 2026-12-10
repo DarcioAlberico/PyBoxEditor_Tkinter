@@ -34,17 +34,35 @@ Dois cuidados que custaram rodadas:
   leitura ainda é cortada no primeiro `<think>`;
 - `python -I` ignora o `PYTHONPATH`, e o transformers à parte some.
 
+O limpador segue a convenção da referência: tira o `\\text{}` das fórmulas em
+que o modelo põe os lances, cola o número ao lance (`1. xf7` → `1.xf7`) e a
+inicial ao sobrenome (`J. Bolbochan` → `J.Bolbochan`). Sem isso, convenção de
+espaço contava como erro de leitura (a prosa do Yusupov p. 34 dava 10,98%).
+
 **Medido em 2026-12-09** (200 dpi, CPU de 6 núcleos, bf16, sem os kernels de
-atenção linear, que não há para Windows sem GPU): Nunn p. 237 — prosa 8,51%,
-notação 24,94%, total 15,54% (a produção, rodada RG-18: 0,00% nas três). Com
-`peca_igual`: prosa 8,04%, **notação 0,00%**. O layout sai certo: cabeçalho
-corrente mantido, a tabela de seis filas em `<table>` com a estrutura certa, as
-duas colunas na ordem, o diagrama como caixa e a legenda no lugar; todo o erro
-de prosa é a célula com duas linhas coladas sem espaço (`W: DrawB: Draw`) e um
-`=/=` lido `==`. **Toda figurina sai ♣** (o peão, △): casa, número e sinal
-certos, a peça perdida. Velocidade: ~2 s por token, 880 tokens na página,
-perto de meia hora. As outras três páginas (Yusupov p34 e p47, Aagaard p30)
-estavam rodando quando este script entrou no git.
+atenção linear, que não há para Windows sem GPU), CER contra a produção da
+rodada RG-18:
+
+| página | prosa | notação | total | produção (prosa / notação / total) |
+|---|---|---|---|---|
+| Aagaard p30 | 0,41% | 15,06% | 5,21% | 0,51% / 2,30% / 1,10% |
+| Nunn p237 | 8,51% | 24,94% | 15,54% | 0,00% / 0,00% / 0,00% |
+| Yusupov p34 | 0,49% | 19,30% | 10,25% | 0,66% / 0,76% / 0,71% |
+| Yusupov p47 | 0,00% | 14,35% | 2,03% | 1,73% / 0,00% / 1,49% |
+| total | 1,58% | 18,89% | 7,47% | 0,91% / 0,91% / 0,91% |
+
+**A prosa é melhor que a nossa em três das quatro páginas**; no Nunn, todo o
+erro é a célula da tabela com duas linhas coladas sem espaço (`W: DrawB:
+Draw`) e um `=/=` lido `==`. O layout sai certo: cabeçalho corrente e número de
+página mantidos (a referência do p34 não tem o `33` do pé), a tabela de seis
+filas em `<table>` com a estrutura certa, as duas colunas na ordem, o diagrama
+como caixa e a legenda no lugar. **A figurina é o que falha, de dois jeitos**:
+no Nunn e no p47 toda peça sai `♣` (o peão, `△`) — com `peca_igual`, notação
+7,26% e 0,48% —; no Aagaard e no p34 o modelo põe o lance em fórmula e **joga a
+figurina fora** (`$\\text{xc7!}$`, `57...xc4?`), e aí nem `peca_igual` recupera.
+Casa, número e sinais saem certos. Velocidade: ~2 s por token; 599 a 1.147
+tokens por página, de 15 a 24 minutos (o Yusupov inteiro, 541 páginas, leva 24
+minutos no nosso caminho).
 """
 from __future__ import annotations
 
@@ -140,11 +158,27 @@ def sem_marcacao(md: str) -> str:
     t = re.sub(r"^\s*[-*]\s+", "", t, flags=re.M)
     t = t.replace("**", "").replace("__", "")
     t = re.sub(r"(?<!\w)\*(\S[^*]*?)\*(?!\w)", r"\1", t)
-    t = re.sub(r"\$+([^$]*)\$+", r"\1", t)
+    t = re.sub(r"\$+([^$]*)\$+", lambda m: _sem_latex(m.group(1)), t)
+    # A convenção da referência: o número do lance colado ao lance (`1.♘xf7`, `25...♕xc7`)
+    # e a inicial colada ao sobrenome (`J.Bolbochan`); o modelo põe espaço nos dois.
+    t = re.sub(r"(?<![\w.])(\d+\.(?:\.\.)?) +(?=[♔♕♖♗♘♙♣△a-hxO])", r"\1", t)
+    t = re.sub(r"\b([A-Z][a-z]?\.) +(?=[A-Z][a-z])", r"\1", t)
     for de, para in (("\\pm", "±"), ("\\mp", "∓"), ("\\infty", "∞"), ("\\rightarrow", "→"),
                      ("\\uparrow", "↑"), ("\\square", "□"), ("\\triangle", "△")):
         t = t.replace(de, para)
     return t
+
+
+def _sem_latex(formula: str) -> str:
+    """O lance que o modelo escreve em fórmula (`\\text{xf7} + \\text{!!}`) como texto.
+
+    No Yusupov p. 34 ele pôs os lances das soluções em `$\\text{…}$` e deixou a
+    figurina de fora; o `\\text{}` sai, e o xeque e a avaliação voltam a colar no
+    lance, como na referência (`xf7+`, `g5+!!`).
+    """
+    t = re.sub(r"\\text\{([^}]*)\}", r"\1", formula)
+    t = re.sub(r"\s*([+#]|!!|\?\?|!\?|\?!|!|\?)(?=\s|$)", r"\1", t)
+    return re.sub(r"\s+", " ", t).strip()
 
 
 def com_figurinas(t: str) -> str:
@@ -152,8 +186,12 @@ def com_figurinas(t: str) -> str:
 
 
 def dobrar_pecas(t: str) -> str:
-    """Toda figurina (e o ♣/△ que o modelo devolve) vira o mesmo símbolo: mede o resto."""
-    return re.sub("[♔♕♖♗♘♙♚♛♜♝♞♟♣△]", "♣", t)
+    """Toda figurina (e o ♣/△ que o modelo devolve) vira o mesmo símbolo: mede o resto.
+
+    O símbolo é uma figurina de verdade (♘), e não o ♣: o `e_token_de_notacao`
+    só reconhece o lance com figurina, e com o ♣ os lances iriam para a prosa.
+    """
+    return re.sub("[♔♕♖♗♘♙♚♛♜♝♞♟♣△]", "♘", t)
 
 
 def medir(args: argparse.Namespace) -> int:
