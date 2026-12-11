@@ -1,4 +1,4 @@
-"""OvisOCR2 contra as páginas de referência do A/B: o leitor de página inteira, sem treino.
+"""OvisOCR2 e OvisOCR3 contra as páginas de referência do A/B: o leitor de página inteira, sem treino.
 
 Medida avulsa, sem fase: o pedido (2026-11-20) era saber o que ganharíamos
 pondo o OvisOCR2 (ATH-MaaS, 0,8B, Qwen3.5 pós-treinado para ler a página e
@@ -58,11 +58,38 @@ página mantidos (a referência do p34 não tem o `33` do pé), a tabela de seis
 filas em `<table>` com a estrutura certa, as duas colunas na ordem, o diagrama
 como caixa e a legenda no lugar. **A figurina é o que falha, de dois jeitos**:
 no Nunn e no p47 toda peça sai `♣` (o peão, `△`) — com `peca_igual`, notação
-7,26% e 0,48% —; no Aagaard e no p34 o modelo põe o lance em fórmula e **joga a
-figurina fora** (`$\\text{xc7!}$`, `57...xc4?`), e aí nem `peca_igual` recupera.
+7,26% e 0,00% (o p47 tem ainda um `♠`) —; no Aagaard e no p34 o modelo põe
+o lance em fórmula e **joga a figurina fora** (`$\\text{xc7!}$`, `57...xc4?`), e aí nem `peca_igual` recupera.
 Casa, número e sinais saem certos. Velocidade: ~2 s por token; 599 a 1.147
 tokens por página, de 15 a 24 minutos (o Yusupov inteiro, 541 páginas, leva 24
 minutos no nosso caminho).
+
+**OvisOCR3, medido em 2026-12-11** (mesma máquina, mesma régua; pesos
+`ATH-MaaS/OvisOCR3`, que trazem o `generation_config.json` e os prompts em
+`prompts/`; `ler ... --prompt <pesos>/prompts/document_markdown.txt
+--saida preview_ocr/ovisocr3`):
+
+| página | prosa | notação | total | `peca_igual` (notação / total) |
+|---|---|---|---|---|
+| Aagaard p30 | 0,51% | 15,90% | 5,55% | 3,56% / 1,51% |
+| Nunn p237 | 0,18% | 17,68% | 7,67% | 0,00% / 0,10% |
+| Yusupov p34 | 1,31% | 16,11% | 8,99% | 0,46% / 0,87% |
+| Yusupov p47 | 0,00% | 14,83% | 2,10% | 1,44% / 0,20% |
+| total | 0,41% | 16,27% | 5,80% | 1,31% / 0,72% |
+
+**A prosa fica melhor que a nossa no total** (0,41% contra 0,91%): o erro da
+tabela do Nunn some (a célula sai com espaço entre as linhas), e no p34 o único
+erro de prosa é um `CHAPITRE` a mais. **A figurina continua sendo o que falha**,
+agora de quatro jeitos, e nenhum dá a peça certa: no Nunn toda peça sai `♘`; no
+p34, `♠`; no Aagaard, em fórmula com `\\exists` no lugar da peça
+(`$\\exists x c7$`) e um `$\\underline{w}$`; no p47 sai figurina de verdade,
+mas trocada em série (a dama `♖`, a torre `♘`, cavalo e bispo `♂`; o rei
+certo). Fora a identidade da peça, o lance sai quase inteiro: com `peca_igual`,
+0,72% no total, abaixo dos 0,91% da produção — o que sobra é `cl` por `c1`,
+`6..f6`, o `w` do Aagaard. O limpador trata `\\exists`, `♠` e `♂` como o `♣`
+(um coringa de peça) e cola `±` ao lance; os números do OvisOCR2 acima não
+mudam com isso, salvo o `peca_igual` do p47. Velocidade igual: 599 a 1.037
+tokens, de 14 a 24 minutos por página.
 """
 from __future__ import annotations
 
@@ -115,7 +142,8 @@ def ler(args: argparse.Namespace) -> int:
     model = AutoModelForImageTextToText.from_pretrained(args.pesos, dtype=torch.bfloat16)
     model.eval()
     print(f"carregado em {time.time() - t0:.1f}s, threads {torch.get_num_threads()}", flush=True)
-    mensagens = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": PROMPT}]}]
+    prompt = args.prompt.read_text(encoding="utf-8").strip() if args.prompt else PROMPT
+    mensagens = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
     texto = processor.apply_chat_template(mensagens, tokenize=False, add_generation_prompt=True,
                                           enable_thinking=False)
     with fitz.open(args.pdf) as doc:
@@ -161,7 +189,7 @@ def sem_marcacao(md: str) -> str:
     t = re.sub(r"\$+([^$]*)\$+", lambda m: _sem_latex(m.group(1)), t)
     # A convenção da referência: o número do lance colado ao lance (`1.♘xf7`, `25...♕xc7`)
     # e a inicial colada ao sobrenome (`J.Bolbochan`); o modelo põe espaço nos dois.
-    t = re.sub(r"(?<![\w.])(\d+\.(?:\.\.)?) +(?=[♔♕♖♗♘♙♣△a-hxO])", r"\1", t)
+    t = re.sub(r"(?<![\w.])(\d+\.(?:\.\.)?) +(?=[♔♕♖♗♘♙♣♠♂△a-hxO])", r"\1", t)
     t = re.sub(r"\b([A-Z][a-z]?\.) +(?=[A-Z][a-z])", r"\1", t)
     for de, para in (("\\pm", "±"), ("\\mp", "∓"), ("\\infty", "∞"), ("\\rightarrow", "→"),
                      ("\\uparrow", "↑"), ("\\square", "□"), ("\\triangle", "△")):
@@ -176,8 +204,12 @@ def _sem_latex(formula: str) -> str:
     figurina de fora; o `\\text{}` sai, e o xeque e a avaliação voltam a colar no
     lance, como na referência (`xf7+`, `g5+!!`).
     """
-    t = re.sub(r"\\text\{([^}]*)\}", r"\1", formula)
-    t = re.sub(r"\s*([+#]|!!|\?\?|!\?|\?!|!|\?)(?=\s|$)", r"\1", t)
+    t = re.sub(r"\\(?:text|underline)\{([^}]*)\}", r"\1", formula)
+    # O OvisOCR3 escreve a peça como `\exists` e separa peça, captura e casa
+    # (`\exists x c7`): a peça vira o mesmo coringa do OvisOCR2 (`♣`) e o lance se cola.
+    t = t.replace("\\exists", "♣").replace("\\pm", "±").replace("\\mp", "∓")
+    t = re.sub(r"(?<=[♣x]) +(?=[a-h]|x)", "", t)
+    t = re.sub(r"\s*([+#±∓]|!!|\?\?|!\?|\?!|!|\?)(?=\s|$)", r"\1", t)
     return re.sub(r"\s+", " ", t).strip()
 
 
@@ -191,7 +223,7 @@ def dobrar_pecas(t: str) -> str:
     O símbolo é uma figurina de verdade (♘), e não o ♣: o `e_token_de_notacao`
     só reconhece o lance com figurina, e com o ♣ os lances iriam para a prosa.
     """
-    return re.sub("[♔♕♖♗♘♙♚♛♜♝♞♟♣△]", "♘", t)
+    return re.sub("[♔♕♖♗♘♙♚♛♜♝♞♟♣♠♂△]", "♘", t)
 
 
 def medir(args: argparse.Namespace) -> int:
@@ -241,6 +273,8 @@ def main() -> int:
     p_ler.add_argument("--dpi", type=int, default=200)
     p_ler.add_argument("--max-tokens", type=int, default=3000)
     p_ler.add_argument("--max-pixels", type=int, default=2880 * 2880)
+    p_ler.add_argument("--prompt", type=Path, help="arquivo com o prompt da tarefa (o OvisOCR3 traz os "
+                                                   "seus em prompts/; o de Markdown é document_markdown.txt)")
     p_medir = sub.add_parser("medir", help="compara o Markdown gravado com as referências")
     p_medir.add_argument("--saida", type=Path, default=SAIDA)
     p_medir.add_argument("--referencia", type=Path, default=REFERENCIA)

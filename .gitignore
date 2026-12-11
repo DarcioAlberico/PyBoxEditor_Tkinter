@@ -135,3 +135,4 @@ training_data_linhas_sintetico/
 /htmlcov/
 /coverage.xml
 preview_ocr/ovisocr2/*.txt
+preview_ocr/ovisocr3/*.txt
