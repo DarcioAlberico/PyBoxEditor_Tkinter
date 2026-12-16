@@ -473,9 +473,15 @@ class CharacterLearner:
         # **confiante** — 0,898 de mediana no `s` —, então nem o piso de
         # confiança nem a fila de revisão a pegam.
         #
-        # Isto não conserta nada sozinho, e é de propósito: as 608 mil
-        # amostras que já estão em 32x32 não voltam. O que muda é que a base
-        # para de crescer inaproveitável enquanto a entrada nova não existe.
+        # Isto não conserta nada sozinho, e é de propósito: as amostras que já
+        # estão em 32x32 não voltam. O que muda é que a base para de crescer
+        # inaproveitável enquanto a entrada nova não existe. Quantas são foi
+        # contado na PD-37, pelo cabeçalho de cada PNG (2026-12-16): de 649.012
+        # amostras, 356.211 em 32x32 e 292.801 no tamanho em que foram
+        # recortadas — quase toda a coleta antiga (`pNNNN_cNNN_*`) já guardava o
+        # recorte cru. A conta de 608 mil esticadas, que estava aqui, era o
+        # tamanho da base inteira na F107, e não o das esticadas.
+        # `scripts/medidas/medir_comite.py inventario` refaz a conta.
         img_resized = cv2.resize(img_gray, (LADO, LADO))
 
         # **O nome de origem passa quando há um**, e é a mesma lição que o
