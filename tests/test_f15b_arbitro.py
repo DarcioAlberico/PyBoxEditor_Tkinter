@@ -114,27 +114,116 @@ def test_margem_maior_corta_menos():
     assert quantos == sorted(quantos, reverse=True)
 
 
+def _cinza_por_bloco(tons=(200, 210, 220)):
+    """A faixa colada com um tom por bloco, para o árbitro saber o que o recorte traz."""
+    binaria = _faixa_colada()
+    cinza = np.zeros_like(binaria)
+    for tom, (ini, fim) in zip(tons, ((0, 20), (25, 45), (50, 70))):
+        cinza[4:26, ini:fim] = tom
+    return binaria, cinza
+
+
+def _blocos(recorte):
+    return frozenset(int(v) for v in np.unique(recorte) if v)
+
+
 def test_vale_a_menor_parte_e_nao_a_media():
     """
     Basta um pedaço sem sentido para o corte ter sido estrago. Com a média, um
-    pedaço bom encobriria o outro.
+    pedaço bom encobriria o outro. E nenhum subconjunto de cortes escapa dele:
+    todo pedaço que leva o bloco do meio é péssimo.
     """
-    class Desigual:
-        def __init__(self):
-            self.n = 0
+    def desigual(recorte):
+        blocos = _blocos(recorte)
+        if blocos == {200, 210, 220}:
+            return "x", 0.50
+        # duas partes ótimas e uma péssima: média 0,67, menor 0,05
+        return "x", 0.05 if 210 in blocos else 0.98
 
-        def __call__(self, recorte):
-            largura = np.asarray(recorte).shape[1]
-            if largura >= 70:
-                return "x", 0.50
-            self.n += 1
-            # duas partes ótimas e uma péssima: média 0,67, menor 0,05
-            return "x", 0.05 if self.n == 2 else 0.98
-
-    boxes, img = _cenario()
+    boxes, _ = _cenario()
+    binaria, cinza = _cinza_por_bloco()
     saida = BoxService.dividir_glifos_colados(
-        boxes, img, arbitro=Desigual(), imagem_cinza=img, margem=0.0)
+        boxes, binaria, arbitro=desigual, imagem_cinza=cinza, margem=0.0)
     assert len(_pedacos_do_largo(saida)) == 1
+
+
+def test_o_subconjunto_melhor_vence_o_conjunto_inteiro():
+    """
+    O "ur" colado do Xadrez Básico: o perfil acha o vale da junta e o do fundo
+    do "u". Os dois cortes davam "1", "1", "r"; só o da junta dá "u" e "r".
+    """
+    def ur(recorte):
+        blocos = _blocos(recorte)
+        if blocos == {200, 210, 220}:
+            return "?", 0.30
+        if blocos == {200, 210}:
+            return "u", 0.99
+        if blocos == {220}:
+            return "r", 0.98
+        return "1", 0.80
+
+    boxes, _ = _cenario()
+    binaria, cinza = _cinza_por_bloco()
+    saida = BoxService.dividir_glifos_colados(
+        boxes, binaria, arbitro=ur, imagem_cinza=cinza, margem=0.0)
+    pedacos = sorted(_pedacos_do_largo(saida), key=lambda b: b.x1)
+    assert len(pedacos) == 2
+    assert 45 <= pedacos[0].x2 <= 50 and pedacos[1].x2 == 70
+
+
+def test_o_subconjunto_nao_cria_corte_que_o_conjunto_inteiro_recusa():
+    """
+    O subconjunto refina, não decide: com os dois cortes a menor parte (0,40)
+    perde para o inteiro (0,50), e o box fica inteiro mesmo que o corte só da
+    junta desse 0,98. Deixá-lo decidir dobrava os erros invisíveis (21 -> 42).
+    """
+    def so_a_junta(recorte):
+        blocos = _blocos(recorte)
+        if blocos == {200, 210, 220}:
+            return "?", 0.50
+        if blocos == {200, 210}:
+            return "u", 0.99
+        if blocos == {220}:
+            return "r", 0.98
+        return "1", 0.40
+
+    boxes, _ = _cenario()
+    binaria, cinza = _cinza_por_bloco()
+    saida = BoxService.dividir_glifos_colados(
+        boxes, binaria, arbitro=so_a_junta, imagem_cinza=cinza, margem=0.0)
+    assert len(_pedacos_do_largo(saida)) == 1
+
+
+def test_cada_pedaco_e_lido_uma_vez():
+    """Provar os subconjuntos não relê pedaço: 2 cortes dão o inteiro e 5 pedaços distintos."""
+    lidos = []
+
+    def contar(recorte):
+        lidos.append(_blocos(recorte))
+        return "x", 0.9 if len(lidos) > 1 else 0.1
+
+    boxes, _ = _cenario()
+    binaria, cinza = _cinza_por_bloco()
+    BoxService.dividir_glifos_colados(
+        boxes, binaria, arbitro=contar, imagem_cinza=cinza, margem=0.0)
+    assert len(lidos) == 6
+
+
+def test_acima_do_teto_vale_so_o_conjunto_inteiro(monkeypatch):
+    """Com cortes demais, o árbitro volta ao tudo ou nada de antes."""
+    monkeypatch.setattr(BoxService, "MAX_CORTES_PROVADOS", 1)
+
+    def ur(recorte):
+        blocos = _blocos(recorte)
+        if blocos == {200, 210, 220}:
+            return "?", 0.30
+        return ("u", 0.99) if blocos == {200, 210} else ("1", 0.80)
+
+    boxes, _ = _cenario()
+    binaria, cinza = _cinza_por_bloco()
+    saida = BoxService.dividir_glifos_colados(
+        boxes, binaria, arbitro=ur, imagem_cinza=cinza, margem=0.0)
+    assert len(_pedacos_do_largo(saida)) == 3
 
 
 def test_margem_padrao_e_a_medida():
