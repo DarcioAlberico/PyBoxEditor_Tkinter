@@ -10,6 +10,7 @@ para quem chama. O nome `BoxService` chega a este módulo pelo `box_service`, lo
 classe ser montada; o `TYPE_CHECKING` abaixo existe só para o leitor e o ruff.
 """
 
+import itertools
 from typing import TYPE_CHECKING, List, Optional, Tuple
 
 import cv2
@@ -66,6 +67,11 @@ class _GeracaoMixin:
         # Antes do corte de glifo colado, e não depois: partir a linha primeiro
         # deixa cada metade com a largura certa para o separador da F1.5b medir.
         boxes = BoxService.dividir_linhas_coladas(boxes, th, escala)
+        # Antes do corte: o glifo que a digitalização partiu volta inteiro, e o
+        # separador o mede com a largura certa. Só com árbitro, que é quem diz se
+        # a união faz mais sentido que as partes.
+        if arbitro is not None and separar_colados is not False:
+            boxes = BoxService.juntar_fragmentos(boxes, img_cv, arbitro)
         if separar_colados is True or (separar_colados == "auto"
                                        and arbitro is not None):
             # Depois do merge vertical: fundir o pingo do 'i' primeiro evita
@@ -428,15 +434,36 @@ class _GeracaoMixin:
     #: é aqui que se mexe, e `medir_corte_falso.py` é quem diz quanto.
     MARGEM_ARBITRO = 0.00
 
+    #: Até quantos cortes candidatos o árbitro prova os subconjuntos deles. São 2^k - 1
+    #: partições, mas os pedaços distintos são só (k+1)(k+2)/2, e cada um é lido uma vez:
+    #: com 6 cortes, 28 leituras. Acima disto vale o conjunto inteiro, como antes.
+    MAX_CORTES_PROVADOS = 6
+
     @staticmethod
     def _cortes_endossados(imagem_cinza, box, cortes, arbitro, margem):
         """
-        O classificador confirma o corte? Devolve os cortes, ou lista vazia.
+        O classificador confirma o corte? Devolve os cortes endossados, ou lista vazia.
 
         Compara a pontuação do box inteiro com a **menor** pontuação entre as
         partes. A menor, e não a média: basta um pedaço sem sentido para o
         corte ter sido estrago, e a média deixaria um pedaço bom encobrir o
         outro.
+
+        **Endossado o corte, o árbitro escolhe quais dos cortes valem.** Até
+        17/12/2026 era tudo ou nada, e o perfil acha vale também *dentro* do
+        glifo: no Xadrez Básico o "ur" colado de "Durante" tem vale na junta e
+        outro no fundo do "u", e os dois cortes juntos davam "1", "1", "r", com a
+        menor parte a 0,87 contra o inteiro, que não é letra nenhuma. Provando os
+        subconjuntos, o corte só da junta dá "u" e "r" a 0,99 e ganha. Entre
+        partições de mesma nota fica a de mais cortes, que é a de antes: o
+        subconjunto só substitui o conjunto inteiro quando é estritamente melhor.
+
+        **O subconjunto refina um corte que já ia acontecer; não cria corte.**
+        Quem decide se o box se corta continua sendo o conjunto inteiro contra o
+        inteiro. Medido nas 13 páginas rotuladas, deixar o subconjunto também
+        *decidir* o corte subia os cortes bons de 47 para 57, mas os falsos de
+        17 para 29, e os erros que chegam ao texto sem ninguém ver
+        (`medir_corte_falso.py`) de 21 para 42.
 
         Box em negativo é positivado antes de chegar ao árbitro (F10): aqui o
         recorte sai da página em tom de cinza, e branco sobre preto é o que o
@@ -455,12 +482,34 @@ class _GeracaoMixin:
             return []
         _, p_inteiro = arbitro(recorte)
 
-        limites = [0] + list(cortes) + [largura]
-        menor = 1.0
-        for ini, fim in zip(limites, limites[1:]):
-            pedaco = recorte_de(ini, fim)
-            if pedaco.size == 0:
-                return []
-            menor = min(menor, float(arbitro(pedaco)[1]))
+        notas = {}
 
-        return list(cortes) if menor > float(p_inteiro) + margem else []
+        def nota(ini, fim):
+            if (ini, fim) not in notas:
+                pedaco = recorte_de(ini, fim)
+                notas[(ini, fim)] = (float(arbitro(pedaco)[1]) if pedaco.size
+                                     else None)
+            return notas[(ini, fim)]
+
+        def menor_parte(escolhidos):
+            limites = [0, *escolhidos, largura]
+            menor = 1.0
+            for ini, fim in zip(limites, limites[1:]):
+                valor = nota(ini, fim)
+                if valor is None:
+                    return None
+                menor = min(menor, valor)
+            return menor
+
+        cortes = list(cortes)
+        melhor = menor_parte(cortes)
+        if melhor is None or melhor <= float(p_inteiro) + margem:
+            return []
+        escolhidos = cortes
+        if len(cortes) <= BoxService.MAX_CORTES_PROVADOS:
+            for k in range(len(cortes) - 1, 0, -1):
+                for sub in itertools.combinations(cortes, k):
+                    valor = menor_parte(sub)
+                    if valor is not None and valor > melhor:
+                        melhor, escolhidos = valor, list(sub)
+        return escolhidos

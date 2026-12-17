@@ -81,6 +81,10 @@ def segmentar(imagem, modo, arbitro=None, margem=None, fator=None):
         # O código de verdade, não uma cópia dele: foi uma cópia divergente
         # que deixou a F1.5 medir uma coisa e a aplicação fazer outra.
         extra = {} if fator is None else {"fator_largo": fator}
+        if modo == "arbitrado":
+            # Espelha `generate_boxes_opencv`: com árbitro, a junção dos
+            # fragmentos vem antes do corte (17/12/2026).
+            pais = BoxService.juntar_fragmentos(pais, arr, arbitro)
         filhos = BoxService.dividir_glifos_colados(
             pais, th,
             arbitro=(arbitro if modo == "arbitrado" else None),

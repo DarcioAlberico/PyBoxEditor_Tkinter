@@ -343,6 +343,96 @@ class _DivisaoMixin:
 
         return saida
 
+    #: A folga, em pixels, entre dois vizinhos da linha para a junção os provar: o braço solto
+    #: do "v" do Xadrez Básico encosta no resto da letra (vão 0); o par de aspas fica a 1 ou 2.
+    VAO_DE_FRAGMENTO = 2
+    #: Um dos dois precisa ter menos que esta fração da área mediana dos boxes da linha: é o
+    #: que separa o fragmento de duas letras inteiras encostadas.
+    AREA_DE_FRAGMENTO = 0.5
+    #: A pior das duas leituras tem de ficar abaixo disto. Duas peças que a rede lê bem são
+    #: dois caracteres, e juntar um "r" e um "n" que leem 0,95 num "m" é o erro clássico.
+    FRAGMENTO_FRACO = 0.90
+    #: A união precisa ler ao menos isto, além de vencer a pior das partes.
+    UNIAO_MINIMA = 0.80
+
+    @staticmethod
+    def juntar_fragmentos(boxes: List[BoxEntry], imagem_cinza: np.ndarray, arbitro,
+                          margem: float = None, fator_largo: float = 1.6
+                          ) -> List[BoxEntry]:
+        """
+        Junta o glifo que a digitalização partiu em pedaços lado a lado.
+
+        É a pergunta do `dividir_glifos_colados` ao contrário: lá, as partes
+        fazem mais sentido que o todo? Aqui, o todo faz mais sentido que as
+        partes? No Xadrez Básico (17/12/2026), escaneado em 1 bit, o traço fino
+        do braço direito do "v" some **na própria imagem de 600 dpi**, e a letra
+        chega em duas manchas: "livre" saía "li'□re", "vantagem" saía
+        "'□antagem". Os pedaços não se tocam, então o merge vertical, que junta
+        o pingo do "i" pela sobreposição em x, não os vê.
+
+        Só prova o par que tem cara de fragmento, para não perguntar ao
+        classificador por toda letra encostada: vizinhos na linha, a até
+        `VAO_DE_FRAGMENTO` px, um deles pequeno (`AREA_DE_FRAGMENTO`) e um deles
+        lido fraco (`FRAGMENTO_FRACO`). Junta se a união lê ao menos
+        `UNIAO_MINIMA`, vence a pior das partes pela margem do árbitro e não
+        fica larga a ponto de o separador de colados a querer cortar de novo.
+        Encadeia: o "v" que juntou pode juntar com o pedaço seguinte.
+        """
+        if not boxes or arbitro is None or imagem_cinza is None:
+            return boxes
+        margem = BoxService.MARGEM_ARBITRO if margem is None else margem
+        referencia = BoxService._largura_de_referencia(boxes)
+        notas = {}
+
+        def ler(b):
+            chave = (b.x1, b.y1, b.x2, b.y2, bool(getattr(b, "negativo", False)))
+            if chave not in notas:
+                pedaco = imagem_cinza[b.y1:b.y2, b.x1:b.x2]
+                if pedaco.size and getattr(b, "negativo", False):
+                    pedaco = negativo.positivar(pedaco)
+                char, valor = arbitro(pedaco) if pedaco.size else ("", 0.0)
+                notas[chave] = (char, float(valor) if char else 0.0)
+            return notas[chave]
+
+        def juntos(a, c, area_mediana, largura_maxima):
+            if getattr(a, "angulo", 0) or getattr(c, "angulo", 0):
+                return None
+            if bool(getattr(a, "negativo", False)) != bool(getattr(c, "negativo", False)):
+                return None
+            if abs(c.x1 - a.x2) > BoxService.VAO_DE_FRAGMENTO:
+                return None
+            menor_area = min((a.x2 - a.x1) * (a.y2 - a.y1), (c.x2 - c.x1) * (c.y2 - c.y1))
+            if menor_area >= BoxService.AREA_DE_FRAGMENTO * area_mediana:
+                return None
+            uniao = BoxEntry("", min(a.x1, c.x1), min(a.y1, c.y1), max(a.x2, c.x2),
+                             max(a.y2, c.y2), negativo=a.negativo)
+            if uniao.x2 - uniao.x1 > largura_maxima:
+                return None
+            pior = min(ler(a)[1], ler(c)[1])
+            if pior >= BoxService.FRAGMENTO_FRACO:
+                return None
+            char, valor = ler(uniao)
+            if not char or valor < BoxService.UNIAO_MINIMA or valor <= pior + margem:
+                return None
+            return uniao
+
+        saida = []
+        for linha in BoxService._linhas(boxes):
+            linha = sorted(linha, key=lambda b: (b.x1, b.y1))
+            areas = sorted((b.x2 - b.x1) * (b.y2 - b.y1) for b in linha)
+            area_mediana = areas[len(areas) // 2]
+            atual = linha[0]
+            for prox in linha[1:]:
+                largura_maxima = referencia[id(prox)] * fator_largo
+                uniao = juntos(atual, prox, area_mediana, largura_maxima)
+                if uniao is None:
+                    saida.append(atual)
+                    atual = prox
+                else:
+                    atual = uniao
+            saida.append(atual)
+        return saida
+
     #: Altura, em escalas de texto, acima da qual um box não é um caractere e
     #: sim duas linhas grudadas. Medido nas 10 páginas rotuladas: 109 boxes
     #: passam de 1,6 escalas, e o corte por vale de linha acha **todos** os 71
