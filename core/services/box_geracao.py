@@ -66,6 +66,11 @@ class _GeracaoMixin:
         # Antes do corte de glifo colado, e não depois: partir a linha primeiro
         # deixa cada metade com a largura certa para o separador da F1.5b medir.
         boxes = BoxService.dividir_linhas_coladas(boxes, th, escala)
+        # Antes do corte: o glifo que a digitalização partiu volta inteiro, e o
+        # separador o mede com a largura certa. Só com árbitro, que é quem diz se
+        # a união faz mais sentido que as partes.
+        if arbitro is not None and separar_colados is not False:
+            boxes = BoxService.juntar_fragmentos(boxes, img_cv, arbitro)
         if separar_colados is True or (separar_colados == "auto"
                                        and arbitro is not None):
             # Depois do merge vertical: fundir o pingo do 'i' primeiro evita
