@@ -207,6 +207,41 @@ def test_a_segunda_passada_nao_inventa_tabuleiro_em_pagina_de_texto():
                               binaria=binaria) == []
 
 
+def _letras_coladas(pagina, x=200, y=400):
+    """O "ryt" de título em negrito: três letras que se tocam numa mancha só, quase quadrada.
+
+    É o caso da p. 10 do *A Matter of Endgame Technique* (Aagaard), desenhado aqui com a
+    fonte do OpenCV: cada letra entra antes de a anterior acabar. Devolve a caixa da mancha.
+    """
+    fonte = cv2.FONT_HERSHEY_DUPLEX
+    for letra in "ryt":
+        (largura, _a), _b = cv2.getTextSize(letra, fonte, 5, 14)
+        cv2.putText(pagina, letra, (x, y), fonte, 5, 0, 14)
+        x += int(largura * 0.7)
+    total, _r, medidas, _c = cv2.connectedComponentsWithStats((pagina < 128).astype(np.uint8), 8)
+    assert total == 2, "as letras precisam formar uma mancha só"
+    x1, y1, largura, altura = (int(v) for v in medidas[1][:4])
+    return BoxEntry("", x1, y1, x1 + largura, y1 + altura)
+
+
+def test_letras_coladas_de_titulo_nao_viram_tabuleiro():
+    """A primeira passada também passa pela peneira do xadrez quando há imagem.
+
+    Grande e quase quadrada, a mancha passa na forma, e o descarte a tira do texto: sem a
+    imagem ela continua saindo como diagrama, que era o que acontecia com ela.
+    """
+    pagina = _pagina()
+    mancha = _letras_coladas(pagina)
+    assert diagrama._quadrado_grande(mancha.width, mancha.height,
+                                     ESCALA * diagrama.MINIMO_EM_CARACTERES)
+    binaria = cv2.threshold(pagina, 200, 255, cv2.THRESH_BINARY_INV)[1]
+
+    assert diagrama.localizar([mancha], [mancha], escala=ESCALA) == [
+        (mancha.x1, mancha.y1, mancha.x2, mancha.y2)]
+    assert diagrama.localizar([mancha], [mancha], escala=ESCALA,
+                              imagem=pagina, binaria=binaria) == []
+
+
 def test_o_tabuleiro_que_ja_era_contorno_externo_nao_sai_em_dobro():
     pagina = _pagina()
     caixa = _colar(pagina, _tabuleiro(), 120, 200)

@@ -505,6 +505,18 @@ def localizar(boxes: Sequence[BoxEntry],
     É a mesma armadilha que `descartar_blocos_nao_texto` documenta desde a F11,
     com a mesma saída: quem tem a imagem passa `preprocess.escala_de_texto`, que
     pesa por tinta e não desaba. `ler_pagina` passa.
+
+    **Com a imagem, a primeira passada também passa pela peneira do xadrez**
+    (`PISO_DO_XADREZ`), como as outras duas já passavam. Forma não basta: no
+    título da p. 10 do *A Matter of Endgame Technique* (Aagaard), em negrito e
+    corpo grande, o "ryt" de "everything" é uma mancha só de 132x128 px. A página
+    tem 19 px de caractere, o mínimo é 114, a proporção é 1,03, e o descarte a
+    tira do texto por ser grande: virava diagrama, lido como um tabuleiro cheio
+    de torres. A nota de xadrez dela é 1,9. Nas 21 páginas do gabarito
+    (`tests/dados/paginas_com_diagrama.txt`), os 44 tabuleiros que esta passada
+    acha têm de 20,0 a 124,7, e o `medir_rotulos.py` dá o mesmo antes e depois
+    (46 de 50 achados, nenhum inventado). Sem a imagem, a passada fica só na
+    forma, como era.
     """
     from core.services.box_service import BoxService
 
@@ -520,9 +532,13 @@ def localizar(boxes: Sequence[BoxEntry],
         escala = alturas[len(alturas) // 2]
     minimo = max(1, escala) * MINIMO_EM_CARACTERES
 
+    arr = None if imagem is None else np.asarray(imagem)
     saida = []
     for b in descartados:
         if not _quadrado_grande(b.width, b.height, minimo):
+            continue
+        if arr is not None and pontuacao_de_tabuleiro(
+                arr[b.y1:b.y2, b.x1:b.x2]) < PISO_DO_XADREZ:
             continue
         saida.append((b.x1, b.y1, b.x2, b.y2))
     saida.extend(_aninhados(imagem, binaria, minimo, saida))
