@@ -87,7 +87,13 @@ class OpcoesDeExportacao:
     #: Combina engines independentes nas faixas de fallback. O consenso e
     #: conservador: sem apoio minimo, a cadeia propria permanece e a linha
     #: entra na revisao, em vez de uma engine isolada substituir o texto.
-    usar_ensemble: bool = False
+    #: **Ligado por padrão desde 2026-12-19, a pedido do usuário** (PD-37): no
+    #: corpus, o CER foi de 0,99% a 0,93% e os erros sem marca de 13 a 10, pelo
+    #: dobro do tempo (38 s → 82 s nas 4 páginas). Sem o PaddleOCR, o motor que
+    #: falta só aparece na fila das linhas em que os outros já discordam.
+    #: `OpcoesDeLeitura` do core continua desligado: a régua e o AbbyChessCraft
+    #: não mudam.
+    usar_ensemble: bool = True
     minimo_consenso: int = 2
     #: Ler da camada do PDF as páginas nascidas digitais (F110) — ligado por
     #: padrão, porque a régua (`pdf_nativo.avaliar_pagina`) só aceita a camada
@@ -134,7 +140,7 @@ class OpcoesDeExportacao:
         if not isinstance(opcoes.ler_camada, bool):
             opcoes.ler_camada = True
         if not isinstance(opcoes.usar_ensemble, bool):
-            opcoes.usar_ensemble = False
+            opcoes.usar_ensemble = True
         try:
             opcoes.minimo_consenso = max(2, int(opcoes.minimo_consenso))
         except (TypeError, ValueError):

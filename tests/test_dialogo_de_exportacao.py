@@ -81,7 +81,8 @@ def test_a_caixa_abre_pronta_para_exportar_com_o_padrao(tmp_path):
         assert opcoes.coordenadas is False
         assert opcoes.reparar is False and opcoes.coletar is False
         assert opcoes.modelo_de_linha is False
-        assert opcoes.usar_ensemble is False
+        # O consenso de motores é ligado por padrão desde a PD-37 (2026-12-19).
+        assert opcoes.usar_ensemble is True
 
 
 def test_as_escolhas_atravessam_o_formulario(tmp_path):
@@ -95,7 +96,7 @@ def test_as_escolhas_atravessam_o_formulario(tmp_path):
         x.var_idioma.set("pt")
         x.var_coordenadas.set("livro")
         x.var_reparar.set(True)
-        x.var_ensemble.set(True)
+        x.var_ensemble.set(False)
         x.var_coletar.set(True)
         x.var_teto.set("250")
         x.var_embutir.set(True)
@@ -110,7 +111,7 @@ def test_as_escolhas_atravessam_o_formulario(tmp_path):
         assert opcoes.idioma == "pt"
         assert opcoes.coordenadas == livro.COMO_NO_LIVRO
         assert opcoes.reparar and opcoes.coletar and opcoes.teto == 250
-        assert opcoes.usar_ensemble is True
+        assert opcoes.usar_ensemble is False
         assert opcoes.embutir_fonte and opcoes.diagramas_no_arquivo == "fonte"
         assert opcoes.moldura == "dupla" and opcoes.cantos == "arredondado"
         assert opcoes.corpo_pt == 20.0
@@ -275,6 +276,16 @@ def test_preferencia_do_ensemble_e_serializavel_e_tem_consenso_minimo(tmp_path):
 
     assert recuperada.usar_ensemble is True
     assert recuperada.minimo_consenso == 2
+
+
+def test_o_consenso_ligado_por_padrao_respeita_quem_o_desligou():
+    """O padrão novo vale para quem nunca escolheu; quem desmarcou a caixa continua sem ele,
+    e um valor que não é booleano volta ao padrão, que agora é ligado."""
+    assert OpcoesDeExportacao().usar_ensemble is True
+    assert OpcoesDeExportacao.de_settings({}).usar_ensemble is True
+    desligada = OpcoesDeExportacao(usar_ensemble=False).para_settings()
+    assert OpcoesDeExportacao.de_settings(desligada).usar_ensemble is False
+    assert OpcoesDeExportacao.de_settings({"usar_ensemble": "sim"}).usar_ensemble is True
 
 
 # ----------------------------------------------------------------------
