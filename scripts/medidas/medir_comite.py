@@ -208,7 +208,7 @@ def itens_da_pagina(lida, referencia: str) -> list[dict]:
     return itens
 
 
-def medir_corpus(manifesto: Path) -> int:
+def medir_corpus(manifesto: Path, ensemble: bool = False) -> int:
     from core import livro
     from core.rodada import (_leitores_da_regua, _ler_referencia, _opcoes_da_regua,
                              paginas_do_manifesto)
@@ -222,7 +222,7 @@ def medir_corpus(manifesto: Path) -> int:
     ocr = OCRService()
     paginas = {}
     for pagina in paginas_do_manifesto(manifesto):
-        opcoes = _opcoes_da_regua(pagina["idioma"], service)
+        opcoes = _opcoes_da_regua(pagina["idioma"], service, ensemble=ensemble)
         classificar, ler, ler_faixa = _leitores_da_regua(service, ocr, opcoes)
         numero = pagina["page_index"] - pagina["page_index_base"]
         lida = next(iter(livro.extrair(str(pagina["pdf"]), classificar, paginas=[numero],
@@ -371,12 +371,14 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="medida", required=True)
     corpus = sub.add_parser("corpus", help="erro silencioso no corpus, por domínio e origem")
     corpus.add_argument("--manifesto", type=Path, default=RAIZ / "benchmarks" / "corpus_v2.json")
+    corpus.add_argument("--usar-ensemble", action="store_true",
+                        help="as faixas de fallback pelo consenso de Tesseract, EasyOCR e PaddleOCR")
     sub.add_parser("glifo", help="três pesos votando nas páginas rotuladas")
     inventario = sub.add_parser("inventario", help="os recortes da base de treino")
     inventario.add_argument("--pasta", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.medida == "corpus":
-        return medir_corpus(args.manifesto)
+        return medir_corpus(args.manifesto, args.usar_ensemble)
     if args.medida == "glifo":
         return medir_glifo()
     from config.paths import pasta_de_treino
