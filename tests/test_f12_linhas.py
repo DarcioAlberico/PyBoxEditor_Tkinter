@@ -289,5 +289,72 @@ def test_a_letra_alta_e_a_mediana_da_faixa():
     assert BoxService.altura_da_letra_alta(baixas + altas[:3], ESCALA_DO_X) is None
 
 
+# ----------------------------------------------------------------------
+# A linha do box: a letra de título é grande para a página, não para a linha
+# ----------------------------------------------------------------------
+
+TITULO = 73          # o "a" de "have" no título da p. 9 do Aagaard, com a escala em 19
+
+
+def _a_de_titulo():
+    """Um "a" de título em negrito: a barra de cima e a barriga, ligadas por uma haste fina.
+    É o vale do perfil que o corte de duas linhas toma pelo vão entre linhas."""
+    bin_ = np.zeros((TITULO + 10, 400), np.uint8)
+    bin_[0:24, 10:59] = 255                        # a barra de cima
+    bin_[24:34, 50:59] = 255                       # a haste fina à direita
+    bin_[34:TITULO, 10:59] = 255                   # a barriga
+    return bin_, BoxEntry("", 10, 0, 59, TITULO)
+
+
+def _linha_de_titulo(n=6, x0=70):
+    """As outras letras do título, da mesma altura do "a"."""
+    return [BoxEntry("", x0 + 55 * k, 0, x0 + 55 * k + 50, TITULO) for k in range(n)]
+
+
+def test_a_letra_de_titulo_nao_e_partida():
+    """No Aagaard (p. 9), o "a" de "have" saía em dois pedaços sem leitura: 73 px passa do
+    piso da página (escala 19), mas é a altura das letras da linha dele."""
+    bin_, a = _a_de_titulo()
+
+    saida = BoxService.dividir_linhas_coladas([a] + _linha_de_titulo(), bin_, ESCALA_DO_X)
+
+    assert saida[0] == a
+
+
+def test_sem_linha_para_medir_a_letra_de_titulo_ainda_e_partida():
+    """A regra de antes, que o teste de cima desliga: sozinho, o "a" é cortado no vale."""
+    bin_, a = _a_de_titulo()
+
+    saida = BoxService.dividir_linhas_coladas([a], bin_, ESCALA_DO_X)
+
+    assert len(saida) == 2
+
+
+def test_duas_linhas_coladas_no_meio_do_texto_ainda_sao_partidas():
+    """As letras da linha em volta são do tamanho do x: o box de duas linhas passa de
+    `ACIMA_DA_LINHA` vezes elas."""
+    bin_ = np.zeros((120, 600), np.uint8)
+    bin_[0:ASCENDENTE, 10:40] = 255
+    bin_[ASCENDENTE + 20:2 * ASCENDENTE + 20, 10:40] = 255
+    bin_[ASCENDENTE:ASCENDENTE + 20, 22:25] = 255
+    box = BoxEntry("", 10, 0, 40, 2 * ASCENDENTE + 20)
+    de_cima = [BoxEntry("", 60 + 22 * k, 13, 78 + 22 * k, ASCENDENTE) for k in range(8)]
+    de_baixo = [BoxEntry("", 60 + 22 * k, 65, 78 + 22 * k, 84) for k in range(8)]
+
+    saida = BoxService.dividir_linhas_coladas([box] + de_cima + de_baixo, bin_, ESCALA_DO_X)
+
+    assert len([b for b in saida if b.x1 == 10]) == 2
+
+
+def test_a_altura_da_linha_e_a_mediana_dos_vizinhos_na_faixa():
+    _bin, a = _a_de_titulo()
+    longe = BoxEntry("", 5000, 0, 5050, 10)                 # fora do alcance
+    fora_da_faixa = BoxEntry("", 70, 200, 120, 210)         # outra linha
+
+    assert BoxService.altura_da_linha(a, _linha_de_titulo() + [longe, fora_da_faixa],
+                                      ESCALA_DO_X) == TITULO
+    assert BoxService.altura_da_linha(a, _linha_de_titulo(n=2), ESCALA_DO_X) is None
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))

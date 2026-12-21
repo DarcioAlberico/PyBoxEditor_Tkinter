@@ -435,6 +435,25 @@ def test_nao_descarta_travessao_nem_letra_alta():
     assert travessao in saida and alto in saida
 
 
+def test_nao_descarta_letras_grandes_de_titulo_coladas():
+    """
+    O "ryt" de "everything" (Aagaard, p. 9): três letras de título coladas, 132x128 com o
+    texto da página em 19 px. Passa de quatro alturas nos dois eixos, mas é só 1,75 vez as
+    letras da linha dele, e o diagrama é 20 vezes as da sua.
+    """
+    texto = [BoxEntry("", i * 25, 600, i * 25 + 15, 619) for i in range(40)]
+    titulo = [BoxEntry("", 100 + 55 * k, 15, 150 + 55 * k, 88) for k in range(6)]
+    ryt = BoxEntry("", 440, 0, 572, 128)
+    tabuleiro = BoxEntry("", 100, 700, 580, 1179)
+    ao_lado = [BoxEntry("", 620 + i * 25, 900, 635 + i * 25, 919) for i in range(10)]
+
+    saida = BoxService.descartar_blocos_nao_texto(texto + titulo + [ryt, tabuleiro] + ao_lado,
+                                                  escala=19)
+
+    assert ryt in saida
+    assert tabuleiro not in saida
+
+
 def test_descarte_precisa_de_amostra_para_a_mediana():
     """
     Com poucos boxes a mediana não diz o tamanho do texto.
