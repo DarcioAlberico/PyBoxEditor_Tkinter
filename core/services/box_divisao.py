@@ -354,6 +354,28 @@ class _DivisaoMixin:
     FRAGMENTO_FRACO = 0.90
     #: A união precisa ler ao menos isto, além de vencer a pior das partes.
     UNIAO_MINIMA = 0.80
+    #: A peça menor começa na altura da maior: o topo dela fica a até esta fração da altura
+    #: da maior, para cima ou para baixo. O pedaço de letra partida está no corpo da letra
+    #: (o braço do "v", as aspas lado a lado); a pontuação encostada não. A vírgula e o ponto
+    #: ficam embaixo, o hífen no meio, o apóstrofo acima.
+    #:
+    #: **Medido nas junções de 21/12/2026.** No Aagaard (*A Matter of Endgame Technique*,
+    #: p. 1 a 10) eram 19, e esta regra recusa 17: 16 eram pontuação grudada na letra
+    #: ("all-time" saía "alLtime", "it," saía "ib", "don't" saía "dont") e uma, o "is" de
+    #: "bishop", duas letras inteiras. O topo da peça menor fica de 0,36 a 0,74 da altura da
+    #: maior para baixo, ou de 0,48 a 0,72 para cima. As duas que ficam são as aspas e o "se"
+    #: de "beset" lido "e", que esta regra não pega. No Xadrez Básico (15 páginas), das 100
+    #: junções, as 94 do "v" partido, do "A" e do "M" partidos e das aspas ficam de -0,14 a
+    #: 0,08; as 6 recusadas são o ponto, a vírgula, o travessão e a aspa grudados na letra, e o
+    #: "al" de "valor".
+    TOPO_DO_FRAGMENTO = 0.25
+
+    @staticmethod
+    def _no_corpo_da_letra(a: BoxEntry, c: BoxEntry) -> bool:
+        """A peça menor dos dois começa na altura da maior (`TOPO_DO_FRAGMENTO`)."""
+        menor, maior = sorted((a, c), key=lambda b: (b.x2 - b.x1) * (b.y2 - b.y1))
+        altura = max(1, maior.y2 - maior.y1)
+        return abs(menor.y1 - maior.y1) <= BoxService.TOPO_DO_FRAGMENTO * altura
 
     @staticmethod
     def juntar_fragmentos(boxes: List[BoxEntry], imagem_cinza: np.ndarray, arbitro,
@@ -372,8 +394,9 @@ class _DivisaoMixin:
 
         Só prova o par que tem cara de fragmento, para não perguntar ao
         classificador por toda letra encostada: vizinhos na linha, a até
-        `VAO_DE_FRAGMENTO` px, um deles pequeno (`AREA_DE_FRAGMENTO`) e um deles
-        lido fraco (`FRAGMENTO_FRACO`). Junta se a união lê ao menos
+        `VAO_DE_FRAGMENTO` px, um deles pequeno (`AREA_DE_FRAGMENTO`) e começando
+        na altura do outro (`TOPO_DO_FRAGMENTO`, que deixa de fora a pontuação
+        encostada), e um deles lido fraco (`FRAGMENTO_FRACO`). Junta se a união lê ao menos
         `UNIAO_MINIMA`, vence a pior das partes pela margem do árbitro e não
         fica larga a ponto de o separador de colados a querer cortar de novo.
         Encadeia: o "v" que juntou pode juntar com o pedaço seguinte.
@@ -403,6 +426,8 @@ class _DivisaoMixin:
                 return None
             menor_area = min((a.x2 - a.x1) * (a.y2 - a.y1), (c.x2 - c.x1) * (c.y2 - c.y1))
             if menor_area >= BoxService.AREA_DE_FRAGMENTO * area_mediana:
+                return None
+            if not BoxService._no_corpo_da_letra(a, c):
                 return None
             uniao = BoxEntry("", min(a.x1, c.x1), min(a.y1, c.y1), max(a.x2, c.x2),
                              max(a.y2, c.y2), negativo=a.negativo)
