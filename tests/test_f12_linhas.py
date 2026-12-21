@@ -225,5 +225,69 @@ def test_geracao_completa_nao_deixa_box_de_duas_linhas():
     assert not [b for b in boxes if b.height > mediana * 2.5]
 
 
+# ----------------------------------------------------------------------
+# A letra alta (Aagaard, A Matter of Endgame Technique, p. 10)
+# ----------------------------------------------------------------------
+
+#: A página do Aagaard: a escala é a altura do x (19 px) e as ascendentes
+#: medem 32, mais de 1,6 escalas.
+ESCALA_DO_X = 19
+ASCENDENTE = 32
+
+
+def _letras_altas(n=12, x0=200):
+    """Boxes de ascendente da página (h, d, l), que dão a medida da letra alta."""
+    return [BoxEntry("", x0 + 20 * k, 0, x0 + 20 * k + 15, ASCENDENTE) for k in range(n)]
+
+
+def _h_de_haste_fina():
+    """Um 'h': o bico em cima, a haste sozinha até o x e o corpo inteiro no x. É o bico
+    (ou a barra do T) que faz da haste um vale no perfil."""
+    bin_ = np.zeros((60, 120), np.uint8)
+    bin_[0:3, 10:22] = 255                                  # o bico
+    bin_[0:ASCENDENTE, 10:14] = 255                         # a haste, de cima a baixo
+    bin_[ASCENDENTE - ESCALA_DO_X:ASCENDENTE, 10:30] = 255  # o corpo do x
+    return bin_, BoxEntry("", 10, 0, 30, ASCENDENTE)
+
+
+def test_a_ascendente_nao_perde_o_topo():
+    """O 'h' de 32 px passava de 1,6 escalas, a haste era um vale e o topo ia fora como
+    lasca: o `Th` virava `m`, o `fi` virava `h`. Com a letra alta medida, fica inteiro."""
+    bin_, h = _h_de_haste_fina()
+
+    saida = BoxService.dividir_linhas_coladas([h] + _letras_altas(), bin_, ESCALA_DO_X)
+
+    assert saida[0] == h
+
+
+def test_sem_letras_altas_para_medir_fica_o_piso_de_antes():
+    bin_, h = _h_de_haste_fina()
+
+    saida = BoxService.dividir_linhas_coladas([h], bin_, ESCALA_DO_X)
+
+    assert saida[0].y1 > h.y1                  # o comportamento de antes: o topo sai
+
+
+def test_duas_linhas_ainda_sao_partidas_com_a_letra_alta_medida():
+    bin_ = np.zeros((120, 400), np.uint8)
+    bin_[0:ASCENDENTE, 10:40] = 255                  # linha de cima
+    bin_[ASCENDENTE + 20:2 * ASCENDENTE + 20, 10:40] = 255   # linha de baixo
+    bin_[ASCENDENTE:ASCENDENTE + 20, 22:25] = 255    # a ponte fina
+    box = BoxEntry("", 10, 0, 40, 2 * ASCENDENTE + 20)
+
+    saida = BoxService.dividir_linhas_coladas([box] + _letras_altas(), bin_, ESCALA_DO_X)
+
+    assert len([b for b in saida if b.x1 == 10]) == 2
+
+
+def test_a_letra_alta_e_a_mediana_da_faixa():
+    baixas = [BoxEntry("", 0, 0, 10, ESCALA_DO_X) for _ in range(30)]
+    altas = _letras_altas() + [BoxEntry("", 0, 0, 10, 34)]
+    linhas = [BoxEntry("", 0, 0, 10, 70)]               # duas linhas: fora da faixa
+
+    assert BoxService.altura_da_letra_alta(baixas + altas + linhas, ESCALA_DO_X) == ASCENDENTE
+    assert BoxService.altura_da_letra_alta(baixas + altas[:3], ESCALA_DO_X) is None
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))

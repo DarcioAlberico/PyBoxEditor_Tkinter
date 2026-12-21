@@ -460,6 +460,57 @@ class _DivisaoMixin:
     #: caractere.
     PECA_MINIMA_DE_LINHA = 1.0
 
+    #: O box de duas linhas também passa da **letra alta da página** (h, d, l,
+    #: T, f), e não só de 1,6 escalas: acima de `ACIMA_DA_LETRA_ALTA` vezes
+    #: ela, e nunca abaixo do piso de antes.
+    #:
+    #: **A escala é a altura do x, e a letra alta não é 1,6 dela em toda
+    #: fonte.** No *A Matter of Endgame Technique* do Aagaard (p. 10) a escala
+    #: dá 19 px e as ascendentes medem 31 a 35 — 1,63 a 1,84 escalas. O `h`
+    #: passava do piso, a haste dele é um vale no perfil (uma haste de tinta
+    #: contra a linha inteira do x), e o topo, mais curto que um caractere, ia
+    #: fora como lasca. Na página eram 240 boxes aparados: o `Th` virava `m`,
+    #: o `fi` virava `h` ou nada, o `f` virava `r`, o `i` sem pingo `1`, o `y`
+    #: sem rabo `v`. A rede lê o inteiro certo (1,00); o toco não.
+    #:
+    #: E não é do livro, é da página: a escala é a mediana ponderada pela
+    #: tinta (`preprocess.escala_de_texto`), e na pg100 rotulada do mesmo livro
+    #: ela sobe o bastante para o piso passar das ascendentes. Por isso a letra
+    #: alta é medida na página, e não fixada.
+    #:
+    #: Medido, com a rede lendo cada box contra o gabarito:
+    #:
+    #:     18 páginas rotuladas     certos 13.506 → 13.508, aparados 74 → 72,
+    #:                              casados, espúrios e perdidos iguais
+    #:     Aagaard p. 10, 11, 12    ~700 boxes voltam inteiros; m→Th 28, h→fi 16,
+    #:                              r→f 12, 1→i 5, tr→fr 4, v→y 2 e outros, nenhuma
+    #:                              leitura certa ficou errada
+    #:     Aagaard p. 13, 20, 30,   nada muda
+    #:     50 e 100
+    #:
+    #: 1,1, 1,2 e 1,3 dão o mesmo nas páginas rotuladas; 1,2 fica no meio, com
+    #: folga para o `j` e o parêntese, que passam da ascendente.
+    ACIMA_DA_LETRA_ALTA = 1.2
+
+    #: A faixa, em escalas, em que um box conta como letra alta: acima do x
+    #: com folga (o `o` com overshoot não entra) e abaixo de duas linhas.
+    FAIXA_DA_LETRA_ALTA = (1.25, 2.2)
+
+    #: Com menos letras altas que isto, a medida não vale e fica o piso de antes.
+    MINIMO_DE_LETRAS_ALTAS = 10
+
+    @staticmethod
+    def altura_da_letra_alta(boxes: List[BoxEntry], escala: float) -> Optional[float]:
+        """A mediana das alturas dos boxes da faixa da letra alta (ascendentes,
+        maiúsculas, `i` com pingo), ou `None` quando há poucos para medir."""
+        baixo, alto = BoxService.FAIXA_DA_LETRA_ALTA
+        alturas = [b.height for b in boxes
+                   if not getattr(b, "angulo", 0)
+                   and baixo * escala <= b.height <= alto * escala]
+        if len(alturas) < BoxService.MINIMO_DE_LETRAS_ALTAS:
+            return None
+        return float(np.median(alturas))
+
     @staticmethod
     def dividir_linhas_coladas(boxes: List[BoxEntry], imagem_bin: np.ndarray,
                                escala: int,
@@ -497,6 +548,9 @@ class _DivisaoMixin:
             return boxes
 
         piso = escala * BoxService.ALTURA_DUAS_LINHAS
+        letra_alta = BoxService.altura_da_letra_alta(boxes, escala)
+        if letra_alta is not None:
+            piso = max(piso, letra_alta * BoxService.ACIMA_DA_LETRA_ALTA)
         teto = escala * BoxService.ALTURA_MAXIMA_DE_CORTE
         vale_minimo = max(3, int(escala * 0.4))
         peca_minima = escala * BoxService.PECA_MINIMA_DE_LINHA
