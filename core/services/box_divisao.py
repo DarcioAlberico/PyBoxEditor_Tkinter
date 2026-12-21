@@ -524,6 +524,50 @@ class _DivisaoMixin:
     #: Com menos letras altas que isto, a medida não vale e fica o piso de antes.
     MINIMO_DE_LETRAS_ALTAS = 10
 
+    #: O box de duas linhas grudadas é bem mais alto que **as letras da linha dele**: acima
+    #: de `ACIMA_DA_LINHA` vezes a mediana das alturas dos boxes em volta (`altura_da_linha`).
+    #: A escala e a letra alta são da página, e o título não é do tamanho da página.
+    #:
+    #: **Medido em 21/12/2026: o corte partia letra de título, e não duas linhas.** Nas 13
+    #: páginas rotuladas o corte age em 6 boxes. Os dois que eram duas linhas de verdade
+    #: medem 3,74 e 11,5 vezes a linha. Os outros quatro, de 1,39 a 1,67, são o "h", o "d" e
+    #: o "h" de "handle the" e o rei de "10...Kh8", no negrito do Grandmaster versus Amateur.
+    #: No Aagaard (*A Matter of Endgame Technique*), de 0,88 a 2,0: o "a", o "v" e o "e" do
+    #: título "You don't have to read everything!" (p. 9; o "a" saía em dois pedaços sem
+    #: leitura), o "TT" de "A MATTER OF" (p. 2), o "l" e o "h" de "deal with" (p. 10) e o
+    #: "j" de "justification", com o pingo e a perna.
+    #:
+    #: Duas linhas grudadas medem ao menos o passo entre as linhas mais a altura do x, que
+    #: é perto de 3 vezes a letra da linha. 2,5 fica entre o "j" (2,0) e o 3,74.
+    ACIMA_DA_LINHA = 2.5
+    #: Os boxes da linha em volta: com o centro na faixa de altura do box, a até este
+    #: tanto de escalas do centro dele na horizontal.
+    ALCANCE_DA_LINHA = 12
+    #: Com menos vizinhos que isto a linha não se mede, e vale a regra de antes.
+    MINIMO_DE_VIZINHOS_DA_LINHA = 3
+
+    @staticmethod
+    def altura_da_linha(box: BoxEntry, boxes: List[BoxEntry], escala: float
+                        ) -> Optional[float]:
+        """A mediana das alturas dos boxes da linha em volta de `box` (`ALCANCE_DA_LINHA`),
+        ou `None` com menos de `MINIMO_DE_VIZINHOS_DA_LINHA` deles."""
+        meio = (box.x1 + box.x2) / 2
+        alcance = BoxService.ALCANCE_DA_LINHA * escala
+        alturas = [o.y2 - o.y1 for o in boxes
+                   if o is not box and not getattr(o, "angulo", 0)
+                   and box.y1 <= (o.y1 + o.y2) / 2 <= box.y2
+                   and abs((o.x1 + o.x2) / 2 - meio) <= alcance]
+        if len(alturas) < BoxService.MINIMO_DE_VIZINHOS_DA_LINHA:
+            return None
+        return float(np.median(alturas))
+
+    @staticmethod
+    def da_altura_da_linha(box: BoxEntry, boxes: List[BoxEntry], escala: float) -> bool:
+        """O box não passa de `ACIMA_DA_LINHA` vezes a linha em volta: é letra dela, ainda
+        que grande para a página. Sem linha para medir, `False`."""
+        linha = BoxService.altura_da_linha(box, boxes, escala)
+        return linha is not None and (box.y2 - box.y1) <= BoxService.ACIMA_DA_LINHA * linha
+
     @staticmethod
     def altura_da_letra_alta(boxes: List[BoxEntry], escala: float) -> Optional[float]:
         """A mediana das alturas dos boxes da faixa da letra alta (ascendentes,
@@ -584,7 +628,8 @@ class _DivisaoMixin:
         for b in boxes:
             # Box girado fica de fora pelo mesmo motivo da F8.1: numa pilha
             # vertical as linhas correm no outro eixo.
-            if getattr(b, "angulo", 0) or not (piso < b.height <= teto):
+            if (getattr(b, "angulo", 0) or not (piso < b.height <= teto)
+                    or BoxService.da_altura_da_linha(b, boxes, escala)):
                 saida.append(b)
                 continue
 

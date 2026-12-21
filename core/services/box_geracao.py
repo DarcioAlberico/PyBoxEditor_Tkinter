@@ -361,9 +361,13 @@ class _GeracaoMixin:
         limite = (escala or 1) * fator
         filete = (escala or 1) * BoxService.FATOR_FILETE
 
+        # A letra grande de título colada às vizinhas passa do limite nos dois eixos sem ser
+        # bloco: o "ryt" de "everything" (Aagaard, p. 9) mede 132x128 com a escala em 19,
+        # e só 1,75 vez a linha dele. O diagrama tem a linha de texto em volta 20 vezes menor.
         return [b for b in boxes
-                if ((b.y2 - b.y1) <= limite or (b.x2 - b.x1) <= limite)
-                and (b.x2 - b.x1) <= filete]
+                if (b.x2 - b.x1) <= filete
+                and ((b.y2 - b.y1) <= limite or (b.x2 - b.x1) <= limite
+                     or BoxService.da_altura_da_linha(b, boxes, escala))]
 
     @staticmethod
     def _largura_de_referencia(boxes: List[BoxEntry]) -> dict:
