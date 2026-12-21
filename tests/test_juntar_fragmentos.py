@@ -129,6 +129,40 @@ def test_uniao_larga_demais_nao_junta():
     assert len(BoxService.juntar_fragmentos(boxes, cinza, _arbitro())) == len(boxes)
 
 
+def _ponta_na_altura(y1, y2):
+    """A linha com a peça pequena entre as linhas y1 e y2, ao lado do braço (10 a 40)."""
+    boxes, cinza = _linha()
+    cinza[10:20, 212:218] = 0
+    cinza[y1:y2, 212:218] = PONTA
+    boxes[-1] = BoxEntry("", 212, y1, 218, y2)
+    return boxes, cinza
+
+
+def test_a_virgula_encostada_embaixo_nao_junta():
+    """O "it," do Aagaard saía "ib": a vírgula começa na base da letra, não no corpo dela."""
+    boxes, cinza = _ponta_na_altura(32, 46)
+    assert len(BoxService.juntar_fragmentos(boxes, cinza, _arbitro())) == len(boxes)
+
+
+def test_o_hifen_no_meio_da_altura_nao_junta():
+    """O "all-time" do Aagaard saía "alLtime": o hífen fica no meio da altura do "l"."""
+    boxes, cinza = _ponta_na_altura(24, 28)
+    assert len(BoxService.juntar_fragmentos(boxes, cinza, _arbitro())) == len(boxes)
+
+
+def test_o_apostrofo_acima_nao_junta():
+    """O "don't" do Aagaard saía "dont": o apóstrofo começa bem acima do "t"."""
+    boxes, cinza = _ponta_na_altura(0, 12)
+    assert len(BoxService.juntar_fragmentos(boxes, cinza, _arbitro())) == len(boxes)
+
+
+def test_o_pedaco_um_pouco_abaixo_do_topo_ainda_junta():
+    """O braço partido não começa no pixel exato do topo: até `TOPO_DO_FRAGMENTO` da altura."""
+    descida = int(BoxService.TOPO_DO_FRAGMENTO * 30)
+    boxes, cinza = _ponta_na_altura(10 + descida, 20 + descida)
+    assert len(BoxService.juntar_fragmentos(boxes, cinza, _arbitro())) == len(boxes) - 1
+
+
 def test_sem_arbitro_nada_muda():
     boxes, cinza = _linha()
     assert BoxService.juntar_fragmentos(boxes, cinza, None) is boxes
