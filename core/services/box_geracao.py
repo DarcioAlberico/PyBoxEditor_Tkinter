@@ -112,9 +112,16 @@ class _GeracaoMixin:
         A abertura 2x2 é uma recuperação específica para scans com trama:
         só entra quando a máscara original passa do limite de componentes.
         Assim, páginas normais preservam exatamente a binarização anterior.
+
+        **E só dentro da trama.** A abertura come todo traço de 1 px, não só o
+        ponto. Na página 47 do Chess Evolution 1 quem estoura o teto é o painel
+        do capítulo, e a prosa ao lado, sem ponto nenhum, perdia a ligação fina
+        das letras: `m` saía `n1`, `h` saía `l1`. Medido nela, com a abertura
+        só no painel: CER de 22,6% para 9,3%. Tirar a abertura de vez não
+        serve: o painel solta 683 tokens inventados.
         """
-        th = preprocess.binarize(img_cv, method, fixed_threshold=threshold)
-        th = preprocess.remover_textura(img_cv, th)
+        crua = preprocess.binarize(img_cv, method, fixed_threshold=threshold)
+        th = preprocess.remover_textura(img_cv, crua)
         if max_contornos is None:
             return BoxService._tirar_o_ponto_escuro(th)
 
@@ -130,8 +137,58 @@ class _GeracaoMixin:
         # O ponto escuro sai **depois** da abertura, e não no lugar dela: a
         # abertura come o ponto de 2 px e o traço fino de trama; o que sobra
         # dela, o ponto de 3×3, é o que este passo tira.
-        return BoxService._tirar_o_ponto_escuro(
-            limpa if len(contornos_limpos) <= max_contornos else th)
+        if len(contornos_limpos) > max_contornos:
+            return BoxService._tirar_o_ponto_escuro(th)
+        limpa = BoxService._tirar_o_ponto_escuro(limpa)
+        mista = np.where(BoxService._zona_de_trama(crua), limpa, th)
+        contornos_mistos, _ = cv2.findContours(
+            mista, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        # Ponto espalhado, sem zona que o junte: a página ainda tem de caber no
+        # teto, e aí vale a abertura na página inteira.
+        return mista if len(contornos_mistos) <= max_contornos else limpa
+
+    #: O que faz de um lugar da página uma zona de trama: pelo menos
+    #: `ZONA_PONTOS` componentes-ponto (menos de `TRAMA_ALTURA_PX` nos dois
+    #: eixos) numa janela de `ZONA_JANELA_PX` de lado, cerca de duas linhas de
+    #: texto a 300 dpi. Medido nas 23 páginas de texto do Chess Evolution 1 que
+    #: passam do teto: a prosa tem no máximo 17 por janela, e com o corte em 15,
+    #: 30 ou 45 os tabuleiros saem iguais aos da abertura na página inteira. A
+    #: folga alcança o ponto da beira do painel, onde a janela já pega papel.
+    ZONA_JANELA_PX = 61
+    ZONA_PONTOS = 30
+    ZONA_FOLGA_PX = 15
+
+    @staticmethod
+    def _zona_de_trama(crua: np.ndarray) -> np.ndarray:
+        """A máscara dos lugares da binária em que os pontos se juntam em trama.
+
+        **Na binária crua, antes de `remover_textura`.** Aquele passo apaga a
+        parte clara do painel e deixa uns respingos; medida depois dele, ela
+        parece papel, e os respingos escapam da abertura. Na página 77 do Chess
+        Evolution 1 eles grudavam na moldura do tabuleiro, a caixa crescia 29 px
+        e a posição saía com cinco damas brancas.
+
+        **O que a trama cerca é trama também:** na beira do tabuleiro impresso
+        no painel, metade da janela cai dentro dele, sem ponto.
+        """
+        _n, _rotulos, medidas, centros = cv2.connectedComponentsWithStats(crua, connectivity=8)
+        pontos = ((medidas[:, cv2.CC_STAT_HEIGHT] < BoxService.TRAMA_ALTURA_PX)
+                  & (medidas[:, cv2.CC_STAT_WIDTH] < BoxService.TRAMA_ALTURA_PX))
+        pontos[0] = False                                # o fundo
+        x, y = centros[pontos].astype(int).T
+        marcas = np.zeros(crua.shape, np.float32)
+        marcas[y, x] = 1
+        janela = (BoxService.ZONA_JANELA_PX, BoxService.ZONA_JANELA_PX)
+        densidade = cv2.boxFilter(marcas, -1, janela, normalize=False)
+        folga = np.ones((BoxService.ZONA_FOLGA_PX, BoxService.ZONA_FOLGA_PX), np.uint8)
+        # Meio ponto abaixo: a soma do filtro é em ponto flutuante.
+        densa = (densidade >= BoxService.ZONA_PONTOS - 0.5).astype(np.uint8)
+        zona = cv2.morphologyEx(cv2.dilate(densa, folga), cv2.MORPH_CLOSE,
+                                np.ones(janela, np.uint8))
+        # O papel é o que se alcança pela beira da página; o resto está cercado.
+        papel = cv2.copyMakeBorder(1 - zona, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+        _n, rotulos = cv2.connectedComponents(papel, connectivity=4)
+        return rotulos[1:-1, 1:-1] != rotulos[0, 0]
 
     #: A página está dominada por trama escura quando os componentes de
     #: menos de `TRAMA_ALTURA_PX` de altura são mais que esta fração de todos
