@@ -378,3 +378,74 @@ def test_a_mediana_do_merge_peneira_o_ponto_pela_escala():
         return any(b.y1 <= 490 and b.y2 >= 519 and b.x1 <= 900 <= b.x2 for b in saida)
     assert not fundiu(sem), "sem escala a mediana é o ponto, e o pingo fica solto"
     assert fundiu(com), "com a escala o pingo funde"
+
+
+# ----------------------------------------------------------------------
+# A abertura 2×2 só dentro da trama (Chess Evolution 1, p. 47), terceira vez
+# ----------------------------------------------------------------------
+
+def _pagina_com_painel_pontilhado_e_traco_fino():
+    """Um painel com mais pontos do que o teto de contornos e, fora dele, uma
+    fila de "h" cujas duas hastes só se ligam por um traço de 1 px."""
+    img = np.full((900, 1400), 255, np.uint8)
+    img[50:650:3, 50:680:3] = 20                     # 42 mil pontos de 1 px
+    for k in range(12):
+        x = 800 + 40 * k
+        img[300:330, x:x + 4] = 10
+        img[310:330, x + 14:x + 18] = 10
+        img[312, x:x + 18] = 10                      # o traço fino do arco
+    return img
+
+
+def test_a_abertura_nao_parte_a_letra_fora_da_trama():
+    """
+    Na página 47 a abertura entrava pela trama do painel e comia o traço fino
+    da prosa ao lado: `m` saía `n1`, `h` saía `l1`.
+    """
+    img = _pagina_com_painel_pontilhado_e_traco_fino()
+    th = BoxService.binaria_para_segmentacao(
+        img, max_contornos=BoxService.MAX_CONTORNOS_DE_TEXTO)
+    letras, *_ = cv2.connectedComponentsWithStats(th[:, 760:], connectivity=8)
+    assert letras - 1 == 12, "cada h tinha de continuar inteiro"
+
+
+def test_a_abertura_continua_limpando_o_painel():
+    img = _pagina_com_painel_pontilhado_e_traco_fino()
+    th = BoxService.binaria_para_segmentacao(
+        img, max_contornos=BoxService.MAX_CONTORNOS_DE_TEXTO)
+    assert not th[:, :700].any(), "a nuvem do painel tinha de sair"
+
+
+def test_ponto_espalhado_demais_volta_para_a_abertura_da_pagina_inteira():
+    """Quando os pontos não se juntam em trama, a página ainda tem de caber no
+    teto: quem chama devolveria a lista vazia, ou abriria a página de novo."""
+    img = np.full((2000, 3000), 255, np.uint8)
+    img[15::15, 15::15] = 20                         # 26,4 mil, ralos
+    th = BoxService.binaria_para_segmentacao(
+        img, max_contornos=BoxService.MAX_CONTORNOS_DE_TEXTO)
+    assert not th.any()
+
+
+def test_o_respingo_da_trama_clara_sai_com_ela():
+    """
+    Metade do painel é clara, e `remover_textura` a apaga antes, menos uns
+    respingos escuros. Medida depois dela, essa metade parece papel: os
+    respingos escapavam da abertura e grudavam na moldura do tabuleiro, e a
+    página 77 do Chess Evolution 1 saía com cinco damas brancas.
+    """
+    img = np.full((900, 1400), 255, np.uint8)
+    img[50:850:3, 50:500:3] = 20                     # a metade escura
+    img[50:850:3, 500:950:3] = 100                   # a clara
+    img[80:850:45, 530:950:45] = 20                  # os respingos dela
+    for y in range(30, 860, 38):                     # texto bastante para dar a escala
+        for x in range(1010, 1380, 27):
+            img[y:y + 30, x:x + 10] = 10
+    crua = preprocess.binarize(img)
+    sem_textura = preprocess.remover_textura(img, crua)
+    clara = np.s_[50:850, 501:950]
+    assert 0 < (sem_textura[clara] > 0).sum() < 0.01 * (crua[clara] > 0).sum(), \
+        "a página de teste tinha de ficar só com os respingos da metade clara"
+    th = BoxService.binaria_para_segmentacao(
+        img, max_contornos=BoxService.MAX_CONTORNOS_DE_TEXTO)
+    assert not th[:, :1000].any(), "sobrou respingo do painel"
+    assert th[30:60, 1010:1020].all(), "a letra tinha de ficar"
