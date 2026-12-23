@@ -40,7 +40,8 @@ from core.box_model import SEM_MARGEM
 from core.services.box_service import faixas_de_linha
 from config.paths import caminhos_modelo_linha
 from core.linha_trainer import modelo_utilizavel
-from core.services.ocr_service import COMO_INSTALAR_TESSERACT, TesseractSemResposta
+from core.services.ocr_service import (COMO_INSTALAR_TESSERACT, TesseractSemResposta,
+                                       idiomas_do_easyocr)
 
 
 #: Confiança da cadeia acima da qual a leitura por linha **não** encosta no box.
@@ -664,6 +665,9 @@ class Reconhecimento:
         )
         if not output_pdf:
             return
+        # Na thread da UI: sem camada de texto, ele pergunta (PD-39).
+        idioma, _detectado = self.janela._idioma_do_livro(input_pdf)
+        idiomas = idiomas_do_easyocr(idioma)
 
         def trabalho(h):
             h.log("Carregando modelo neural...")
@@ -677,6 +681,7 @@ class Reconhecimento:
                     recorte, predictor=predictor, learner=learner,
                     neural_threshold=NEURAL_THRESHOLD,
                     learner_threshold=LEARNER_THRESHOLD_NEURAL,
+                    easyocr_languages=idiomas,
                 )
                 return char, conf
 
@@ -689,7 +694,8 @@ class Reconhecimento:
                 reconhecer=reconhecer,
                 modo=modo,
                 pular_paginas_com_texto=pular,
-                ler_linha=self.janela.ocr_service.easyocr_linha_conf,
+                ler_linha=lambda faixa: self.janela.ocr_service.easyocr_linha_conf(
+                    faixa, languages=idiomas),
                 progress_callback=progresso,
             )
 
@@ -868,6 +874,7 @@ class Reconhecimento:
 
     def auto_fill_characters_easyocr(self):
         from core.avaliacao_pagina import normalizar
+        idiomas = self._idiomas_da_sessao()
 
         def preparar(h):
             # O k-NN é consultado em cada box que o EasyOCR leu (PD-13): é a
@@ -888,7 +895,7 @@ class Reconhecimento:
                 # acerto e sim a régua: separação 0,776 (F55), contra os 0,582
                 # que puseram `easyocr` na lista.
                 ch, c = self.janela.ocr_service.easyocr_ocr_conf(
-                    justo, contexto=com_faixa)
+                    justo, languages=idiomas, contexto=com_faixa)
                 if not ch:
                     return (ch, "vazio", c)
                 lido_pelo_knn, _conf_knn = knn(justo)
@@ -931,7 +938,13 @@ class Reconhecimento:
                                f"{fontes.get('paddleocr', 0)}"),
         )
 
-    def auto_fill_characters_linha(self, languages=("en",), ao_concluir=None):
+    def _idiomas_da_sessao(self):
+        """Os idiomas do EasyOCR para o documento aberto (PD-39). Sem box não há o que ler, e a
+        pergunta sobre o idioma não se faz."""
+        return idiomas_do_easyocr(
+            self.janela.idioma_da_sessao() if self.janela.boxes else None)
+
+    def auto_fill_characters_linha(self, languages=None, ao_concluir=None):
         """
         Lê a linha inteira, e não o caractere (F17).
 
@@ -943,7 +956,11 @@ class Reconhecimento:
         O caro aqui não é a linha (1,5 ms por caractere), é a leitura por
         caractere que serve de âncora ao alinhamento. Ela é obrigatória: sem um
         item por box não há como distribuir a string pelos boxes.
+
+        `languages` é o modelo do EasyOCR; sem ele, o do idioma do documento.
         """
+        languages = languages or self._idiomas_da_sessao()
+
         def preparar(h, pagina, faixas, margens):
             # Sem k-NN nesta ação, então `margens` fica vazio e todo box sai
             # `SEM_MARGEM` — que é o certo: não há margem para falar dele.
@@ -1187,6 +1204,7 @@ class Reconhecimento:
                                 f"{fontes.get('easyocr_linha', 0)}"
                                 + self.janela._frase_do_idioma(idioma)),
                 conf_maxima_para_trocar=CONF_MAXIMA_PARA_A_LINHA_HIBRIDO,
+                languages=idiomas_do_easyocr(idioma),
             )
 
         self.janela.generate_boxes_opencv(ao_concluir=preencher)
@@ -1265,6 +1283,7 @@ class Reconhecimento:
                                 f"{fontes.get('geometria', 0)}"
                                 + self.janela._frase_do_idioma(idioma)),
                 conf_maxima_para_trocar=CONF_MAXIMA_PARA_A_LINHA,
+                languages=idiomas_do_easyocr(idioma),
                 poda=poda,
             )
 

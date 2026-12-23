@@ -181,6 +181,17 @@ def _idiomas_da_saida(saida: str) -> set:
             if re.fullmatch(r"[a-z_]+", linha.strip())}
 
 
+def idiomas_do_easyocr(idioma: Optional[str]) -> Tuple[str, ...]:
+    """Os idiomas do reader do EasyOCR para um livro em `idioma`; sem idioma, o inglês (PD-39).
+
+    O modelo em inglês não tem letra acentuada: num livro em português ele escreve `posicao`, e
+    a leitura por linha trocava o `ç` certo da âncora por `c`. O português usa outro modelo, o
+    `latin_g2`. Medido no Darcy Lima, em 73 linhas: CER da linha de 5,8% para 1,9% na prosa e de
+    7,1% para 2,6% onde há lance. Juntar o inglês, `("pt", "en")`, dá o mesmo texto.
+    """
+    return (idioma,) if idioma else ("en",)
+
+
 def _primeiro_grafema(texto: str) -> str:
     """O primeiro caractere, com as marcas combinantes dele e composto (NFC): `texto[0]`
     partia o `é` decomposto e devolvia o `e` (RG-16, R-25)."""
@@ -950,7 +961,7 @@ class OCRService:
         # que é onde a tabela está.
         neural_threshold: float = 0.70,
         learner_threshold: float = 0.9,
-        easyocr_languages: Tuple[str, ...] = ("en",),
+        easyocr_languages: Optional[Tuple[str, ...]] = None,
         easyocr_gpu: bool = False,
         contexto: Optional[np.ndarray] = None,
         altura_de_referencia: Optional[float] = None,
@@ -987,7 +998,7 @@ class OCRService:
         reader=None,
         neural_threshold: float = 0.70,
         learner_threshold: float = 0.9,
-        easyocr_languages: Tuple[str, ...] = ("en",),
+        easyocr_languages: Optional[Tuple[str, ...]] = None,
         easyocr_gpu: bool = False,
         contexto: Optional[np.ndarray] = None,
         altura_de_referencia: Optional[float] = None,
@@ -1013,6 +1024,9 @@ class OCRService:
         aplica só à rede para quem lê o livro inteiro; aqui ela vale também
         para o k-NN, cujas classes são as mesmas pastas de `training_data` e
         trazem as mesmas letras acentuadas.
+
+        `easyocr_languages` escolhe o modelo do último elo; sem ele, é o do `idioma`
+        (`idiomas_do_easyocr`).
         """
         # Os dois elos que classificam esticam o recorte para 32×32 sem
         # preservar proporção, então nenhum dos dois enxerga se a barra de tinta
@@ -1068,7 +1082,8 @@ class OCRService:
         # improvável — o elo existe justamente para o box que os outros dois não
         # souberam ler.
         if reader is None:
-            reader = self._init_easyocr(easyocr_languages, easyocr_gpu)
+            reader = self._init_easyocr(
+                easyocr_languages or idiomas_do_easyocr(idioma), easyocr_gpu)
 
         char, conf = self._ler_easyocr(
             reader, crop_np if contexto is None else contexto)

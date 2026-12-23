@@ -60,7 +60,7 @@ def test_a_acao_consulta_o_knn_e_marca_a_discordancia(monkeypatch):
         leituras = [("a", 0.95), ("b", 0.40), ("", 0.0)]
         knn = [("a", 0.9), ("h", 0.9)]
         monkeypatch.setattr(win.ocr_service, "easyocr_ocr_conf",
-                            lambda justo, contexto=None: leituras.pop(0))
+                            lambda justo, languages=None, contexto=None: leituras.pop(0))
         monkeypatch.setattr(win.learning_service, "predict_learner",
                             lambda justo: knn.pop(0))
         win.auto_fill_characters_easyocr()

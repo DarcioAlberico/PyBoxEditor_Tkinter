@@ -1081,7 +1081,7 @@ class MainWindow(tk.Frame):
         Delegado a `ui.reconhecimento.Reconhecimento` (PD-22)."""
         return self.reconhecimento.auto_fill_characters_paddleocr()
 
-    def auto_fill_characters_linha(self, languages=('en',), ao_concluir=None):
+    def auto_fill_characters_linha(self, languages=None, ao_concluir=None):
         """Lê a linha inteira, e não o caractere (F17) — delegado a `ui.reconhecimento.Reconhecimento` (PD-22)."""
         return self.reconhecimento.auto_fill_characters_linha(languages, ao_concluir)
 

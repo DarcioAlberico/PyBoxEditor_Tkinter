@@ -383,11 +383,13 @@ class _AppOCR:
         self.chamadas = []
 
         self._original = (messagebox.showinfo, messagebox.showerror,
-                          messagebox.askyesnocancel, filedialog.askopenfilename,
+                          messagebox.askyesnocancel, messagebox.askyesno, filedialog.askopenfilename,
                           filedialog.asksaveasfilename, mw.gerar_pdf_pesquisavel)
         messagebox.showinfo = lambda t, m, **k: self.avisos.append((t, m))
         messagebox.showerror = lambda t, m, **k: self.avisos.append((t, m))
         messagebox.askyesnocancel = self._perguntar
+        # O idioma do livro, que só se pergunta sem camada de texto (PD-39).
+        messagebox.askyesno = lambda *a, **k: True
         filedialog.askopenfilename = lambda **k: self.entrada
         filedialog.asksaveasfilename = lambda **k: self.saida
         mw.gerar_pdf_pesquisavel = self._gerar
@@ -422,7 +424,7 @@ class _AppOCR:
         return self
 
     def __exit__(self, *a):
-        (messagebox.showinfo, messagebox.showerror, messagebox.askyesnocancel,
+        (messagebox.showinfo, messagebox.showerror, messagebox.askyesnocancel, messagebox.askyesno,
          filedialog.askopenfilename, filedialog.asksaveasfilename,
          self.mw.gerar_pdf_pesquisavel) = self._original
         try:
@@ -492,6 +494,17 @@ def test_scan_puro_nao_gera_pergunta():
             assert not app.perguntas, "perguntou sobre páginas com texto num scan puro"
             assert app.chamadas[0]["pular_paginas_com_texto"] is True
             assert app.chamadas[0]["modo"] == "both"
+
+
+def test_a_linha_e_lida_no_idioma_do_livro():
+    """PD-39: o EasyOCR em inglês devolvia `posicao` num livro em português."""
+    with tempfile.TemporaryDirectory() as tmp:
+        entrada = _pdf_escaneado(os.path.join(tmp, "in.pdf"), paginas=1)
+        with _AppOCR(entrada, resposta=None) as app:     # a pergunta do idioma responde "sim"
+            app.win.gerar_pdf_pesquisavel_action()
+            app.aguardar()
+            app.win.ocr_service.easyocr_linha_conf = lambda faixa, languages=("en",): (languages, 1.0)
+            assert app.chamadas[0]["ler_linha"]("faixa") == (("pt",), 1.0)
 
 
 def test_conversao_que_pulou_tudo_diz_o_que_fazer():
