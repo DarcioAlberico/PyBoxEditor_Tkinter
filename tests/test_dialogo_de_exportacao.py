@@ -287,6 +287,7 @@ def test_a_caixa_diz_qual_motor_do_consenso_falta(monkeypatch):
 
     assert com("easyocr", "paddleocr") == [] and "falta" not in dlg.texto_do_consenso([])
     assert com("easyocr") == ["PaddleOCR"] and "Aqui falta o PaddleOCR" in dlg.texto_do_consenso(["PaddleOCR"])
+    assert com("paddleocr") == ["EasyOCR"] and "só o PaddleOCR corrige" in dlg.texto_do_consenso(["EasyOCR"])
     assert com() == ["EasyOCR", "PaddleOCR"] and "Sem efeito aqui" in dlg.texto_do_consenso(com())
 
 

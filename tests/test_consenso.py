@@ -5,7 +5,8 @@ import time
 import numpy as np
 import pytest
 
-from core.consenso import MotorComPrazo, leituras_por_palavra, linha_votada, votar
+from core.consenso import (MotorComPrazo, leituras_por_palavra, linha_votada, na_divisao_da_ancora,
+                           votar)
 from core.editorial_legacy import ExtratorDeLivro, OpcoesDeLeitura, leitor_de_faixa_com_ensemble
 from core.editorial_suspeitas import motivos_da_linha
 from core.ocr_engines import CallableAdapter
@@ -33,7 +34,7 @@ class _Servico:
         self.chamadas.append(motor)
         if isinstance(self.textos[motor], Exception):
             raise self.textos[motor]
-        return self.textos[motor], .9
+        return self.textos[motor], .85                   # abaixo do desempate (PD-40)
 
     def easyocr_linha_conf(self, *_a):
         return self._ler("easyocr")
@@ -71,7 +72,7 @@ def test_dois_motores_que_concordam_corrigem_a_palavra_e_ela_guarda_a_caixa():
 
 def test_um_motor_sozinho_nao_troca_e_a_palavra_vira_disputa():
     votadas, trocas, disputas = votar(["].Bolbochan"], {"easyocr": ("T.Bolbochan", .9),
-                                                        "paddleocr": ("J.Bolbochan", .99)})
+                                                        "paddleocr": ("J.Bolbochan", .85)})
     assert votadas == [("].Bolbochan", None)] and trocas == [] and disputas == ["].Bolbochan"]
 
 
@@ -190,3 +191,74 @@ def test_o_modelo_de_linha_entrega_a_faixa_no_formato_do_leitor(monkeypatch):
         ler = ExtratorDeLivro(Aprendizado(), Servico(None, "uma linha", "uma linha"), opcoes)._leitores()[2]
         [registro] = ler(FAIXA)
         assert registro[:3] == ("uma linha", .9, (0, 0, 300, 40))
+
+
+# ---------------------------------------------------------------------- o PaddleOCR desempata (PD-40)
+
+@pytest.mark.parametrize("conf, esperado", [(.95, "J.Podgorny"), (.85, "].Podgorny")])
+def test_o_paddle_com_confianca_troca_a_palavra_que_ninguem_confirma(conf, esperado):
+    [(palavra, _conf)], trocas, disputas = votar(
+        ["].Podgorny"], {"easyocr": ("Podgorny", .6), "paddleocr": ("J.Podgorny", conf)})
+    assert palavra == esperado
+    assert bool(trocas) is (conf >= .9) and bool(disputas) is (conf < .9)
+
+
+@pytest.mark.parametrize("palavra, lida", [
+    ("Pass", "→Pass"),               # a seta não é letra
+    ("Excellent,", "Excellent."),    # a pontuação do principal vale o mesmo
+    ("innik", "innik-"),             # o traço colado na borda
+    ("de", ""),
+    ("f3-De5,", "f3e5,"),            # duas casas: é uma manobra
+])
+def test_o_desempate_so_muda_letra_ou_digito(palavra, lida):
+    votadas, trocas, _disputas = votar([palavra], {"paddleocr": (lida, .99)})
+    assert votadas == [(palavra, None)] and trocas == []
+
+
+def test_a_palavra_que_outro_motor_confirma_nao_se_desempata():
+    votadas, trocas, _d = votar(["Kasparov"], {"easyocr": ("Kasparov", .5), "paddleocr": ("Karpov", .99)})
+    assert votadas == [("Kasparov", None)] and trocas == []
+
+
+def test_a_troca_de_um_motor_so_segue_para_a_revisao():
+    servico = _Servico(_registro("].Podgorny"), "Podgorny", "J.Podgorny")
+    servico.paddleocr_linha_conf = lambda *_a: ("J.Podgorny", .99)
+    [registro] = servico.leitor()(FAIXA)
+    assert registro[0] == "J.Podgorny" and registro[4]["disputed"] == []
+    assert registro[4]["review_required"] is True
+
+
+def test_a_faixa_em_branco_do_tesseract_fica_com_o_paddle():
+    servico = _Servico(None, "DIF EValleio Pons _ I.Sokolov", "")
+    servico.paddleocr_linha_conf = lambda *_a: ("F.Vallejo Pons - I.Sokolov", .97)
+    [registro] = servico.leitor()(FAIXA)
+    assert registro[:2] == ("F.Vallejo Pons - I.Sokolov", .97)
+    assert registro[4]["review_required"] is True
+
+
+@pytest.mark.parametrize("ancora, lida, esperado", [
+    ("A.Yusupov — G.Aguamov", "A. Yusupov - G.Agzamov", "A.Yusupov — G.Agzamov"),
+    ("VKorchnoi — YEstrin T", "V.Korchnoi-Y.Estrin", "V.Korchnoi — Y.Estrin"),
+    ("* VAnand — VTopalov", "V.Anand - V.Topalov", "V.Anand — V.Topalov"),
+    ("movirnentos ♘f3–♘e5, bons", "movimentos f3-e5, bons", "movimentos ♘f3–♘e5, bons"),
+    ("9 pontos.......... ⮞Pass rnark", "9 pontosPass mark", "9 pontos.......... ⮞Pass mark"),
+])
+def test_a_divisao_e_os_lances_sao_da_cadeia_e_as_letras_do_motor(ancora, lida, esperado):
+    assert na_divisao_da_ancora(ancora, lida) == esperado
+
+
+def test_a_linha_do_livro_junta_as_letras_do_paddle_e_o_travessao_da_cadeia(monkeypatch):
+    """O caminho inteiro: a cadeia lê `EVdleio`, o Tesseract nada, e o livro sai com o nome certo."""
+    from core import livro
+    from core.box_model import BoxEntry
+    from core.ocr_routing import OCRRouter
+
+    ancora = "EVdleio Pons — I.Sokolov"
+    linha = [BoxEntry("x", 10 + 12 * i, 10, 20 + 12 * i, 30) for i in range(len(ancora))]
+    monkeypatch.setattr(livro, "_texto_da_linha", lambda *a, **k: (
+        ancora, 0, [None] * len(ancora), [None] * len(ancora), list(range(len(ancora)))))
+    texto, *_resto, registro = livro._ler_linha(
+        np.full((60, 400), 255, np.uint8), linha, None, .5, None, 1, rotulo="l0", ordem=0,
+        roteador=OCRRouter(), registros_ocr=[], usados_ocr=set(), fusao="palavra", idioma_ocr="en",
+        ler_faixa=lambda _f: [("F.Vallejo Pons - I.Sokolov", .97, (0, 0, 300, 40), (), {})])
+    assert texto == "F.Vallejo Pons — I.Sokolov" and registro["fonte"] == "line"

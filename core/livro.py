@@ -967,8 +967,14 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
         else:
             # Sem as palavras do motor (um `ler_pagina` sem detalhes) só
             # dá para trocar a linha inteira.
-            novo_texto = _preservar_glifos_por_palavra(
-                texto, texto_ocr, glifos_linha, detalhes_ocr)
+            if estatisticas.get("faixa") and ancora.strip():
+                # A faixa lida sem caixa de palavra (PD-40): a divisão e os
+                # lances são da âncora, e as peças já vêm com eles.
+                from core.consenso import na_divisao_da_ancora
+                novo_texto = na_divisao_da_ancora(ancora, texto_ocr)
+            else:
+                novo_texto = _preservar_glifos_por_palavra(
+                    texto, texto_ocr, glifos_linha, detalhes_ocr)
             origem = "line"
         if novo_texto:
             novo_texto = _corrigir_prosa_contextual(novo_texto, idioma_ocr)

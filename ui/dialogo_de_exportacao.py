@@ -71,9 +71,12 @@ def motores_ausentes() -> List[str]:
 def texto_do_consenso(ausentes: Sequence[str]) -> str:
     """O que a caixa diz do consenso, com o que falta nesta instalação (PD-38)."""
     texto = ("Tesseract, EasyOCR e PaddleOCR votam em cada palavra: a do Tesseract só muda quando os "
-             "outros dois concordam, e a que ninguém confirma vai para a revisão.")
+             "outros dois concordam ou quando o PaddleOCR, sozinho, tem muita confiança. A linha em que "
+             "eles discordam vai para a revisão.")
     if len(ausentes) == len(MOTORES_DO_CONSENSO):
         return texto + f" Sem efeito aqui: {' e '.join(ausentes)} não estão instalados."
+    if "EasyOCR" in ausentes:
+        return texto + " Aqui falta o EasyOCR: só o PaddleOCR corrige, e a linha vai para a revisão."
     if ausentes:
         return texto + (f" Aqui falta o {ausentes[0]}: o que resta só confirma ou manda para a "
                         "revisão, sem trocar palavra.")
@@ -110,7 +113,7 @@ class OpcoesDeExportacao:
     #: conservador: sem apoio minimo, a cadeia propria permanece e a linha
     #: entra na revisao, em vez de uma engine isolada substituir o texto.
     #: **Ligado por padrão desde 2026-12-19, a pedido do usuário** (PD-37): no
-    #: corpus, com o voto por palavra (PD-38), o CER vai de 1,06% a 1,04%, pelo
+    #: corpus, com o voto por palavra (PD-38, PD-40), o CER vai de 1,06% a 1,01%, pelo
     #: dobro do tempo (40 s → 75 s nas 4 páginas).
     #: O motor que falta se desliga sozinho e não marca linha (PD-38).
     #: `OpcoesDeLeitura` do core continua desligado: a régua e o AbbyChessCraft

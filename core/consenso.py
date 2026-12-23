@@ -12,13 +12,23 @@ palavra dela (`votar`):
 - a palavra que outro motor também leu fica;
 - a que `minimo` motores **independentes** leram igual entre si, e diferente do principal, é trocada
   no lugar, com a caixa que tinha;
-- a de prosa que ninguém confirma fica como está e é uma **disputa**: a linha vai à revisão, com o
+- a que ninguém confirma, e que o PaddleOCR leu com `DESEMPATE` de confiança ou mais, também
+  (PD-40);
+- a de prosa que sobra fica como está e é uma **disputa**: a linha vai à revisão, com o
   que cada motor leu.
 
 O lance e o sinal solto não se disputam: o lance é da rede de glifos, que os motores não leem
 (nenhuma das 81 linhas com figurina saiu exata em motor nenhum), e o traço que cada motor escreve do
 seu jeito não é leitura. Caixa alta e baixa são leituras diferentes: a troca silenciosa de uma pela
 outra, que a comparação sem caixa permitia, acabou.
+
+**Por que um motor sozinho desempata** (PD-40). Dois votos contra o Tesseract quase não acontecem:
+o EasyOCR erra 16% das faixas, e o acerto do PaddleOCR ficava sem apoio. Medido em 35 páginas de
+três livros, com a camada de texto do PDF por gabarito: das 200 faixas, o Tesseract devolve 35 em
+branco, quase todas cabeçalhos de partida (`F.Vallejo Pons - I.Sokolov`, que saía `EVdleio Pons`),
+e o PaddleOCR as lê; nas palavras em disputa, com 0,90 ou mais, ele estava certo em 7 e o Tesseract
+em nenhuma das trocas que `_desempata` aceita. A linha trocada por um motor só segue marcada para a
+revisão: sem a marca, os erros que sobravam nela ficavam calados (13 -> 15 no corpus).
 
 **O motor que falta não é defeito da linha.** `MotorComPrazo` o desliga para o resto do livro, com um
 aviso no log, em vez de tentar de novo em cada faixa; e a chamada tem prazo, porque um motor preso
@@ -27,6 +37,7 @@ prenderia a exportação (a F124 fez o mesmo com o Tesseract).
 from __future__ import annotations
 
 import queue
+import re
 import threading
 import weakref
 from collections import defaultdict
@@ -47,6 +58,11 @@ PRAZO_DA_CARGA_S = 180.0
 #: Quantas falhas seguidas desligam o motor que já respondeu neste livro. O que falha na primeira
 #: chamada não está instalado, ou não carrega, e se desliga ali mesmo.
 FALHAS_ATE_DESISTIR = 3
+#: O motor que decide sozinho a palavra que ninguém confirma, e a partir de que confiança. Entre 0,80
+#: e 0,90 ele acertou uma e errou uma; abaixo de 0,80, só errou.
+DESEMPATE = {"paddleocr": 0.90}
+#: O que uma palavra de prosa pode ter além de letra e dígito. A seta e o `✓` do Paddle ficam fora.
+_PONTUACAO = frozenset(".,;:!?'\"’‘“”()[]-–—/&%")
 
 
 # ---------------------------------------------------------------------- o voto
@@ -117,6 +133,60 @@ def leituras_por_palavra(palavras: Sequence[str], texto: str) -> list[str]:
             for f in faixas]
 
 
+_TRACOS = "-–—"
+_CASA = re.compile(r"[a-h][1-8]")
+
+
+def _so_letras(texto: str) -> str:
+    return "".join(c for c in texto if c.isalnum())
+
+
+def _com_o_traco_da(palavra: str, nova: str) -> str:
+    """`nova` com o traço que `palavra` tem na borda, e só ele: o Paddle cola o travessão no nome."""
+    miolo = nova.strip(_TRACOS + " ")
+    if not miolo:
+        return nova
+    antes = palavra[:len(palavra) - len(palavra.lstrip(_TRACOS))]
+    depois = palavra[len(palavra.rstrip(_TRACOS)):]
+    return antes + miolo + depois
+
+
+def _desempata(palavra: str, nova: str) -> bool:
+    """A leitura de um motor sozinho serve no lugar de `palavra`? Só se muda letra ou dígito, que é
+    o que ele lê melhor: na pontuação e no sinal, a do principal vale o mesmo. A palavra com duas
+    casas é uma manobra (`♘f3–♘e5`), e o lance é da cadeia."""
+    return (bool(_so_letras(nova)) and _so_letras(nova) != _so_letras(palavra)
+            and all(c.isalnum() or c.isspace() or c in _PONTUACAO for c in nova)
+            and len(_CASA.findall(palavra)) < 2)
+
+
+def quem_desempata(leituras: Mapping[str, tuple[str, float]]) -> str:
+    """O motor de `DESEMPATE` que leu a faixa com a confiança pedida; vazio se nenhum."""
+    return next((m for m, piso in DESEMPATE.items()
+                 if m in leituras and leituras[m][1] >= piso and _so_letras(leituras[m][0])), "")
+
+
+def na_divisao_da_ancora(ancora: str, lida: str) -> str:
+    """`lida`, um motor que não diz onde está cada palavra, com os espaços e os lances de `ancora`.
+
+    O PaddleOCR lê as letras do cabeçalho e perde a divisão: `A. Yusupov - G.Agzamov`,
+    `V.Korchnoi-Y.Estrin`. A cadeia própria tem a divisão e o travessão, e erra as letras
+    (`A.Yusupov — G.Aguamov`). O lance, o pontilhado e a seta do sumário são
+    dela; o sinal solto que o motor não viu sai.
+    """
+    palavras = ancora.split()
+    saida = []
+    for palavra, nova in zip(palavras, leituras_por_palavra(palavras, lida)):
+        if (_chave(palavra) == _chave(nova) or _dominio_do_token(palavra) == "notation"
+                or "..." in palavra
+                or (_so_letras(palavra) and _so_letras(palavra) == _so_letras(nova)
+                    and any(not c.isalnum() and c not in _PONTUACAO for c in palavra))):
+            saida.append(palavra)
+        elif nova:
+            saida.append(_com_o_traco_da(palavra, nova))
+    return " ".join(saida)
+
+
 def votar(palavras: Sequence[str], leituras: Mapping[str, tuple[str, float]],
           minimo: int = 2) -> tuple[list[tuple[str, float | None]], list[dict], list[str]]:
     """`(palavras votadas, trocas, disputas)` de uma linha do leitor principal.
@@ -143,13 +213,19 @@ def votar(palavras: Sequence[str], leituras: Mapping[str, tuple[str, float]],
         if _dominio_do_token(palavra) == "notation":
             votadas.append((palavra, None))
             continue
-        # Só outros motores trocam, e nunca um sozinho: com `minimo` 1, a palavra já ficou acima.
+        # Só outros motores trocam: com `minimo` 1, a palavra já ficou acima.
         chave, a_favor = max(votos.items(), key=lambda v: len(v[1]), default=("", []))
         if len(a_favor) >= minimo and (_tem_letra_ou_digito(chave) or (not chave and not de_palavra)):
             melhor = max(a_favor, key=lambda m: leituras[m][1])
             nova = lidas[melhor][i]
             trocas.append({"de": palavra, "para": nova, "motores": sorted(a_favor)})
             votadas.append((nova, sum(leituras[m][1] for m in a_favor) / len(a_favor)))
+            continue
+        motor = quem_desempata(leituras) if de_palavra else ""
+        nova = _com_o_traco_da(palavra, lidas[motor][i]) if motor else ""
+        if _desempata(palavra, nova):
+            trocas.append({"de": palavra, "para": nova, "motores": [motor]})
+            votadas.append((nova, leituras[motor][1]))
             continue
         votadas.append((palavra, None))
         if de_palavra and lidas:

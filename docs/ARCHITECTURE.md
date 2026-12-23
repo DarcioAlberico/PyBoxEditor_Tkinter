@@ -80,7 +80,8 @@ biblioteca e, numa página digitalizada, não lê texto — é o caminho do `ins
 das fases e da comparação de motores por script (`processar_editorial.py --biblioteca`).
 `ocr_structure.py`, que só o teste alcançava, foi apagado em 2026-10-06. O `ocr_engines`
 (os adapters dos motores) fica em `core/` porque o consenso de motores está em produção:
-`core/consenso.py` vota palavra a palavra nas faixas de fallback (PD-38). Vem ligado na
+`core/consenso.py` vota palavra a palavra nas faixas de fallback (PD-38), e o
+PaddleOCR com confiança desempata (PD-40). Vem ligado na
 exportação da janela e desligado em `OpcoesDeLeitura`.
 
 ## Como uma exportação atravessa o sistema

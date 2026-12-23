@@ -230,20 +230,21 @@ def leitor_de_faixa_com_ensemble(leitor_principal: Callable,
     """Envolve o leitor principal com o consenso comum a todos os fluxos.
 
     A linha e as caixas são do leitor principal; os outros motores votam em cada palavra dela
-    (`core.consenso`, PD-38). A faixa que ele não leu fica com o texto em que os outros concordam.
+    (`core.consenso`, PD-38). A faixa que ele não leu fica com o texto em que os outros concordam,
+    ou com o do PaddleOCR, se ele tem confiança (PD-40).
 
     **A evidência viaja no quinto campo do próprio registro** (RG-14, R-21), que é
     o que `livro._registro_da_faixa` lê. Ela ia por um atributo da função
     (`last_result`), que os invólucros da leitura não repassam: a divergência nunca
     chegava à fila. Viaja sempre que outro motor leu a faixa, com o que cada um leu, as
-    trocas e as disputas; só a disputa pede revisão. A faixa que o principal não leu leva a
+    trocas e as disputas; a disputa e a troca de um motor só pedem revisão. A faixa que o principal não leu leva a
     dela num registro sem texto. Sem outro motor, a leitura sai como o principal a deu: o motor
     que falta está no log, e não em cada linha.
 
     `motor_principal` é o nome do adapter que o leitor principal já é, e que por isso não é
     chamado de novo.
     """
-    from core.consenso import MotorComPrazo, linha_votada
+    from core.consenso import MotorComPrazo, linha_votada, quem_desempata
     from core.ocr_engines import OCRServiceAdapters, consolidate_hypotheses
     from core.ocr_result import OCRHypothesis
 
@@ -269,12 +270,16 @@ def leitor_de_faixa_com_ensemble(leitor_principal: Callable,
         com_texto = [r for r in principal if len(r) >= 3 and str(r[0] or "").strip()]
         if not com_texto:
             resultado = consolidate_hypotheses(lidas, minimum_support=minimo)
+            escolhida = resultado.chosen if resultado.consensus else None
+            sozinho = quem_desempata({h.source: (h.text, h.confidence) for h in lidas})
+            if escolhida is None and sozinho:
+                escolhida = next(h for h in lidas if h.source == sozinho)
             evidencia = _evidencia_do_consenso(lidas, erros, disputas=[] if resultado.consensus
                                                else [h.text for h in lidas], revisar=len(lidas) > 1)
-            if not resultado.consensus:
+            if escolhida is None:
                 return _com_evidencia([], evidencia)
             matriz = np.asarray(faixa)
-            return [(resultado.chosen.text, resultado.chosen.confidence,
+            return [(escolhida.text, escolhida.confidence,
                      (0, 0, int(matriz.shape[1]), int(matriz.shape[0])), (), evidencia)]
         # A linha mais larga, que é a que `livro._registro_da_faixa` fica.
         escolhida = max(com_texto, key=lambda r: r[2][2] - r[2][0])
@@ -292,9 +297,10 @@ def _evidencia_do_consenso(hipoteses: Sequence[Any], erros: Mapping[str, str],
                            trocas: Sequence[dict] = (), disputas: Sequence[str] = (),
                            revisar: bool = True) -> dict:
     """O que o consenso apurou de uma faixa, num dicionário que o `json` grava."""
-    conflito = bool(disputas) and revisar
-    return {"consensus": not disputas, "review_required": conflito,
-            "reason_codes": ["no_consensus" if disputas else "consensus"],
+    # A troca de um motor só melhora o texto, e não dispensa o revisor (PD-40).
+    aberto = bool(disputas) or any(len(t["motores"]) < 2 for t in trocas)
+    return {"consensus": not aberto, "review_required": aberto and revisar,
+            "reason_codes": ["no_consensus" if aberto else "consensus"],
             "hypotheses": [{"source": h.source, "text": h.text,
                             "confidence": round(float(h.confidence), 4)} for h in hipoteses],
             "corrections": [dict(t) for t in trocas], "disputed": list(disputas),
