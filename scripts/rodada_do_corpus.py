@@ -275,11 +275,11 @@ def _configuracao(args, identidade_do_lexico) -> dict[str, Any]:
     }
 
 
-def _leitura_por_opcao(args, service):
+def _leitura_por_opcao(args, service, idioma="en"):
     """`(lex, probabilidade, identidade do léxico)` que `--com-lexico` pede."""
     if not args.com_lexico:
         return None, None, None
-    lex, identidade = _lexico_da_regua()
+    lex, identidade = _lexico_da_regua(idioma)
     return lex, service.probabilidade_de, identidade
 
 
@@ -290,7 +290,7 @@ def _rodar_livro(args, rodadas: Path) -> int:
         raise FileNotFoundError(pdf)
     paginas = sorted({n - 1 for intervalo in (args.paginas or []) for n in intervalo}) or None
     service, ocr_service = _servicos()
-    lex, probabilidade, identidade_do_lexico = _leitura_por_opcao(args, service)
+    lex, probabilidade, identidade_do_lexico = _leitura_por_opcao(args, service, args.idioma)
     nome = f"{pdf.stem}-{_agora().strftime('%Y-%m-%d-%H%M%S')}"
     pasta = rodadas / "livros"
     destino, destino_predicoes = _destino_livre(pasta, nome, (".json", ".predicoes.jsonl"))

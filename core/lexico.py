@@ -32,6 +32,7 @@ condição é a palavra **não** estar no dicionário.
 
 import gzip
 import os
+import re
 from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
@@ -49,6 +50,32 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 _RAIZ_PROJETO = Path(__file__).resolve().parent.parent
 CAMINHO_PADRAO = str(_RAIZ_PROJETO / "assets" / "lexico" / "en.txt.gz")
 CAMINHO_NOMES = str(_RAIZ_PROJETO / "assets" / "lexico" / "nomes.txt.gz")
+#: O português é um pacote Hunspell (raízes e regras de flexão, `core/afixos.py`), o mesmo
+#: do editor de livros (ED-06b).
+CAMINHO_PT = str(_RAIZ_PROJETO / "assets" / "lexico" / "pt.hunspell.gz")
+
+#: O vocabulário de xadrez em português que nem o Hunspell nem os nomes trazem (PD-42). Escrito
+#: à mão, e só com o que faltava nas duas listas.
+TERMOS_DE_XADREZ_PT = frozenset("""
+antiposicional antiposicionais contra-jogo contrachance contrachances contragambito contragambitos
+contrajogo contrapeão desenroque fianquetada fianquetado fianquetar fianqueto fianquetos fide
+grande-mestre luft match matches nimzoíndia nimzo-índia passant pseudo-sacrifício pseudossacrifício
+pseudossacrifícios rating ratings semibloqueio sobrepeão tablebase tempi zeitnot zugzwang zwischenzug
+""".split())
+
+#: A grafia de antes do Acordo de 1990, que o livro impresso até 2009 usa e o dicionário não tem:
+#: `idéia`, `heróico`, `vôo`, `vêem`, `freqüente`, `pára`.
+_ANTES_DO_ACORDO = (("éi", "ei"), ("ói", "oi"), ("ôo", "oo"), ("êem", "eem"))
+_ACENTO_DIFERENCIAL = {"pára": "para", "pêlo": "pelo", "pêlos": "pelos", "pólo": "polo",
+                       "pólos": "polos", "pêra": "pera"}
+
+
+def _na_grafia_do_acordo(palavra: str) -> str:
+    """A `palavra`, em minúsculas, como o Acordo de 1990 a escreve; a mesma, se nada muda."""
+    nova = _ACENTO_DIFERENCIAL.get(palavra, palavra)
+    for antes, depois in _ANTES_DO_ACORDO:
+        nova = nova.replace(antes, depois)
+    return re.sub(r"(?<=[gq])ü(?=[eiéêí])", "u", nova)
 
 # Pontuação que cerca palavra e não faz parte dela. O apóstrofo tipográfico entra
 # porque é o que estes livros usam ("Black's").
@@ -96,6 +123,9 @@ class Lexico:
     #: As flexões que não estão na lista: um `core.afixos.Afixos` (raízes + regras
     #: Hunspell), para o português, cuja expansão não cabe numa lista (ED-06b).
     flexoes: Optional[object] = field(default=None, repr=False, compare=False)
+    #: Aceita também a grafia de antes do Acordo de 1990 (PD-42). É da leitura, que tem de
+    #: reproduzir o que o livro imprimiu; a ortografia do editor não liga.
+    grafia_antiga: bool = field(default=False, repr=False, compare=False)
 
     def __len__(self) -> int:
         return len(self.palavras | self.do_usuario)
@@ -125,6 +155,15 @@ class Lexico:
 
     def conhece(self, palavra: str) -> bool:
         b = palavra.lower()
+        if self._tem(b):
+            return True
+        if not self.grafia_antiga:
+            return False
+        nova = _na_grafia_do_acordo(b)
+        return nova != b and self._tem(nova)
+
+    def _tem(self, b: str) -> bool:
+        """`b`, em minúsculas, está numa das listas ou é flexão de uma raiz."""
         if b in self.palavras or b in self.do_usuario:
             return True
         return self.flexoes is not None and bool(self.flexoes.conhece(b))
@@ -250,6 +289,33 @@ def carregar(caminho: Optional[str] = None,
     for alvo, cx in fontes:
         if cx and os.path.exists(cx):
             getattr(lex, alvo).update(_ler(cx))
+    return lex
+
+
+def carregar_do_idioma(idioma: Optional[str], caminho_usuario: Optional[str] = None) -> Lexico:
+    """O léxico com que se lê um livro nesse idioma: `"pt"`, ou o inglês para qualquer outro (PD-42).
+
+    A leitura carregava o inglês sempre. No livro em português ele não conhecia 54% das palavras
+    certas (2.763 de 5.149, em 30 páginas do Darcy Lima), e a janela acusava todas; com este são
+    0,5%. O português traz as raízes e as flexões, os nomes próprios, que a ortografia do editor
+    deixa de fora, os termos de xadrez e a grafia de antes do Acordo.
+
+    Sem o pacote do português, sai o léxico vazio, só com a lista do usuário: ele não acusa nada, e
+    o inglês no lugar dele acusaria o livro inteiro.
+    """
+    if (idioma or "").split("-")[0].lower() != "pt":
+        return carregar(caminho_usuario=caminho_usuario)
+    from core import afixos
+
+    lex = Lexico(idioma="pt", grafia_antiga=True)
+    if caminho_usuario and os.path.exists(caminho_usuario):
+        lex.do_usuario.update(_ler(caminho_usuario))
+    lex.flexoes = afixos.carregar(CAMINHO_PT)
+    if lex.flexoes is not None:
+        lex.palavras.update(lex.flexoes.raizes)
+        lex.palavras.update(TERMOS_DE_XADREZ_PT)
+        if os.path.exists(CAMINHO_NOMES):
+            lex.palavras.update(_ler(CAMINHO_NOMES))
     return lex
 
 

@@ -718,7 +718,7 @@ def test_a_exportacao_le_no_idioma_da_caixa(monkeypatch):
         app.rodar()
         assert not app.erros, app.erros
     assert perguntas == [(entrada, {"perguntar": False})]
-    assert recebido["idioma_ocr"] == "pt"
+    assert recebido["idioma_ocr"] == "pt" and recebido["lex"].idioma == "pt"
 
 def test_o_documento_editorial_em_epub_sai_pelo_escritor_historico(monkeypatch):
     """A mesma caixa serve o documento editorial: EPUB/DOCX saem do escritor

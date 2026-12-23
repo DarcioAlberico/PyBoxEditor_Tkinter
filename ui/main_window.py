@@ -1127,11 +1127,11 @@ class MainWindow(tk.Frame):
         """Delegado a `ui.reconhecimento.Reconhecimento` (PD-22)."""
         return self.reconhecimento.generate_and_fill_neural()
 
-    def lexico_da_sessao(self):
+    def lexico_da_sessao(self, idioma=None):
         """O léxico desta sessão: a lista geral mais a deste livro (F9.2).
 
         Delegado a `ui.reconhecimento.Reconhecimento` (PD-22)."""
-        return self.reconhecimento.lexico_da_sessao()
+        return self.reconhecimento.lexico_da_sessao(idioma)
 
     def _caminho_do_lexico(self):
         """Onde fica a lista deste livro, ou None sem documento aberto.

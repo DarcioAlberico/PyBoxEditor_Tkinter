@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     service, ocr_service = _servicos()
     lex = probabilidade = identidade_do_lexico = None
     if args.com_lexico:
-        lex, identidade_do_lexico = _lexico_da_regua()
+        lex, identidade_do_lexico = _lexico_da_regua(args.idioma)
         probabilidade = service.probabilidade_de
     opcoes = _opcoes_da_regua(args.idioma, service, geometria=not args.sem_geometria,
                               camada=args.camada, lex=lex, probabilidade=probabilidade,

@@ -32,6 +32,7 @@ import numpy as np
 from PIL import Image
 from core import coleta, leitura_de_linha, lexico, livro, proporcao, vertical
 from core.chess_pdf_processor import analisar_substituicao
+from core.log import logger
 from core.mapa_glifos import caminhos_do_relatorio as caminhos_do_mapa
 from core.mapa_glifos import corrigir_mapeamento
 from core.relatorio_pdf import caminhos_do_relatorio
@@ -42,6 +43,8 @@ from config.paths import caminhos_modelo_linha
 from core.linha_trainer import modelo_utilizavel
 from core.services.ocr_service import (COMO_INSTALAR_TESSERACT, TesseractSemResposta,
                                        idiomas_do_easyocr)
+
+log = logger(__name__)
 
 
 #: Confiança da cadeia acima da qual a leitura por linha **não** encosta no box.
@@ -1289,9 +1292,13 @@ class Reconhecimento:
 
         self.janela.generate_boxes_opencv(ao_concluir=preencher)
 
-    def lexico_da_sessao(self):
+    def lexico_da_sessao(self, idioma=None):
         """
         O léxico desta sessão: a lista geral mais a deste livro (F9.2).
+
+        A lista geral é a do idioma do livro (PD-42). `idioma` é o que o usuário
+        escolheu na caixa de exportação, que vale para aquela leitura e não troca o
+        da sessão; sem ele, o do documento aberto (`_idioma_sem_perguntar`).
 
         Carregado uma vez por documento, não uma vez por processo — a lista do
         usuário é por livro, e mantê-la de um documento para o outro daria ao
@@ -1299,9 +1306,37 @@ class Reconhecimento:
         `_esquecer_lexico` é quem invalida, na abertura.
         """
         if self.janela._lexico is None:
-            self.janela._lexico = lexico.carregar(
+            self.janela._lexico = lexico.carregar_do_idioma(
+                self._idioma_sem_perguntar(),
                 caminho_usuario=self.janela._caminho_do_lexico())
-        return self.janela._lexico
+        atual = self.janela._lexico
+        if idioma and idioma != atual.idioma:
+            outro = lexico.carregar_do_idioma(
+                idioma, caminho_usuario=self.janela._caminho_do_lexico())
+            outro.do_usuario |= atual.do_usuario
+            return outro
+        return atual
+
+    def _idioma_sem_perguntar(self):
+        """O idioma do documento aberto, se já se sabe ou se a camada do PDF o diz; ou `None`.
+
+        O léxico é pedido ao desenhar a página, e ali não cabe uma pergunta. Quando
+        `idioma_da_sessao` perguntar, o léxico segue a resposta.
+        """
+        if self.janela._idioma is not None:
+            return self.janela._idioma[0]
+        if self.janela.session is None or not self.janela.session.is_pdf:
+            return None
+        try:
+            idioma, _detectado = self.janela._idioma_do_livro(self.janela.session.path,
+                                                              perguntar=False)
+        except Exception as erro:  # noqa: BLE001 — sem o idioma fica o léxico de sempre
+            log.info("O idioma do documento não pôde ser lido (%s: %s); fica o dicionário inglês.",
+                     type(erro).__name__, erro)
+            return None
+        if idioma is not None:
+            self.janela._idioma = (idioma,)
+        return idioma
 
     def _caminho_do_lexico(self):
         """Onde fica a lista deste livro, ou None sem documento aberto."""
@@ -1365,6 +1400,12 @@ class Reconhecimento:
             # Guardado como tupla para distinguir "conferido: nenhum" de "ainda
             # não conferido", que é o `None` cru.
             self.janela._idioma = (idioma,)
+            carregado = getattr(self.janela, "_lexico", None)
+            if carregado is not None and idioma and carregado.idioma != idioma:
+                # A resposta chegou depois do dicionário (PD-42): ele recarrega no
+                # idioma certo, com o que o usuário já ensinou.
+                self.janela._lexico = self.lexico_da_sessao(idioma)
+                self.janela._cache_suspeitas = (None, [])
         return self.janela._idioma[0]
 
     def aprender_palavras_da_pagina(self, boxes=None):

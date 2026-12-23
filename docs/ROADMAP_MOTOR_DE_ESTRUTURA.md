@@ -119,7 +119,7 @@ Defeitos que a análise **provou** na saída de hoje (§3 e §11 da spec):
 | A `Linha` joga pelo lado errado depois de uma falha | editor | ME-04a (M-20) |
 | PGN com o comentário no nó errado e o NAG perdido | PGN do editor | ME-09 (M-41) |
 | "Validar" do livro inteiro na thread do Tk | editor | ME-08a (M-67) |
-| Livro em português lido com o léxico inglês | leitura | ME-13 (M-30) |
+| Livro em português lido com o léxico inglês | leitura | ME-13 (M-30); a troca do léxico entrou antes, na PD-42 |
 
 ## Se a D-1 não vier
 
@@ -692,6 +692,11 @@ retreino muda o top-k e a temperatura, que é o que elas usam).
 Seirawan e a `pg003` do Xadrez Básico, n ≈ 500 palavras), pelo L-17 (McNemar exato, α próprio); não
 depende da ME-02a nem da ME-02c, nem consulta o `teste`. A M-30 é uma fábrica em `core.lexico`, que não importa
 `core.editor`; a assinatura de `lexico.carregar` não muda.
+**Adiantado pela PD-42 (2026-12-23), como conserto:** a fábrica (`lexico.carregar_do_idioma`: flexões, nomes,
+termos de xadrez), a escolha pelo idioma do livro na janela, na exportação e na régua. Medido só no Darcy
+Lima. **Fica para esta fase:** a régua externa e a L-17, que não foram consultadas, e a lista de termos que
+ela pede congelada é a `TERMOS_DE_XADREZ_PT` de então; os candidatos do reparo com as flexões; a volta do
+acento.
 
 ### ME-14. O Tesseract, a fusão e a trama
 

@@ -22,6 +22,7 @@ RECURSOS_OBRIGATORIOS = (
     Path("appy.py"),
     Path("assets/fonts/SimbolosDeXadrez.ttf"),
     Path("assets/lexico/en.txt.gz"),
+    Path("assets/lexico/pt.hunspell.gz"),
     Path("core/dados/fontes_de_diagrama.json"),
     Path("pieces/wK.png"),
     Path("fonts/SkakNew-Diagram.otf"),

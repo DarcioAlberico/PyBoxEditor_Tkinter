@@ -215,7 +215,7 @@ class Exportacao:
                                   max_por_classe=opcoes.teto)
                    if opcoes.coletar else None)
         opcoes_de_leitura = OpcoesDeLeitura(
-            idioma=idioma, lex=self.janela.lexico_da_sessao(),
+            idioma=idioma, lex=self.janela.lexico_da_sessao(idioma),
             diagramas=opcoes.diagramas, coordenadas=opcoes.coordenadas,
             fonte=opcoes.fonte, moldura=opcoes.moldura, cantos=opcoes.cantos,
             probabilidade=(self.janela.learning_service.probabilidade_de
@@ -545,11 +545,12 @@ class Exportacao:
                 return self.janela.learning_service.probabilidade_de(recorte, char)
 
             from core.editorial_legacy import ExtratorDeLivro, OpcoesDeLeitura
+            lex = self.janela.lexico_da_sessao(idioma)
             leitura = OpcoesDeLeitura(
                 idioma=idioma, fusao="palavra",
                 diagramas="render" if desenhar else "recorte",
                 coordenadas=coordenadas, fonte=fonte_do_diagrama,
-                moldura=moldura, cantos=cantos, lex=self.janela.lexico_da_sessao(),
+                moldura=moldura, cantos=cantos, lex=lex,
                 probabilidade=(probabilidade if reparar else None),
                 candidatas=self.janela.learning_service.candidatas,
                 coletor=coletor, modelo_de_linha=modelo_linha,
@@ -566,7 +567,7 @@ class Exportacao:
                                     ler_pagina=ler_pagina,
                                     ler_faixa=ler_faixa,
                                     idioma_ocr=idioma,
-                                    lex=self.janela.lexico_da_sessao(),
+                                    lex=lex,
                                     # A prova visual do reparo de colagem (F69):
                                     # é ela que autoriza trocar `Dmamic` por
                                     # `Dynamic`. Sem ela o reparo não roda, e é

@@ -426,17 +426,19 @@ def _sha256_de_arquivo(caminho: Any) -> Optional[str]:
         return None
 
 
-def _lexico_da_regua():
+def _lexico_da_regua(idioma: str = "en"):
     """`(léxico, identidade)`: o léxico **congelado** da régua, e os SHA dos dois arquivos.
 
-    É `lexico.carregar(caminho_usuario=None)` — o `en.txt.gz` e os nomes empacotados —, e
+    É o do idioma do livro (PD-42) sem a lista do usuário — em inglês, o `en.txt.gz` e os nomes
+    empacotados; em português, o `pt.hunspell.gz` e os mesmos nomes —, e
     nunca o `lexico_da_sessao` da janela, que soma a lista que o usuário digitou para o
     livro aberto: a régua mediria outra coisa a cada palavra acrescentada.
     """
     from core import lexico
 
-    lex = lexico.carregar(caminho_usuario=None)
-    return lex, {"sha256_palavras": _sha256_de_arquivo(lexico.CAMINHO_PADRAO),
+    lex = lexico.carregar_do_idioma(idioma, caminho_usuario=None)
+    palavras = lexico.CAMINHO_PT if lex.idioma == "pt" else lexico.CAMINHO_PADRAO
+    return lex, {"sha256_palavras": _sha256_de_arquivo(palavras),
                  "sha256_nomes": _sha256_de_arquivo(lexico.CAMINHO_NOMES)}
 
 
