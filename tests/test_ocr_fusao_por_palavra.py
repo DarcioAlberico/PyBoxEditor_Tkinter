@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import fitz
 import pytest
 
-from core import livro, notacao
+from core import lexico, livro, notacao
 from core.box_model import BoxEntry
 from core.ocr_ab import alinhar_tokens, medir_por_dominio, normalizar_tipografia
 
@@ -975,3 +975,91 @@ def test_a_guia_nao_aceita_a_linha_vizinha():
 ])
 def test_a_guia_de_sumario_sao_seis_pontos_em_serie(texto, guia):
     assert bool(livro.RE_GUIA_DE_SUMARIO.search(texto)) is guia
+
+
+# ----------------------------------------------------------------------
+# O espaço da prosa vem de quem o viu (PD-41)
+# ----------------------------------------------------------------------
+
+_LEXICO = lexico.Lexico(palavras={"with", "that", "rook", "is", "on", "just", "ust", "find", "fi",
+                                  "nd", "not", "so", "as", "in", "asin", "tempo", "mate"})
+
+
+def _na_regua(palavras, confianca=0.9, passo=10):
+    """As palavras de um leitor numa régua fixa de `passo` px por letra: `(palavra, letra inicial)`."""
+    return tuple((p, confianca, (x * passo, 0, (x + len(p)) * passo - 2, 20)) for p, x in palavras)
+
+
+def _fundir(ancora, posicoes, detalhes, **opcoes):
+    """A âncora com cada letra na posição dada em `posicoes` (o espaço não tem box)."""
+    letras = [c for c in ancora if c != " "]
+    boxes = [BoxEntry(c, x * 10, 0, x * 10 + 8, 20) for c, x in zip(letras, posicoes)]
+    caixas, k = [], 0
+    for c in ancora:
+        caixas.append(-1 if c == " " else k)
+        k += c != " "
+    return livro._fundir_por_palavra(ancora, caixas, boxes, detalhes, **opcoes)
+
+
+def test_a_palavra_fraca_do_motor_separa_a_que_a_ancora_colou():
+    """`rook` e `is` a 0,12 não trocam a âncora, e mesmo assim dizem onde está o espaço."""
+    motor = _na_regua([("rook", 0), ("is", 4)], 0.12) + _na_regua([("on", 7)])
+    texto, contas = _fundir("rookis on", [0, 1, 2, 3, 4, 5, 7, 8], motor)
+    assert texto == "rook is on" and contas["coladas_separadas"] == 1
+
+
+@pytest.mark.parametrize("ancora, palavras", [
+    ("rookis", [("rock", 0), ("is", 4)]),          # outra letra: não é a mesma palavra
+    ("A.Yusupov", [("A.", 0), ("Yusupov", 2)]),    # o nome que o livro imprime colado
+    ("4.Torres", [("4.", 0), ("Torres", 2)]),
+])
+def test_a_palavra_fraca_so_separa_as_mesmas_letras(ancora, palavras):
+    texto, contas = _fundir(ancora, range(len(ancora)), _na_regua(palavras, 0.12))
+    assert texto == ancora and "coladas_separadas" not in contas
+
+
+@pytest.mark.parametrize("ancora, colada, idioma, esperado", [
+    ("with a", "witha", "en", "with a"),
+    ("Not so", "Notso", "en", "Not so"),
+    ("a tempo.", "atempo.", "en", "a tempo."),
+    ("e mate", "emate", "pt", "e mate"),
+    ("e mate", "emate", "en", "emate"),            # `e` não é palavra em inglês
+    ("j ust", "just", "en", "just"),               # a colada existe: a âncora é que partiu
+    ("fi nd", "find", "en", "find"),
+    ("as in", "asin", "en", "asin"),               # existe também: na dúvida, fica
+    ("1 967", "1967", "en", "1967"),
+    ("wit ha", "witha", "en", "witha"),            # pedaço que não existe
+])
+def test_a_colada_do_motor_ganha_o_espaco_da_ancora_se_o_dicionario_confirma(
+        ancora, colada, idioma, esperado):
+    posicoes = range(len(colada))
+    texto, _c = _fundir(ancora, posicoes, _na_regua([(colada, 0)]), lex=_LEXICO, idioma=idioma)
+    assert texto == esperado
+
+
+def test_sem_dicionario_a_colada_do_motor_fica():
+    for lex in (None, lexico.Lexico()):
+        assert _fundir("with a", range(5), _na_regua([("witha", 0)]), lex=lex)[0] == "witha"
+
+
+def test_o_dicionario_da_exportacao_chega_a_fusao(monkeypatch):
+    """`extrair_pagina(lex=…)` tem de levar o dicionário e o idioma até a fusão."""
+    pedidos = []
+
+    def fundir(texto, *_a, **k):
+        pedidos.append((k.get("lex"), k.get("idioma")))
+        return texto, {}
+    monkeypatch.setattr(livro, "_fundir_por_palavra", fundir)
+    doc = fitz.open()
+    pagina = doc.new_page(width=300, height=100)
+    pagina.insert_text((20, 50), "the rook goes with a tempo", fontsize=14)
+
+    def ler_pagina(img):
+        altura, largura = img.shape[:2]
+        return [("the rook goes with a tempo", 0.9, (0, 0, largura, altura),
+                 (("the", 0.9, (0, 0, largura, altura)),))]
+    letras = iter("therookgoeswithatempo" * 4)
+    livro.extrair_pagina(pagina, lambda *_a: (next(letras, "a"), 0.99), ler_pagina=ler_pagina,
+                         lex=_LEXICO, idioma_ocr="pt")
+    doc.close()
+    assert pedidos and set(map(lambda p: (p[0] is _LEXICO, p[1]), pedidos)) == {(True, "pt")}

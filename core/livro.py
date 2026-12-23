@@ -858,7 +858,8 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
                conf_minima: float, coletor, numero: int, *, rotulo, ordem: int,
                roteador: OCRRouter, registros_ocr, usados_ocr: set,
                ler_faixa: Optional[Callable], fusao: str, idioma_ocr: str,
-               candidatas: Optional[Callable] = None):
+               candidatas: Optional[Callable] = None,
+               lex: Optional["lexico.Lexico"] = None):
     """Uma linha lida pela cadeia própria e, quando o roteador manda, pelo motor.
 
     É o corpo do laço de `extrair_pagina`, e saiu dele para a célula da
@@ -961,7 +962,7 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
     elif quer_contexto and compativel:
         if fusao == "palavra" and detalhes_ocr:
             novo_texto, contas = _fundir_por_palavra(
-                texto, caixas, linha, detalhes_ocr, trama=trama)
+                texto, caixas, linha, detalhes_ocr, trama=trama, lex=lex, idioma=idioma_ocr)
             estatisticas.update(contas)
             origem = "fusao"
         else:
@@ -1160,7 +1161,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
             rotulo=rotulo, ordem=len(roteamento), roteador=roteador,
             registros_ocr=registros_ocr, usados_ocr=usados_ocr,
             ler_faixa=ler_faixa, fusao=fusao, idioma_ocr=idioma_ocr,
-            candidatas=candidatas)
+            candidatas=candidatas, lex=lex)
         if origem == "glyph" and dominio != "notation":
             texto = _corrigir_prosa_contextual(texto, idioma_ocr)
         roteamento.append({**registro, "texto": texto, "celula": rotulo})
@@ -1193,7 +1194,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
             rotulo=f"l{indice_linha}", ordem=indice_linha, roteador=roteador,
             registros_ocr=registros_ocr, usados_ocr=usados_ocr,
             ler_faixa=ler_faixa, fusao=fusao, idioma_ocr=idioma_ocr,
-            candidatas=candidatas)
+            candidatas=candidatas, lex=lex)
         fracos += n
         if _moldura_da_gravura(linha, texto, gravuras, lex):
             roteamento.append({**registro, "moldura_da_gravura": True, "texto": ""})

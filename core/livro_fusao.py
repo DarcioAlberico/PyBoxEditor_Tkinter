@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import List, Optional, Sequence, Tuple
 
-from core import notacao
+from core import lexico, notacao
 from core.box_model import BoxEntry
 from core.livro_caixas import GLIFOS_DE_XADREZ
 from core.livro_motor import (CONFIANCA_MINIMA_DA_PALAVRA, SOBREPOSICAO_MINIMA_DE_PALAVRA, _e_token_de_notacao,
@@ -281,10 +281,57 @@ def _lixo_da_trama(palavra: str) -> bool:
     return not any(c.isalnum() for c in palavra)
 
 
+#: O traço e a aspa de cada leitor num só, um caractere por um, para comparar as letras.
+_MESMO_SINAL = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": '"', "”": '"'})
+
+#: As palavras de uma letra só, por idioma: o dicionário não as traz (`lexico.MIN_PARTE`).
+_PALAVRAS_DE_UMA_LETRA = {"en": frozenset("aAI"), "pt": frozenset("aAeEoOàÀéÉ")}
+
+
+def _separadas_pelo_motor(token: str, palavras: Sequence[str]) -> bool:
+    """As `palavras` do motor são o `token` da âncora, letra por letra, com o espaço que falta?
+
+    A primeira de cada par precisa de duas letras: `A.` + `Yusupov` e `4.` + `Transferência` são o
+    nome e o item que o livro imprime colados.
+    """
+    return (len(palavras) > 1
+            and "".join(palavras).translate(_MESMO_SINAL) == token.translate(_MESMO_SINAL)
+            and all(sum(c.isalpha() for c in p) > 1 for p in palavras[:-1])
+            and any(c.isalpha() for c in palavras[-1]))
+
+
+def _separada_pela_ancora(palavra: str, tokens: Sequence[str],
+                          lex: Optional["lexico.Lexico"], idioma: str) -> Optional[str]:
+    """A `palavra` do motor com os espaços que a âncora viu nela, ou `None`.
+
+    O dicionário decide, porque a âncora também parte a palavra boa (`j ust`, `fi nd`): a colada
+    não pode existir, e cada pedaço tem de existir.
+    """
+    if lex is None or lex.vazio or len(tokens) < 2:
+        return None
+    if "".join(tokens).translate(_MESMO_SINAL) != palavra.translate(_MESMO_SINAL):
+        return None
+    inteira = lexico.nucleo(palavra)[0]
+    if not inteira.isalpha() or lex.conhece(inteira):
+        return None
+    de_uma = _PALAVRAS_DE_UMA_LETRA.get(idioma, frozenset())
+    for token in tokens:
+        parte = lexico.nucleo(token)[0]
+        if not (parte in de_uma if len(parte) < 2 else lex.conhece(parte)):
+            return None
+    pedacos, cursor = [], 0
+    for token in tokens:
+        pedacos.append(palavra[cursor:cursor + len(token)])
+        cursor += len(token)
+    return " ".join(pedacos)
+
+
 def _fundir_por_palavra(texto: str, caixas: Sequence[int],
                         linha: Sequence[BoxEntry], detalhes, *,
                         so_lacunas: bool = False,
-                        trama: bool = False) -> Tuple[str, dict]:
+                        trama: bool = False,
+                        lex: Optional["lexico.Lexico"] = None,
+                        idioma: str = "en") -> Tuple[str, dict]:
     """Monta a linha token a token: lance da âncora, prosa do motor de linha.
 
     `texto` e `caixas` são os de `_texto_da_linha` — o caractere e o box de
@@ -321,6 +368,12 @@ def _fundir_por_palavra(texto: str, caixas: Sequence[int],
     `(1♖d1!)` — o motor tem as caixas das duas palavras e enxerga o vão que a
     régua não vê. Só onde o vão dele cai num vão entre boxes da âncora, e
     nunca antes de pontuação nem entre peça e casa.
+
+    **Na prosa, o espaço também vem de quem o viu** (PD-41). A palavra fraca do
+    motor não troca a da âncora, mas separa a que ela colou, se as letras são as
+    mesmas (`_separadas_pelo_motor`): `rook` e `is` a 0,12 saíam `rookis`. E a
+    que o motor colou (`atempo`, `witha`) ganha os espaços da âncora, se o
+    dicionário `lex` confirma (`_separada_pela_ancora`).
     """
     y_topo = min(b.y1 for b in linha)
     y_base = max(b.y2 for b in linha)
@@ -401,7 +454,24 @@ def _fundir_por_palavra(texto: str, caixas: Sequence[int],
                 e_lance = False
                 estatisticas["figurinas_na_palavra"] = (
                     estatisticas.get("figurinas_na_palavra", 0) + 1)
+        elif not sobrepostas:
+            doutras = [p for px1, px2, p in todas
+                       if _sobreposicao(x1, x2, px1, px2) >= SOBREPOSICAO_MINIMA_DE_PALAVRA]
+            if _separadas_pelo_motor(texto_token, doutras):
+                texto_token = " ".join(doutras)
+                estatisticas["coladas_separadas"] = estatisticas.get("coladas_separadas", 0) + 1
         tokens.append((x1, texto_token, sobrepostas, e_lance))
+
+    da_ancora: dict = {}
+    for _x1, token, sobrepostas, e_lance in tokens:
+        for j in sobrepostas:
+            da_ancora.setdefault(j, []).append(None if e_lance else token)
+    for j, partes in da_ancora.items():
+        separada = (None if None in partes
+                    else _separada_pela_ancora(palavras[j][2], partes, lex, idioma))
+        if separada:
+            palavras[j] = (*palavras[j][:2], separada)
+            estatisticas["coladas_separadas"] = estatisticas.get("coladas_separadas", 0) + 1
 
     itens = []
     consumida_por: dict = {}
