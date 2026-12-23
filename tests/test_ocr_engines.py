@@ -20,23 +20,14 @@ def test_registry_isola_falha_de_engine():
 
 
 def test_consenso_preserva_erros_de_engines_indisponiveis_na_evidencia():
-    from core.ocr_engines import EngineRun, EnsembleLineReader
+    from core.ocr_engines import EngineRun
     from core.ocr_result import OCRHypothesis
 
-    class Registro:
-        def recognize(self, image, *, level):
-            return EngineRun(
-                [OCRHypothesis("texto", .8, "tesseract")],
-                errors={"easyocr": "RuntimeError: offline"},
-            )
+    resultado = EngineRun([OCRHypothesis("texto", .8, "tesseract")],
+                          errors={"easyocr": "RuntimeError: offline"}).consolidate()
 
-    leitor = EnsembleLineReader(Registro())
-    registros = leitor(np.zeros((8, 20), np.uint8))
-
-    assert registros == []
-    assert leitor.last_result is not None
-    assert dict(leitor.last_result.errors)["easyocr"] == "RuntimeError: offline"
-    assert leitor.last_result.to_dict()["errors"]["easyocr"] == "RuntimeError: offline"
+    assert resultado.consensus is False
+    assert resultado.to_dict()["errors"]["easyocr"] == "RuntimeError: offline"
 
 
 def test_consenso_preserva_hipoteses_e_exige_fontes_distintas():
@@ -151,25 +142,3 @@ def test_adapter_da_fase3_marca_conflito_para_revisao():
 
     assert len(hipoteses) == 2
     assert all(item.metadata["ensemble_review_required"] for item in hipoteses)
-
-
-def test_leitor_de_faixa_ensemble_so_devolve_consenso():
-    from core.ocr_engines import EngineRun, EnsembleLineReader
-    from core.ocr_result import OCRHypothesis
-
-    class Registro:
-        def __init__(self, hypotheses):
-            self.hypotheses = hypotheses
-
-        def recognize(self, image, *, level):
-            return EngineRun(self.hypotheses)
-
-    leitor = EnsembleLineReader(Registro([
-        OCRHypothesis("linha", .6, "tesseract"),
-        OCRHypothesis("linha", .7, "easyocr"),
-    ]))
-    registros = leitor(np.zeros((12, 40), np.uint8))
-
-    assert registros[0][0] == "linha"
-    assert registros[0][2] == (0, 0, 40, 12)
-    assert registros[0][4]["consensus"] is True

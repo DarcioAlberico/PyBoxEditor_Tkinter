@@ -41,7 +41,8 @@ from core.editorial_model import (
     ReviewEvent,
     SourceRef,
 )
-from core.editorial_suspeitas import CODIGOS_DO_MOTOR, MOTIVOS, PESOS, PROCEDENCIA, descrever_codigos
+from core.editorial_suspeitas import (CODIGOS_DO_MOTOR, MOTIVOS, NOMES_DOS_MOTORES, PESOS, PROCEDENCIA,
+                                      descrever_codigos, nome_do_motor)
 from core.log import logger
 
 log = logger(__name__)
@@ -133,6 +134,8 @@ class LinhaRevisao:
     codigos: tuple[str, ...] = ()
     motivos: tuple[str, ...] = ()
     celula: tuple[int, int, int] | None = None
+    #: `(motor, texto)` do que os motores do consenso leram diferente da linha (PD-38).
+    outras: tuple[tuple[str, str], ...] = ()
 
     @property
     def suspeita(self) -> bool:
@@ -144,7 +147,8 @@ class LinhaRevisao:
                 "caixa": list(self.caixa) if self.caixa else None,
                 "confianca": self.confianca, "codigos": list(self.codigos),
                 "motivos": list(self.motivos),
-                "celula": list(self.celula) if self.celula else None}
+                "celula": list(self.celula) if self.celula else None,
+                "outras": [list(o) for o in self.outras]}
 
 
 def _linhas(evidence: Mapping[str, Evidence], block: EditorialBlock) -> tuple[LinhaRevisao, ...]:
@@ -164,7 +168,9 @@ def _linhas(evidence: Mapping[str, Evidence], block: EditorialBlock) -> tuple[Li
             confianca=item.confidence,
             codigos=tuple(str(c) for c in item.metadata.get("motivos", ())),
             motivos=tuple(item.diagnostics),
-            celula=_celula_de(celula)))
+            celula=_celula_de(celula),
+            outras=tuple((nome_do_motor(h.source), h.text) for h in item.alternatives
+                         if h.source in NOMES_DOS_MOTORES and h.text != item.observed_text)))
     return tuple(saida)
 
 

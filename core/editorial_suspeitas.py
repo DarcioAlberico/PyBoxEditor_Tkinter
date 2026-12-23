@@ -131,7 +131,8 @@ MOTIVOS = {
 #: Ficam fora da frase da fila — o revisor quer saber o que conferir, não a
 #: genealogia do bloco.
 MOTIVOS.update({
-    "ensemble_conflict": "as engines do ensemble não concordaram; a linha precisa de conferência humana",
+    "ensemble_conflict": "os motores não concordaram nesta linha{leituras}",
+    #: Só em documentos gravados antes da PD-38: o motor que falta não é mais motivo da linha.
     "ensemble_engine_unavailable": (
         "a(s) engine(s) {motores} do ensemble não responderam; "
         "a leitura precisa de conferência"),
@@ -221,6 +222,16 @@ class Motivo:
     @property
     def peso(self) -> float:
         return PESOS.get(self.codigo, 0.3)
+
+
+#: Os motores pelo nome que o usuário conhece.
+NOMES_DOS_MOTORES = {"tesseract": "Tesseract", "easyocr": "EasyOCR", "paddleocr": "PaddleOCR",
+                     "trained_line": "modelo de linha"}
+
+
+def nome_do_motor(fonte: Any) -> str:
+    """O nome de um motor do consenso para a tela; o desconhecido sai como veio."""
+    return NOMES_DOS_MOTORES.get(str(fonte or ""), str(fonte or "motor"))
 
 
 def descrever(codigo: str, **valores: Any) -> str:
@@ -377,23 +388,23 @@ def _conflito_de_lance(texto: str, linha_ocr: str) -> Motivo | None:
 
 
 def _motivos_do_ensemble(registro: Mapping[str, Any]) -> list[Motivo]:
-    """Traduz a evidência do consenso em motivos da fila editorial."""
+    """Traduz a evidência do consenso em motivos da fila editorial.
+
+    Só a discordância é da linha; o motor que não respondeu está no log (PD-38). A frase leva o
+    que cada motor leu, que é o que o revisor compara com o recorte."""
     ensemble = registro.get("ensemble")
     if not isinstance(ensemble, Mapping):
         return []
-    erros = ensemble.get("errors") or ensemble.get("engine_errors") or {}
     motivos: list[Motivo] = []
-    if isinstance(erros, Mapping) and erros:
-        motores = ", ".join(sorted(str(nome) for nome in erros)) or "desconhecida"
-        motivos.append(Motivo(
-            "ensemble_engine_unavailable",
-            descrever("ensemble_engine_unavailable", motores=motores)))
     codigos = {str(codigo) for codigo in ensemble.get("reason_codes", ())}
     conflito = (ensemble.get("review_required") is True
                 and (ensemble.get("consensus") is False
                      or codigos & {"no_consensus", "conflicting_consensus"}))
     if conflito:
-        motivos.append(Motivo("ensemble_conflict", descrever("ensemble_conflict")))
+        lidas = "; ".join(f"{nome_do_motor(h.get('source'))} «{str(h.get('text') or '').strip()}»"
+                          for h in ensemble.get("hypotheses") or () if isinstance(h, Mapping))
+        motivos.append(Motivo("ensemble_conflict", descrever(
+            "ensemble_conflict", leituras=f": {lidas}" if lidas else "")))
     return motivos
 
 

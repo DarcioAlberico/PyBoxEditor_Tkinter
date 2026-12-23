@@ -32,6 +32,7 @@ from core.editorial_suspeitas import (
     confianca_da_linha,
     descrever,
     motivos_da_linha,
+    nome_do_motor,
 )
 
 _RE_CELULA = re.compile(r"^t(\d+)c(\d+)l(\d+)$")
@@ -235,6 +236,19 @@ def _evidencia_da_linha(registro: Mapping[str, Any], *, evidence_id: str,
             id=f"{evidence_id}-motor", text=linha_ocr, source="line_engine",
             confidence=max(0.0, min(1.0, float(registro.get("confianca_ocr") or 0.0))),
             bbox=caixa, metadata={"papel": "linha do motor de prosa"}))
+    # O que cada motor do consenso leu (PD-38), para o revisor escolher: o que diz o mesmo que a
+    # linha ou que outra hipótese não acrescenta nada.
+    ditas = {str(registro.get("texto") or "").strip(), *(h.text.strip() for h in hipoteses)}
+    for lida in (registro.get("ensemble") or {}).get("hypotheses") or ():
+        texto_do_motor = str(lida.get("text") or "").strip()
+        if not texto_do_motor or texto_do_motor in ditas:
+            continue
+        ditas.add(texto_do_motor)
+        motor = str(lida.get("source") or "motor")
+        hipoteses.append(Hypothesis(
+            id=f"{evidence_id}-{motor}", text=texto_do_motor, source=motor,
+            confidence=max(0.0, min(1.0, float(lida.get("confidence") or 0.0))),
+            bbox=caixa, metadata={"papel": f"leitura do {nome_do_motor(motor)}"}))
     metadata = {chave: registro.get(chave) for chave in
                 ("linha", "celula", "dominio", "primario", "motivo", "fonte",
                  "semelhanca", "confianca_ocr", "descartados", "fragmento",

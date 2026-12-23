@@ -104,6 +104,8 @@ def test_conflito_do_ensemble_vai_da_evidencia_para_a_fila():
         "review_required": True,
         "reason_codes": ["conflicting_consensus", "no_consensus"],
         "errors": {},
+        "hypotheses": [{"source": "easyocr", "text": "25.Bxc7l Amazingly", "confidence": 0.6},
+                       {"source": "paddleocr", "text": "25.Exc7! Amazingly", "confidence": 0.9}],
     }
 
     documento = paginas_extraidas_para_documento([pagina], document_id="livro")
@@ -111,8 +113,10 @@ def test_conflito_do_ensemble_vai_da_evidencia_para_a_fila():
 
     assert bloco.metadata["review_required"] is True
     assert "ensemble_conflict" in bloco.decision.reason_codes
-    assert any("ensemble" in motivo for motivo in bloco.metadata["motivos"])
-    assert build_review_queue(documento).filter(target_id=bloco.id).items
+    assert any("PaddleOCR «25.Exc7! Amazingly»" in motivo for motivo in bloco.metadata["motivos"])
+    [item] = build_review_queue(documento).filter(target_id=bloco.id).items
+    assert item.linhas[1].outras == (("EasyOCR", "25.Bxc7l Amazingly"), ("PaddleOCR", "25.Exc7! Amazingly"))
+    assert item.linhas[0].outras == ()
 
 
 def test_o_item_da_fila_fala_em_frases_e_traz_as_linhas():

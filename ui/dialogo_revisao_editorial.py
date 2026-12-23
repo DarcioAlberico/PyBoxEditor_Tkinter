@@ -11,7 +11,8 @@ janela passa a ter:
   cada linha (`ProvedorDePaginas` rasteriza a página na escala em que ela
   foi lida, e as caixas do IR caem em cima);
 - **as duas leituras** de cada linha — a âncora da cadeia própria e a linha
-  do motor de prosa — com um botão para ficar com uma delas;
+  do motor de prosa — com um botão para ficar com uma delas, e as dos outros motores do consenso
+  quando leram diferente (PD-38);
 - **o motivo em frase**, vindo de `core.editorial_suspeitas`;
 - **filtro** por página e tipo, e um teto de itens por página;
 - **lote com amostra**: "aceitar semelhantes" mostra quantos e quais antes;
@@ -294,6 +295,13 @@ class DialogoRevisaoEditorial(tk.Toplevel):
         self.btn_motor = ttk.Button(leituras, text="Usar motor", width=12,
                                     command=lambda: self._usar_leitura("motor"))
         self.btn_motor.grid(row=1, column=2, padx=(6, 0))
+        ttk.Label(leituras, text="Outros:").grid(row=2, column=0, sticky="nw")
+        self.var_outra = tk.StringVar()
+        self.combo_outras = ttk.Combobox(leituras, textvariable=self.var_outra, state="disabled")
+        self.combo_outras.grid(row=2, column=1, sticky="ew", pady=(2, 0))
+        self.btn_outra = ttk.Button(leituras, text="Usar esta", width=12,
+                                    command=lambda: self._usar_leitura("outra"))
+        self.btn_outra.grid(row=2, column=2, padx=(6, 0), pady=(2, 0))
 
         ttk.Label(panel, text="Valor (edite e salve com Ctrl+Enter):").grid(
             row=4, column=0, sticky="w", pady=(6, 0))
@@ -451,6 +459,7 @@ class DialogoRevisaoEditorial(tk.Toplevel):
                 tags=("suspeita",) if linha.suspeita else ())
         self.lbl_ancora.configure(text="")
         self.lbl_motor.configure(text="")
+        self._mostrar_outras(())
         for botao in (self.btn_ancora, self.btn_motor):
             botao.state(["disabled"])
         self.botoes["Diagrama"].state(["!disabled"] if item.kind == "diagram"
@@ -479,8 +488,20 @@ class DialogoRevisaoEditorial(tk.Toplevel):
                               else ["disabled"])
         self.btn_motor.state(["!disabled"] if linha.motor and linha.motor != linha.texto
                              else ["disabled"])
+        self._mostrar_outras(linha.outras)
         self._mostrar_recorte(self._imagem(item), linha.caixa or item.bbox,
                               ampliar=AMPLIACAO_MAXIMA)
+
+    def _mostrar_outras(self, outras) -> None:
+        """As leituras dos outros motores da linha, a última à vista: é a do PaddleOCR, o que menos
+        errou a prosa medida (PD-38)."""
+        self.combo_outras.configure(values=[f"{motor}: {texto}" for motor, texto in outras],
+                                    state="readonly" if outras else "disabled")
+        if outras:
+            self.combo_outras.current(len(outras) - 1)
+        else:
+            self.var_outra.set("")
+        self.btn_outra.state(["!disabled"] if outras else ["disabled"])
 
     def _mostrar_tabuleiros(self, item: ReviewItem) -> None:
         """Os tabuleiros da suspeita do motor (M-42): a posição antes do lance, com o lido, as
@@ -531,6 +552,7 @@ class DialogoRevisaoEditorial(tk.Toplevel):
         self.tree_linhas.delete(*self.tree_linhas.get_children())
         self.lbl_ancora.configure(text="")
         self.lbl_motor.configure(text="")
+        self._mostrar_outras(())
         self._set_detail(texto)
 
     def _set_detail(self, text: str) -> None:
@@ -566,7 +588,11 @@ class DialogoRevisaoEditorial(tk.Toplevel):
         linha = self._linha_selecionada
         if item is None or linha is None:
             return
-        novo = linha.ancora if qual == "ancora" else linha.motor
+        if qual == "outra":
+            escolhida = self.combo_outras.current()
+            novo = linha.outras[escolhida][1] if 0 <= escolhida < len(linha.outras) else ""
+        else:
+            novo = linha.ancora if qual == "ancora" else linha.motor
         if not novo:
             return
         try:

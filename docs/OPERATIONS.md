@@ -393,9 +393,12 @@ python scripts/empacotar_modelo.py text_line_model.pth \
 
 Na caixa principal de exportação, a opção **Combinar engines independentes**
 ativa o mesmo consenso conservador do script: Tesseract, EasyOCR e PaddleOCR
-são consultados nas faixas de fallback; apenas duas fontes concordantes
-substituem a leitura da cadeia própria. Conflitos e engines indisponíveis ficam
-registrados na evidência e entram na fila de revisão.
+são consultados nas faixas de fallback e votam em cada palavra da linha
+(`core/consenso.py`, PD-38). A palavra do Tesseract só muda quando os outros dois
+concordam; a de prosa que ninguém confirma manda a linha à fila de revisão, com o
+que cada motor leu. O motor que não está instalado, ou que não responde no prazo,
+sai do consenso até o fim do livro: o aviso está no `pyboxeditor.log`, e a linha
+não é marcada por isso. A caixa de exportação diz qual falta.
 
 Quando `--meta` referencia `dataset_provenance_path`, `calibration_report`,
 `split_manifest`, `line_binding` ou `holdout_provenance`, o empacotador copia

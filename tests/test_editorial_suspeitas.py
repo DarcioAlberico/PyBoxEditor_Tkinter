@@ -132,7 +132,8 @@ def test_a_linha_limpa_o_fragmento_e_a_prosa_boa_nao_tem_motivo():
                               dominio="notation", fonte="glyph", primario="glyph")) == []
 
 
-def test_ensemble_com_conflito_ou_engine_indisponivel_entra_na_fila():
+def test_o_motor_indisponivel_do_consenso_nao_poe_a_linha_na_fila():
+    # PD-38: sem um motor instalado, toda linha do consenso ganhava o motivo.
     registro = _registro(
         "White won the game.", linha_ocr="White won the game.",
         ensemble={
@@ -142,10 +143,7 @@ def test_ensemble_com_conflito_ou_engine_indisponivel_entra_na_fila():
             "errors": {"paddleocr": "RuntimeError: offline"},
         })
 
-    motivos = motivos_da_linha(registro)
-
-    assert [motivo.codigo for motivo in motivos] == ["ensemble_engine_unavailable"]
-    assert "paddleocr" in motivos[0].frase
+    assert motivos_da_linha(registro) == []
 
 
 def test_ensemble_sem_consenso_entra_na_fila_mesmo_sem_engine_falha():

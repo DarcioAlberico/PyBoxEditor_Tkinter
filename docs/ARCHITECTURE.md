@@ -79,8 +79,9 @@ por ser integração com um programa instalado). A fachada sem leitor atravessa 
 biblioteca e, numa página digitalizada, não lê texto — é o caminho do `inspect`, dos testes
 das fases e da comparação de motores por script (`processar_editorial.py --biblioteca`).
 `ocr_structure.py`, que só o teste alcançava, foi apagado em 2026-10-06. O `ocr_engines`
-(adapters e o ensemble por consenso) fica em `core/` porque o ensemble entra em produção
-como opt-in.
+(os adapters dos motores) fica em `core/` porque o consenso de motores está em produção:
+`core/consenso.py` vota palavra a palavra nas faixas de fallback (PD-38). Vem ligado na
+exportação da janela e desligado em `OpcoesDeLeitura`.
 
 ## Como uma exportação atravessa o sistema
 

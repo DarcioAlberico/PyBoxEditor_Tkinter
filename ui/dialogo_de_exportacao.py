@@ -28,6 +28,7 @@ possível.
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import tkinter as tk
 from dataclasses import asdict, dataclass, field, fields
@@ -56,6 +57,27 @@ FORMATOS_EDITORIAIS = (("epub", "EPUB (leitor de livros)"),
 CHAVE_DAS_OPCOES = "exportacao"
 CHAVE_DO_DIRETORIO_DE_ENTRADA = "ultimo_diretorio_de_entrada"
 CHAVE_DO_DIRETORIO_DE_SAIDA = "ultimo_diretorio_de_saida"
+
+#: Os motores do consenso além do Tesseract, e o pacote de cada um.
+MOTORES_DO_CONSENSO = (("EasyOCR", "easyocr"), ("PaddleOCR", "paddleocr"))
+
+
+def motores_ausentes() -> List[str]:
+    """Os motores do consenso que não estão instalados, sem importar nenhum (o torch custa segundos)."""
+    return [nome for nome, pacote in MOTORES_DO_CONSENSO
+            if importlib.util.find_spec(pacote) is None]
+
+
+def texto_do_consenso(ausentes: Sequence[str]) -> str:
+    """O que a caixa diz do consenso, com o que falta nesta instalação (PD-38)."""
+    texto = ("Tesseract, EasyOCR e PaddleOCR votam em cada palavra: a do Tesseract só muda quando os "
+             "outros dois concordam, e a que ninguém confirma vai para a revisão.")
+    if len(ausentes) == len(MOTORES_DO_CONSENSO):
+        return texto + f" Sem efeito aqui: {' e '.join(ausentes)} não estão instalados."
+    if ausentes:
+        return texto + (f" Aqui falta o {ausentes[0]}: o que resta só confirma ou manda para a "
+                        "revisão, sem trocar palavra.")
+    return texto
 
 
 @dataclass
@@ -88,9 +110,9 @@ class OpcoesDeExportacao:
     #: conservador: sem apoio minimo, a cadeia propria permanece e a linha
     #: entra na revisao, em vez de uma engine isolada substituir o texto.
     #: **Ligado por padrão desde 2026-12-19, a pedido do usuário** (PD-37): no
-    #: corpus, o CER foi de 0,99% a 0,93% e os erros sem marca de 13 a 10, pelo
-    #: dobro do tempo (38 s → 82 s nas 4 páginas). Sem o PaddleOCR, o motor que
-    #: falta só aparece na fila das linhas em que os outros já discordam.
+    #: corpus, com o voto por palavra (PD-38), o CER vai de 1,06% a 1,04%, pelo
+    #: dobro do tempo (40 s → 75 s nas 4 páginas).
+    #: O motor que falta se desliga sozinho e não marca linha (PD-38).
     #: `OpcoesDeLeitura` do core continua desligado: a régua e o AbbyChessCraft
     #: não mudam.
     usar_ensemble: bool = True
@@ -388,8 +410,7 @@ class DialogoDeExportacao:
         ).grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 0))
         ttk.Label(
             quadro, style="Secundario.TLabel", wraplength=400, justify="left",
-            text="Tesseract, EasyOCR e PaddleOCR só substituem a leitura quando "
-                 "pelo menos duas fontes concordam; conflitos ficam para revisão.",
+            text=texto_do_consenso(motores_ausentes()),
         ).grid(row=8, column=0, columnspan=2, sticky="w", padx=(20, 0))
 
         self.var_coletar = tk.BooleanVar(value=guardadas.coletar)

@@ -263,33 +263,6 @@ def consolidate_hypotheses(hypotheses: Iterable[OCRHypothesis], *,
                            not consensus or bool(erros), reasons, originais, erros)
 
 
-class EnsembleLineReader:
-    """Adapter de faixa que só emite texto apoiado por consenso.
-
-    O formato retornado é compatível com `livro._registro_da_faixa`; o quinto
-    campo é evidência serializável do ensemble e não interfere em adapters
-    legados que só conhecem os quatro primeiros campos.
-    """
-
-    def __init__(self, registry: "EngineRegistry", *, minimum_support: int = 2):
-        self.registry = registry
-        self.minimum_support = int(minimum_support)
-        if self.minimum_support < 1:
-            raise ValueError("minimum_support deve ser positivo")
-        self.last_result: ConsensusResult | None = None
-
-    def __call__(self, image: Any) -> list[tuple[Any, ...]]:
-        run = self.registry.recognize(image, level="line")
-        result = run.consolidate(minimum_support=self.minimum_support)
-        self.last_result = result
-        if not result.consensus:
-            return []
-        matriz = np.asarray(image)
-        altura, largura = (matriz.shape[:2] if matriz.ndim >= 2 else (1, 1))
-        return [(result.chosen.text, result.chosen.confidence,
-                 (0, 0, int(largura), int(altura)), (), result.to_dict())]
-
-
 class EngineRegistry:
     def __init__(self, adapters: Iterable[OCRAdapter] = ()):
         self.adapters = list(adapters)

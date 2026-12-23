@@ -278,6 +278,18 @@ def test_preferencia_do_ensemble_e_serializavel_e_tem_consenso_minimo(tmp_path):
     assert recuperada.minimo_consenso == 2
 
 
+def test_a_caixa_diz_qual_motor_do_consenso_falta(monkeypatch):
+    from ui import dialogo_de_exportacao as dlg
+
+    def com(*instalados):
+        monkeypatch.setattr(dlg.importlib.util, "find_spec", lambda nome: object() if nome in instalados else None)
+        return dlg.motores_ausentes()
+
+    assert com("easyocr", "paddleocr") == [] and "falta" not in dlg.texto_do_consenso([])
+    assert com("easyocr") == ["PaddleOCR"] and "Aqui falta o PaddleOCR" in dlg.texto_do_consenso(["PaddleOCR"])
+    assert com() == ["EasyOCR", "PaddleOCR"] and "Sem efeito aqui" in dlg.texto_do_consenso(com())
+
+
 def test_o_consenso_ligado_por_padrao_respeita_quem_o_desligou():
     """O padrão novo vale para quem nunca escolheu; quem desmarcou a caixa continua sem ele,
     e um valor que não é booleano volta ao padrão, que agora é ligado."""

@@ -87,6 +87,28 @@ def test_selecionar_mostra_as_linhas_o_recorte_e_as_duas_leituras():
         assert j.janela.detail.get("1.0", "end-1c").startswith("25♖xc7!")
 
 
+def test_a_leitura_de_outro_motor_aparece_e_substitui_a_linha():
+    """PD-38: o que o EasyOCR e o PaddleOCR leram fica à mão do revisor, e não só no motivo."""
+    pagina = _pagina()
+    pagina.roteamento[1]["ensemble"] = {
+        "consensus": False, "review_required": True, "reason_codes": ["no_consensus"], "errors": {},
+        "hypotheses": [{"source": "easyocr", "text": "leitura do easy", "confidence": .6},
+                       {"source": "paddleocr", "text": "leitura do paddle", "confidence": .9}]}
+    with _Janela([pagina]) as j:
+        j.selecionar("block-livro-p0030-b0000")
+        linhas = j.janela.tree_linhas.get_children()
+        j.janela.tree_linhas.selection_set(linhas[0])
+        j.janela._show_line()
+        assert "disabled" in j.janela.btn_outra.state() and j.janela.var_outra.get() == ""
+        j.janela.tree_linhas.selection_set(linhas[1])
+        j.janela._show_line()
+        assert j.janela.combo_outras.cget("values") == ("EasyOCR: leitura do easy",
+                                                        "PaddleOCR: leitura do paddle")
+        assert j.janela.var_outra.get() == "PaddleOCR: leitura do paddle"
+        j.janela.btn_outra.invoke()
+        assert "leitura do paddle" in str(j.sessao.document.pages[0].blocks[0].decision.value)
+
+
 def test_sem_imagem_a_janela_diz_e_segue():
     with _Janela(imagem_da_pagina=None) as j:
         j.selecionar("block-livro-p0030-b0000")

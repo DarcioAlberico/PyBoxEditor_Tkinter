@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import copy
 from collections import OrderedDict
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, List, Mapping, Optional, Sequence
 
@@ -229,55 +229,76 @@ def leitor_de_faixa_com_ensemble(leitor_principal: Callable,
                                  motor_principal: str = "tesseract") -> Callable:
     """Envolve o leitor principal com o consenso comum a todos os fluxos.
 
-    Com apenas uma engine disponível, preserva o leitor principal. Quando o
-    consenso diverge do leitor principal, mantém a leitura já medida e marca
-    a faixa para revisão; só usa o consenso quando ele é compatível.
+    A linha e as caixas são do leitor principal; os outros motores votam em cada palavra dela
+    (`core.consenso`, PD-38). A faixa que ele não leu fica com o texto em que os outros concordam.
 
     **A evidência viaja no quinto campo do próprio registro** (RG-14, R-21), que é
     o que `livro._registro_da_faixa` lê. Ela ia por um atributo da função
     (`last_result`), que os invólucros da leitura não repassam: a divergência nunca
-    chegava à fila. Viaja a que tem o que conferir — engine que faltou, leituras que
-    não concordam — e a do consenso aceito; a faixa que o principal não leu leva a
-    dela num registro sem texto.
+    chegava à fila. Viaja sempre que outro motor leu a faixa, com o que cada um leu, as
+    trocas e as disputas; só a disputa pede revisão. A faixa que o principal não leu leva a
+    dela num registro sem texto. Sem outro motor, a leitura sai como o principal a deu: o motor
+    que falta está no log, e não em cada linha.
 
-    `motor_principal` é o nome do adapter que o leitor principal já é: a leitura dele
-    entra no ensemble como está, e o motor não é chamado duas vezes pela mesma faixa.
+    `motor_principal` é o nome do adapter que o leitor principal já é, e que por isso não é
+    chamado de novo.
     """
-    from core.ocr_engines import CallableAdapter, EnsembleLineReader, OCRServiceAdapters
+    from core.consenso import MotorComPrazo, linha_votada
+    from core.ocr_engines import OCRServiceAdapters, consolidate_hypotheses
+    from core.ocr_result import OCRHypothesis
 
     registro = OCRServiceAdapters.registry(
         servico, languages=(idioma,), language=idioma,
         trained_line=modelo_de_linha)
-    ensemble = EnsembleLineReader(registro, minimum_support=minimo_consenso)
-    lida = {"texto": "", "confianca": 0.0}
-    registro.adapters = [
-        CallableAdapter(a.name, lambda _imagem: (lida["texto"], lida["confianca"]),
-                        metadata=a.metadata) if a.name == motor_principal else a
-        for a in registro.adapters]
+    motores = [MotorComPrazo(a) for a in registro.adapters if a.name != motor_principal]
+    minimo = int(minimo_consenso)
+    if minimo < 1:
+        raise ValueError("minimo_consenso deve ser positivo")
 
     def ler_faixa(faixa):
         principal = [tuple(r) for r in leitor_principal(faixa) or []]
+        lidas, erros = [], {}
+        for motor in motores:
+            leitura, erro = motor.ler(faixa)
+            if leitura is None:
+                erros[motor.nome] = erro
+            elif leitura.text.strip():
+                lidas.append(leitura)
+        if not lidas:
+            return principal
         com_texto = [r for r in principal if len(r) >= 3 and str(r[0] or "").strip()]
+        if not com_texto:
+            resultado = consolidate_hypotheses(lidas, minimum_support=minimo)
+            evidencia = _evidencia_do_consenso(lidas, erros, disputas=[] if resultado.consensus
+                                               else [h.text for h in lidas], revisar=len(lidas) > 1)
+            if not resultado.consensus:
+                return _com_evidencia([], evidencia)
+            matriz = np.asarray(faixa)
+            return [(resultado.chosen.text, resultado.chosen.confidence,
+                     (0, 0, int(matriz.shape[1]), int(matriz.shape[0])), (), evidencia)]
         # A linha mais larga, que é a que `livro._registro_da_faixa` fica.
-        escolhida = max(com_texto, key=lambda r: r[2][2] - r[2][0], default=None)
-        lida["texto"] = str(escolhida[0]).strip() if escolhida else ""
-        lida["confianca"] = float(escolhida[1] or 0.0) if escolhida else 0.0
-        consenso = ensemble(faixa)
-        resultado = ensemble.last_result
-        diverge = bool(consenso and principal
-                       and str(principal[0][0]).strip().casefold()
-                       != str(consenso[0][0]).strip().casefold())
-        if diverge:
-            resultado = replace(
-                resultado, review_required=True,
-                reason_codes=(*resultado.reason_codes, "primary_disagreement"))
-        elif consenso:
-            return consenso
-        if resultado.errors or (len(resultado.hypotheses) >= 2 and resultado.review_required):
-            return _com_evidencia(principal, resultado.to_dict())
-        return principal
+        escolhida = max(com_texto, key=lambda r: r[2][2] - r[2][0])
+        votado, trocas, disputas = linha_votada(
+            escolhida, {h.source: (h.text, h.confidence) for h in lidas}, minimo)
+        do_principal = OCRHypothesis(str(escolhida[0]).strip(),
+                                     max(0.0, min(1.0, float(escolhida[1] or 0.0))), motor_principal)
+        evidencia = _evidencia_do_consenso([do_principal, *lidas], erros, trocas, disputas)
+        return [(*votado, evidencia)]
 
     return ler_faixa
+
+
+def _evidencia_do_consenso(hipoteses: Sequence[Any], erros: Mapping[str, str],
+                           trocas: Sequence[dict] = (), disputas: Sequence[str] = (),
+                           revisar: bool = True) -> dict:
+    """O que o consenso apurou de uma faixa, num dicionário que o `json` grava."""
+    conflito = bool(disputas) and revisar
+    return {"consensus": not disputas, "review_required": conflito,
+            "reason_codes": ["no_consensus" if disputas else "consensus"],
+            "hypotheses": [{"source": h.source, "text": h.text,
+                            "confidence": round(float(h.confidence), 4)} for h in hipoteses],
+            "corrections": [dict(t) for t in trocas], "disputed": list(disputas),
+            "errors": dict(erros)}
 
 
 def _com_evidencia(registros: Sequence[tuple], evidencia: dict) -> list[tuple]:
@@ -343,7 +364,10 @@ class ExtratorDeLivro:
                 self.leitor_de_faixa = "modelo_de_linha"
 
                 def ler_faixa(faixa, _m=str(modelo), _j=str(meta)):
-                    return servico.linha_treinada_conf(faixa, _m, _j)
+                    # No formato da faixa: `(texto, confiança)` cru derrubava quem o lê.
+                    texto, conf = servico.linha_treinada_conf(faixa, _m, _j)
+                    altura, largura = np.asarray(faixa).shape[:2]
+                    return [(texto, conf, (0, 0, largura, altura), ())]
         if ler_faixa is None:
             self.leitor_de_faixa = "tesseract"
 
@@ -356,10 +380,6 @@ class ExtratorDeLivro:
                 minimo_consenso=self.opcoes.minimo_consenso,
                 motor_principal=("trained_line" if self.leitor_de_faixa == "modelo_de_linha"
                                  else "tesseract"))
-                # Discordância não escolhe uma fonte silenciosamente. Quando
-                # há apenas uma engine disponível, preservamos o leitor
-                # principal já medido; com duas fontes conflitantes, a cadeia
-                # própria permanece como evidência segura.
         return classificar, ler_pagina, ler_faixa
 
     def __call__(self, caminho: str | Path, options: Any = None,

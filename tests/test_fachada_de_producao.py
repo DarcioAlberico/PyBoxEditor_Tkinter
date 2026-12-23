@@ -53,66 +53,25 @@ class _OCR:
         return []
 
 
-def test_ensemble_de_producao_e_opt_in_e_so_aceita_consenso(monkeypatch):
+def test_o_consenso_de_producao_e_opt_in_e_leva_o_idioma():
     import numpy as np
-    from core.ocr_engines import EngineRun
-    from core.ocr_result import OCRHypothesis
 
-    class Registro:
-        adapters = ()
+    class Servico(_ServicoDeEnsemble):
+        def tesseract_faixa_detalhada_conf(self, faixa, idioma):
+            return self.faixa(faixa)
 
-        def recognize(self, image, *, level):
-            return EngineRun([
-                OCRHypothesis("texto", .6, "tesseract"),
-                OCRHypothesis("texto", .7, "easyocr"),
-            ])
+        def easyocr_linha_conf(self, faixa, idiomas, gpu=False):
+            self.idiomas = idiomas
+            return "Uma linha de prosa", .8
 
-    chamadas = []
-    monkeypatch.setattr(
-        "core.ocr_engines.OCRServiceAdapters.registry",
-        lambda *args, **kwargs: (chamadas.append(kwargs) or Registro()),
-    )
-    extrator = ExtratorDeLivro(
-        _Aprendizado(), _OCR(),
-        OpcoesDeLeitura(usar_ensemble=True, minimo_consenso=2),
-    )
-    _classificar, _pagina, faixa = extrator._leitores()
-    resultado = faixa(np.zeros((12, 40), dtype=np.uint8))
-
-    assert resultado[0][0] == "texto"
-    assert resultado[0][4]["consensus"] is True
-    assert chamadas[0]["language"] == "en"
-
-
-def test_ensemble_preserva_leitor_principal_quando_consenso_diverge(monkeypatch):
-    import numpy as np
-    from core.editorial_legacy import leitor_de_faixa_com_ensemble
-    from core.ocr_engines import EngineRun
-    from core.ocr_result import OCRHypothesis
-
-    class Registro:
-        adapters = ()
-
-        def recognize(self, image, *, level):
-            return EngineRun([
-                OCRHypothesis("consenso errado", .95, "tesseract"),
-                OCRHypothesis("consenso errado", .80, "easyocr"),
-            ])
-
-    monkeypatch.setattr(
-        "core.ocr_engines.OCRServiceAdapters.registry",
-        lambda *args, **kwargs: Registro(),
-    )
-    leitor = leitor_de_faixa_com_ensemble(
-        lambda _faixa: [("leitura principal", .70, (0, 0, 10, 10), ())],
-        object(), "en")
-
-    resultado = leitor(np.zeros((12, 40), dtype=np.uint8))
-
-    assert resultado[0][0] == "leitura principal"
-    # A evidência viaja no registro (RG-14, R-21), e não num atributo da função.
-    assert resultado[0][4]["review_required"] is True
-    assert "primary_disagreement" in resultado[0][4]["reason_codes"]
+    for ligado in (False, True):
+        servico = Servico()
+        faixa = ExtratorDeLivro(_Aprendizado(), servico,
+                                OpcoesDeLeitura(idioma="pt", usar_ensemble=ligado))._leitores()[2]
+        [registro] = faixa(np.zeros((12, 40), dtype=np.uint8))
+        assert registro[0] == "Uma linha de prosa"
+        assert (len(registro) > 4 and registro[4]["consensus"] is True) is ligado
+        assert getattr(servico, "idiomas", None) == (("pt",) if ligado else None)
 
 
 class _ServicoDeEnsemble:
