@@ -19,7 +19,8 @@ própria página, e os ladrilhos, dos vãos da projeção vertical dentro de cad
   **B** lê, embaralhados e com rótulos que não dizem a ordem, ladrilhos de até ¼ de linha a 8× (`B/`),
   sem contexto de partida; `A8/` tem cada linha em ladrilhos a 8×, em ordem, para a releitura das
   figurinas e dos sinais. A faixa de diagrama (mais de 2,5× a altura mediana da linha) e a de
-  coordenadas colada nela não viram ladrilho. O `ladrilhos.json` guarda só a geometria.
+  coordenadas colada nela não viram ladrilho. Os fios e as molduras em volta do nome da
+  partida saem da página antes (`sem_moldura`). O `ladrilhos.json` guarda só a geometria.
 - **`--releitura`**: depois de `A.json` e `B.json`, as linhas em que uma das duas leu figurina ou sinal,
   com as folhas de `A8/` que A relê (`releitura.json`); a releitura volta como `A8.json`, linha → texto.
 - **`--disputas`**: junta as leituras (`A.json`, `B.json` e a releitura `A8.json`, cada uma um objeto
@@ -81,6 +82,8 @@ AREA_DA_FOLHA = 1_100_000
 MARGEM_DO_ROTULO = 110
 #: A faixa mais alta que isto (× a altura mediana da linha) é figura: o diagrama sai da transcrição.
 FIGURA = 2.5
+#: O fio (a régua, a moldura do nome da partida) é um componente mais largo que isto (× a altura da linha).
+LARGURA_DO_FIO = 4
 #: A faixa entre isto e `FIGURA` é de duas linhas coladas, e se parte no vale da projeção.
 DUAS_LINHAS = 1.6
 #: O vão que corta um ladrilho sem dúvida de que é entre palavras (× a altura da linha). Na p312 do
@@ -177,6 +180,69 @@ def tinta_da_pagina(cinza: np.ndarray) -> np.ndarray:
     from core.por_construcao import limiar_de_otsu
 
     return np.asarray(cinza) < limiar_de_otsu(np.asarray(cinza, dtype=np.uint8))
+
+
+def _na_borda(ys: np.ndarray, xs: np.ndarray, x: int, y: int, w: int, h: int, faixa: float) -> bool:
+    """O componente só tem pixels na borda da própria caixa: um fio, ou a moldura fechada em volta do texto."""
+    dentro = (xs >= x + faixa) & (xs < x + w - faixa) & (ys >= y + faixa) & (ys < y + h - faixa)
+    return not dentro.any()
+
+
+def moldura_da_pagina(tinta: np.ndarray) -> np.ndarray:
+    """Os pixels dos fios e das molduras de uma ou duas linhas, que não são texto (ME-02c).
+
+    O Dvoretsky põe o nome da partida numa moldura arredondada. O fio dela entrava na faixa da linha e
+    tapava os vãos entre as palavras: o ladrilho se cortava no meio de uma letra ("M. ⟦I|D⟧"), e os
+    pedaços do canto viravam linhas. Um fio é o componente largo e baixo; a moldura, o que só tem pixels
+    na borda; os cantos soltos, os pedaços que ficam na ponta de um par de fios. O quadro do diagrama é
+    mais alto que isto e não entra.
+    """
+    import cv2
+
+    fora = np.zeros_like(tinta, dtype=bool)
+    alturas = [ln.altura for ln in linhas_da_pagina(tinta) if ln.de_texto]
+    if not alturas:
+        return fora
+    mediana = float(np.median(alturas))
+    _n, rotulos, dados, _c = cv2.connectedComponentsWithStats(tinta.astype(np.uint8), connectivity=8)
+    caixas = [tuple(int(v) for v in d[:4]) for d in dados]
+    fios: List[Tuple[int, int, int, int]] = []
+    for i, (x, y, w, h) in enumerate(caixas):
+        if i == 0 or w < LARGURA_DO_FIO * mediana or h > FIGURA * mediana:
+            continue
+        ys, xs = np.nonzero(rotulos[y:y + h, x:x + w] == i)
+        if h <= 0.35 * mediana or _na_borda(ys, xs, 0, 0, w, h, 0.35 * mediana):
+            fora[y:y + h, x:x + w] |= rotulos[y:y + h, x:x + w] == i
+            fios.append((x, y, w, h))
+    for a, (x, y, w, _h) in enumerate(fios):
+        for x2, y2, w2, h2 in fios[a + 1:]:
+            comum = min(x + w, x2 + w2) - max(x, x2)
+            y0, y1 = min(y, y2), max(y, y2 + h2)
+            if comum < 0.9 * max(w, w2) or y1 - y0 > FIGURA * mediana:
+                continue
+            esquerda, direita = min(x, x2), max(x + w, x2 + w2)
+            for i, (cx, cy, cw, ch) in enumerate(caixas):
+                if i == 0 or cy < y0 - 0.2 * mediana or cy + ch > y1 + 0.2 * mediana:
+                    continue
+                na_esquerda = cx >= esquerda - 0.7 * mediana and cx + cw <= esquerda + 0.25 * mediana
+                na_direita = cx >= direita - 0.25 * mediana and cx + cw <= direita + 0.7 * mediana
+                if na_esquerda or na_direita:
+                    fora[cy:cy + ch, cx:cx + cw] |= rotulos[cy:cy + ch, cx:cx + cw] == i
+    return fora
+
+
+def sem_moldura(cinza: np.ndarray) -> np.ndarray:
+    """A página com os fios e as molduras em branco (`moldura_da_pagina`); a mesma, se não há nenhum."""
+    import cv2
+
+    fora = moldura_da_pagina(tinta_da_pagina(cinza))
+    if not fora.any():
+        return cinza
+    # Um pixel a mais em volta: o cinza da borda do fio.
+    halo = cv2.dilate(fora.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    limpa = np.array(cinza, copy=True)
+    limpa[fora | (halo & ~tinta_da_pagina(cinza))] = 255
+    return limpa
 
 
 def _corridas(marcas: np.ndarray) -> List[Tuple[int, int]]:
@@ -907,7 +973,9 @@ def aplicar_auditoria(comparacao: Sequence[dict], verdade: Dict[int, str], chave
     atribuidos = {k["ladrilho"] for i, k in chave.items()
                   if portao and k["tipo"] == "real" and escolha(decisoes.get(i)) == k["marcada"]}
     linhas = {n: normalizar(t, sem_espaco, como_letra) for n, t in verdade.items()}
-    for c in sorted((c for c in comparacao if c["ladrilho"] in atribuidos), key=lambda c: -c["ini"]):
+    # Do fim para o começo da linha, pela ordem dos ladrilhos: o pedaço que falta inteiro na verdade tem o
+    # mesmo `ini` do seguinte, e ordenar só por `ini` o punha depois dele (12 erros da conta na Kasparov p33).
+    for c in reversed([c for c in comparacao if c["ladrilho"] in atribuidos]):
         ref = linhas.get(c["linha"], "")
         linhas[c["linha"]] = ref[:c["ini"]] + c["lida"] + ref[c["fim"]:]
     corrigida = "\n".join(linhas[n] for n in sorted(linhas))
@@ -942,6 +1010,7 @@ def escalas(dpi_original: float, dpi_da_grade: float) -> Tuple[float, float]:
 def faixas(pagina: Pagina, pasta: Path, semente: int) -> dict:
     """Grava as folhas de A, de B e da releitura, e a geometria; devolve o resumo."""
     cinza, dpi_da_grade, dpi_original = imagem_da_pagina(pagina)
+    cinza = sem_moldura(cinza)
     tinta = tinta_da_pagina(cinza)
     linhas = linhas_da_pagina(tinta)
     escala_a, escala_b = escalas(dpi_original, dpi_da_grade)
@@ -1126,7 +1195,7 @@ def validar(pasta: Path) -> dict:
 def linhas_de_texto(spec: str) -> int:
     """As linhas de texto da página pela projeção (a regra do resorteio)."""
     cinza, _g, _o = imagem_da_pagina(Pagina.de(spec))
-    return sum(ln.de_texto for ln in linhas_da_pagina(tinta_da_pagina(cinza)))
+    return sum(ln.de_texto for ln in linhas_da_pagina(tinta_da_pagina(sem_moldura(cinza))))
 
 
 def paginas_da_validacao(semente: int = 22, contar_linhas=linhas_de_texto,
@@ -1185,7 +1254,7 @@ def caracteres_por_familia(spec: str) -> Dict[str, int]:
     na rotulada: o `.box` não o tem)."""
     pagina = Pagina.de(spec)
     cinza, _g, _o = imagem_da_pagina(pagina)
-    linhas = linhas_da_pagina(tinta_da_pagina(cinza))
+    linhas = linhas_da_pagina(tinta_da_pagina(sem_moldura(cinza)))
     pedacos, sem_espaco = verdade_da_pagina(pagina)
     verdade, _fora = verdade_nas_linhas(pedacos, linhas)
     conta = contar(verdade, verdade, sem_espaco, figurina_como_letra(pagina, pedacos))

@@ -396,3 +396,75 @@ def test_parser_tem_os_passos():
     assert p.parse_args(["--auditoria", "validacao/x"]).auditoria == "validacao/x"
     assert p.parse_args(["--validacao"]).validacao is True
     assert p.parse_args([]).semente == 22
+
+
+def test_auditoria_do_pedaco_que_falta_inteiro_no_box():
+    """A Kasparov p33: o `.box` não tem o segundo `0-0`, e o pedaço vazio começa onde começa o seguinte.
+
+    A verdade corrigida saía com os dois trocados, e a conta dava 6 erros onde a leitura estava certa.
+    """
+    lidas = ["11.0-0", "0-0", "12.Qc2", "Rfb8"]
+    comparacao = [{"linha": 1, "ladrilho": f"B{k}", "lida": lida, "verdade": certa, "ini": ini, "fim": fim}
+                  for k, (lida, certa, ini, fim) in enumerate(
+                      zip(lidas, ["11.0-0", "", "1.Qc2", "Rf"], [0, 6, 6, 11], [6, 6, 11, 13]))]
+    chave = {f"V{k}": {"tipo": "real", "ladrilho": f"B{k}", "linha": 1, "marcada": 1} for k in (1, 2, 3)}
+    chave["V9"] = {"tipo": "canario", "ladrilho": "B0", "linha": 1, "marcada": 1}
+    corrigida, resumo = ra.aplicar_auditoria(comparacao, {1: "11.0-01.Qc2Rf"}, chave, dict.fromkeys(chave, "1"), True)
+    assert resumo["atribuidos_a_verdade"] == 3
+    assert corrigida == "".join(lidas)
+
+
+def _pagina_com_moldura(fechada):
+    """Dez linhas de quatro "palavras" (blocos de "letras"), a sexta dentro de uma moldura."""
+    cinza = np.full((1000, 900), 255, dtype=np.uint8)
+    palavras = []
+    for n in range(10):
+        y = 60 + 90 * n
+        for p in range(4):
+            x = 160 + 130 * p + 25 * (n % 4)      # desalinhadas: alinhadas, seriam duas colunas
+            for letra in range(4):
+                cinza[y:y + 36, x + 20 * letra:x + 20 * letra + 14] = 0
+            palavras.append((y, x))
+    y0, y1 = 60 + 90 * 5 - 14, 60 + 90 * 5 + 50
+    cinza[y0:y0 + 3, 130:780] = 0
+    cinza[y1:y1 + 3, 130:780] = 0
+    if fechada:
+        cinza[y0:y1, 130:133] = 0
+        cinza[y0:y1, 777:780] = 0
+    else:                                   # os cantos soltos da página degradada
+        cinza[y0 + 8:y1 - 6, 116:122] = 0
+        cinza[y0 + 8:y0 + 24, 790:794] = 0
+    return cinza, palavras
+
+
+@pytest.mark.parametrize("fechada", [True, False])
+def test_a_moldura_sai_e_o_texto_fica(fechada):
+    """O nome da partida numa moldura (Dvoretsky p210): o fio tapava os vãos e o corte caía numa letra."""
+    cinza, palavras = _pagina_com_moldura(fechada)
+    limpa = ra.sem_moldura(cinza)
+    so_texto = np.full_like(cinza, 255)
+    for y, x in palavras:
+        for letra in range(4):
+            so_texto[y:y + 36, x + 20 * letra:x + 20 * letra + 14] = 0
+    assert (limpa == so_texto).all()
+    tinta = ra.tinta_da_pagina(limpa)
+    linhas = ra.linhas_da_pagina(tinta)
+    assert len(linhas) == 10
+    _a, lados_b = ra.ladrilhos(tinta, linhas, 1, 1, semente=1)
+    assert not any(la.colado for la in lados_b)
+
+
+def test_sem_moldura_a_pagina_nao_muda(pagina_sintetica):
+    cinza, _palavras = _pagina_com_moldura(True)
+    cinza[60 + 90 * 5 - 14:60 + 90 * 5 + 60] = 255
+    assert ra.sem_moldura(cinza) is cinza
+
+
+def test_o_quadro_do_diagrama_nao_e_moldura():
+    cinza, _palavras = _pagina_com_moldura(False)
+    cinza[500:900, 100:800] = 255
+    for a, b in ((500, 503), (897, 900)):
+        cinza[a:b, 100:800] = 0
+    cinza[500:900, 100:103] = 0
+    cinza[500:900, 797:800] = 0
+    assert not ra.moldura_da_pagina(ra.tinta_da_pagina(cinza))[500:900].any()

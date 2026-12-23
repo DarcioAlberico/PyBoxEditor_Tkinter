@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | parada: a L-22 não passa na validação (42 discordâncias em 11.092 caracteres, 3,79 a cada 1.000, nas 10 primeiras das 28 leituras) | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou) | `4e4e34c`, `ae869b5`, `43b05a4`, o deste registro | — | — |
+| ME-02c | parada: a L-22 não passa na validação (42 discordâncias em 11.092 caracteres, 3,79 a cada 1.000, nas 10 primeiras das 28 leituras; 22 eram da conta e do recorte, consertados em 2026-12-23) | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou) | `4e4e34c`, `ae869b5`, `43b05a4`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3364,6 +3364,31 @@ pasta de dados).
   já mostraram a conta. Por exemplo, tirar da validação o nível em que a imagem perde o glifo (N4_134),
   ou auditar contra a imagem lida, e não contra a página limpa. Os pares de confusão (2b) e o viés (2c)
   não correram.
+
+**O diagnóstico das 42 discordâncias** (2026-12-23, depois do pedido do usuário "Refazer a validação").
+Nenhuma sessão nova se abriu; as 10 leituras de 2026-12-08 se recontaram, sem gravar nada na pasta delas.
+
+- **12 eram da conta, e não da leitura** (as duas leituras da Kasparov p33). O `.box` não tem o segundo
+  `0-0` da linha 9, e o pedaço que falta inteiro na verdade começa onde começa o seguinte;
+  `aplicar_auditoria` ordenava só pelo começo e montava a verdade corrigida com os dois trocados.
+  Consertado: a p33 dá 0 nas duas leituras, e as 10 leituras, **30 em 11.092 (2,70 a cada 1.000)**.
+- **10 eram do recorte** (a Dvoretsky p210). O registro acima as chamou de "sujeira ou cabeçalho"; são a
+  moldura arredondada em volta do nome da partida. O fio entrava na faixa da linha, tapava os vãos entre
+  as palavras, o ladrilho de B se cortava no meio do `D` ("M. ⟦I|D⟧"), e os cantos soltos viravam linhas.
+  Consertado: `sem_moldura` tira da página os fios e as molduras de até duas linhas antes da geometria.
+  Conferido em 48 páginas do `dev` (12 por nível, com a p210 e a p312): 17 tinham fio, nenhum dos 1.944
+  pedaços da camada perdeu tinta no miolo, e os cortes à força de B caíram de 159 para 122. A p210 só se
+  reconta relendo-a, porque os ladrilhos mudaram.
+- **20 são do nível N4_134** (3.840 caracteres, 5,2 a cada 1.000): o `e` sem a barra (19) e um espaço. O
+  nível imita a Nunn p237, a página real de 134 dpi do corpus, mas é mais duro que ela: a produção lê a
+  Nunn com 0,00% de CER e o N4_134 com 1,30% (a fumaça do L-10).
+- **O que isto muda**: fora do N4_134, as leituras feitas têm 7.252 caracteres e só as 10 discordâncias
+  do recorte; erro de leitura das sessões, nenhum. Isto é diagnóstico em páginas já vistas, e **não**
+  valida a régua: a L-22 continua não passada e a fase, `parada`.
+- **O que falta decidir, com o usuário, antes da v2.3**: se o N4_134 fica na validação (e aí a L-22
+  dificilmente passa: só ele traria uns 27 dos 30 erros que o total admite) ou sai dela, com o limite de resolução que isso
+  impõe aos livros do real ampliado. Decidido, a v2.3 se escreve antes de ler, com páginas novas por outra
+  semente. O custo projetado pelo de 2026-12-08 é de uns 18 milhões de tokens em 28 leituras.
 
 ### Registro da ME-11a
 
