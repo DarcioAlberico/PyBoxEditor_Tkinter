@@ -310,32 +310,34 @@ def test_validacao_sorteada_fora_do_piloto():
     def contar_linhas(spec):
         return 10 if spec in poucas else 40
 
-    escolhidas, resorteadas = ra.paginas_da_validacao(22, contar_linhas)
-    assert resorteadas == [] and escolhidas == ra.paginas_da_validacao(22, contar_linhas)[0]
+    escolhidas, resorteadas = ra.paginas_da_validacao(23, contar_linhas)
+    assert resorteadas == [] and escolhidas == ra.paginas_da_validacao(23, contar_linhas)[0]
     dvoretsky = [s for s in escolhidas if s.startswith("dvoretsky:")]
     rotuladas = [s for s in escolhidas if s.startswith("rotulada:")]
-    assert len(dvoretsky) == 10 and len(rotuladas) == 12 and not set(escolhidas) & set(ra.PAGINAS_DO_PILOTO)
+    assert len(dvoretsky) == 10 and len(rotuladas) == 10 and not set(escolhidas) & set(ra.PAGINAS_DO_PILOTO)
     assert "dvoretsky:312:" not in " ".join(dvoretsky)
+    # Nem as da primeira validação, cuja conta já se viu (v2.3).
+    assert not {s.split(":")[1] for s in escolhidas} & ra.PAGINAS_DA_PRIMEIRA
     niveis = [s.split(":")[2] for s in dvoretsky]
-    assert {n: niveis.count(n) for n in ra.NIVEIS_DA_VALIDACAO} == {"N0": 3, "N1": 3, "N4_150": 2, "N4_134": 2}
+    assert {n: niveis.count(n) for n in ra.NIVEIS_DA_VALIDACAO} == {"N0": 4, "N1": 3, "N4_150": 3}
     caixas = [s.rsplit(":", 1) for s in rotuladas]
     assert all(c[0][len("rotulada:"):] != ra.ROTULADAS_PROMOVIDAS[0] for c in caixas)
-    assert sorted(d for _c, d in caixas) == ["0"] * 6 + ["150"] * 6   # cada uma reamostrada e nítida
+    assert sorted(d for _c, d in caixas) == ["0"] * 5 + ["150"] * 5   # cada uma reamostrada e nítida
     # A página curta dá lugar à seguinte do sorteio, e fica contada.
     poucas.add(dvoretsky[0])
-    outras, resorteadas = ra.paginas_da_validacao(22, contar_linhas)
-    assert resorteadas == [dvoretsky[0]] and dvoretsky[0] not in outras and len(outras) == 22
+    outras, resorteadas = ra.paginas_da_validacao(23, contar_linhas)
+    assert resorteadas == [dvoretsky[0]] and dvoretsky[0] not in outras and len(outras) == 20
     # A família abaixo do n da L-22 traz mais Dvoretsky, de 2 em 2, na ordem do sorteio, até o teto.
     poucas.clear()
 
     def familias(sinais_por_pagina):
         return lambda spec: {f: (sinais_por_pagina if f == "sinal" else 1000) for f in ra.FAMILIAS}
 
-    com_mais, _r = ra.paginas_da_validacao(22, contar_linhas, familias(13))   # 22 leituras × 13 < 300
+    com_mais, _r = ra.paginas_da_validacao(23, contar_linhas, familias(14))   # 20 leituras × 14 < 300
     assert com_mais[:10] == dvoretsky and len([s for s in com_mais if s.startswith("dvoretsky:")]) == 12
-    no_teto, _r = ra.paginas_da_validacao(22, contar_linhas, familias(0))
+    no_teto, _r = ra.paginas_da_validacao(23, contar_linhas, familias(0))
     assert len([s for s in no_teto if s.startswith("dvoretsky:")]) == ra.MAXIMO_DO_DVORETSKY
-    assert ra.paginas_da_validacao(22, contar_linhas, familias(100))[0] == escolhidas
+    assert ra.paginas_da_validacao(23, contar_linhas, familias(100))[0] == escolhidas
 
 
 def test_figurina_como_letra_so_na_convencao_do_box():
@@ -395,7 +397,7 @@ def test_parser_tem_os_passos():
     assert p.parse_args(["--validar", "piloto/x"]).validar == "piloto/x"
     assert p.parse_args(["--auditoria", "validacao/x"]).auditoria == "validacao/x"
     assert p.parse_args(["--validacao"]).validacao is True
-    assert p.parse_args([]).semente == 22
+    assert p.parse_args([]).semente == 23
 
 
 def test_auditoria_do_pedaco_que_falta_inteiro_no_box():

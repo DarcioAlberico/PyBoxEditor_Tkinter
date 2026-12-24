@@ -40,7 +40,7 @@ própria página, e os ladrilhos, dos vãos da projeção vertical dentro de cad
   também a conta contra a verdade auditada: se D acertou todos os canários, o caso em que ela escolheu
   a leitura da transcrição sai da verdade (atribuído a ela, listado à parte). Grava só números
   (`medida.json`); a verdade nunca vai a disco fora da folha da auditoria.
-- **`--validacao`**: as 22 leituras de página da validação da L-22, pelo sorteio do registro, e os
+- **`--validacao`**: as leituras de página da validação da L-22, pelo sorteio do registro, e os
   caracteres da verdade nelas por família (só números).
 
 A ME-02c começou pelo piloto da L-22 (duas páginas de verdade conhecida) e segue pela validação; o
@@ -117,8 +117,16 @@ DPI_SEM_METADADO: Dict[str, int] = {
 }
 #: As páginas do piloto, fora da validação: a geometria se acertou nelas.
 PAGINAS_DO_PILOTO = ("dvoretsky:312:N4_150", f"rotulada:{ROTULADAS_PROMOVIDAS[0]}:150")
-#: Os níveis do Dvoretsky na validação, repartidos em ciclo pela ordem do sorteio (3, 3, 2 e 2).
-NIVEIS_DA_VALIDACAO = ("N0", "N1", "N4_150", "N4_134")
+#: As páginas da primeira validação (v2.2, semente 22, `43b05a4`), fora da segunda: as 16 do Dvoretsky, lidas
+#: ou não, e as rotuladas cuja conta já se viu.
+PAGINAS_DA_PRIMEIRA = frozenset(
+    [str(p) for p in (320, 355, 396, 347, 402, 304, 412, 532, 192, 465, 210, 653, 553, 298, 440, 189)]
+    + [ROTULADAS_PROMOVIDAS[2], ROTULADAS_PROMOVIDAS[3]])
+#: Os níveis do Dvoretsky na validação, repartidos em ciclo pela ordem do sorteio (4, 3 e 3). O N4_134 saiu na
+#: v2.3: a degradação apaga a barra de 12% a 90% dos `e`, e a página real de letra menor não os perde.
+NIVEIS_DA_VALIDACAO = ("N0", "N1", "N4_150")
+#: As rotuladas de cada validação, no máximo.
+MAXIMO_DE_ROTULADAS = 6
 #: A página com menos linhas de texto que isto se resorteia, contada.
 LINHAS_MINIMAS = 15
 #: O n por família que a L-22 pede às páginas de validação; abaixo dele, mais páginas do Dvoretsky, de
@@ -1198,21 +1206,21 @@ def linhas_de_texto(spec: str) -> int:
     return sum(ln.de_texto for ln in linhas_da_pagina(tinta_da_pagina(sem_moldura(cinza))))
 
 
-def paginas_da_validacao(semente: int = 22, contar_linhas=linhas_de_texto,
+def paginas_da_validacao(semente: int = 23, contar_linhas=linhas_de_texto,
                          por_familia=None) -> Tuple[List[str], List[str]]:
     """As leituras de página da validação, pelo sorteio escrito no registro da ME-02c, e as resorteadas.
 
-    Fora as do piloto: 10 do Dvoretsky, sorteadas no `dev` do por construção e repartidas em ciclo,
-    pela ordem do sorteio, entre `NIVEIS_DA_VALIDACAO`; 6 das rotuladas promovidas, cada uma duas vezes —
-    reamostrada a 150 dpi em 1 bit e nítida (`:0`). A página com menos de `LINHAS_MINIMAS` linhas de
-    texto (a rotulada, contada a 150 dpi) dá lugar à seguinte do sorteio, e fica contada. Com
-    `por_familia` (leitura → caracteres da verdade por família), a família abaixo de `N_POR_FAMILIA`
-    nas leituras traz mais páginas do Dvoretsky, de 2 em 2, na ordem do sorteio, até
-    `MAXIMO_DO_DVORETSKY`.
+    Fora as do piloto e as da primeira validação (`PAGINAS_DA_PRIMEIRA`): 10 do Dvoretsky, sorteadas no
+    `dev` do por construção e repartidas em ciclo, pela ordem do sorteio, entre `NIVEIS_DA_VALIDACAO`;
+    as rotuladas promovidas que sobram, até 6, cada uma duas vezes — reamostrada a 150 dpi em 1 bit e
+    nítida (`:0`). A página com menos de `LINHAS_MINIMAS` linhas de texto (a rotulada, contada a 150
+    dpi) dá lugar à seguinte do sorteio, e fica contada. Com `por_familia` (leitura → caracteres da
+    verdade por família), a família abaixo de `N_POR_FAMILIA` nas leituras traz mais páginas do
+    Dvoretsky, de 2 em 2, na ordem do sorteio, até `MAXIMO_DO_DVORETSKY`.
     """
     rng = random.Random(semente)
     conjunto = json.loads((RAIZ / "benchmarks" / "por_construcao" / "conjunto.json").read_text(encoding="utf-8"))
-    do_piloto = {p.split(":")[1] for p in PAGINAS_DO_PILOTO}
+    do_piloto = {p.split(":")[1] for p in PAGINAS_DO_PILOTO} | PAGINAS_DA_PRIMEIRA
     dvoretsky: List[str] = []
     resorteadas: List[str] = []
     candidatas = [p for p in conjunto["dev"] if str(p) not in do_piloto]
@@ -1230,7 +1238,7 @@ def paginas_da_validacao(semente: int = 22, contar_linhas=linhas_de_texto,
     rotuladas = [b for b in ROTULADAS_PROMOVIDAS if b not in do_piloto]
     tomadas: List[str] = []
     for b in rng.sample(rotuladas, len(rotuladas)):
-        if len(tomadas) == 6:
+        if len(tomadas) == MAXIMO_DE_ROTULADAS:
             break
         (tomadas if contar_linhas(f"rotulada:{b}:150") >= LINHAS_MINIMAS else resorteadas).append(b)
     duplas = [s for b in tomadas for s in (f"rotulada:{b}:150", f"rotulada:{b}:0")]
@@ -1266,7 +1274,7 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--faixas", metavar="PAGINA",
                    help="dvoretsky:<página>:<nível> ou rotulada:<.box>[:<dpi>]: grava as folhas das sessões")
     p.add_argument("--lote", default="piloto", help="a subpasta de pasta_do_real_ampliado() (padrão: piloto)")
-    p.add_argument("--semente", type=int, default=22, help="o embaralhamento de B e a ordem das leituras")
+    p.add_argument("--semente", type=int, default=23, help="o sorteio, o embaralhamento de B e a ordem das leituras")
     p.add_argument("--releitura", metavar="PASTA", help="<lote>/<página>: as linhas que A relê a 8×")
     p.add_argument("--disputas", metavar="PASTA", help="<lote>/<página>: as disputas entre A e B")
     p.add_argument("--auditoria", metavar="PASTA",

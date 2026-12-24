@@ -1,9 +1,9 @@
 # Roadmap — Os motores de leitura revistos, e o motor de estrutura
 
-Versão: 2.2 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a; a v2.2, sem rodada, leva duas decisões do usuário na L-22)
-Data: 2026-12-08 (a v2.1 é de 2026-12-07; a v2.0, de 2026-12-04)
-Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08
-Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`
+Versão: 2.3 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a; a v2.2 e a v2.3, sem rodada, levam as decisões do usuário na L-22)
+Data: 2026-12-23 (a v2.2 é de 2026-12-08; a v2.1, de 2026-12-07; a v2.0, de 2026-12-04)
+Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08; a v2.3 — a validação da L-22 sem o N4_134 — pela de 2026-12-23
+Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`; a v2.3 sobre `4076e92`
 Spec: [SPEC_MOTOR_DE_ESTRUTURA.md](SPEC_MOTOR_DE_ESTRUTURA.md) (requisitos `M-nn`, limiares `L-nn`,
 decisões `D-n`; o registro do crítico na §11)
 
@@ -396,8 +396,8 @@ em páginas de verdade conhecida (L-22); o usuário não transcreve nada. A D-1 
 conferência do usuário entra na L-22 se vier, e a fase não a espera.
 
 **Ordem:** (1) o **piloto** do protocolo (2 páginas de verdade conhecida), com o custo por página —
-tempo e sessões — no registro; (2) a **validação** cheia da L-22: 10 páginas do Dvoretsky em N0, N1,
-N4_150 e N4_134, 6 rotuladas promovidas como estão e a 150 dpi em 1 bit, os pares de confusão e o viés
+tempo e sessões — no registro; (2) a **validação** cheia da L-22: 10 páginas do Dvoretsky em N0, N1
+e N4_150 (v2.3), até 6 rotuladas promovidas como estão e a 150 dpi em 1 bit, os pares de confusão e o viés
 do par de 11-09; (3) a **recusa** ligada antes do sorteio: as obras do manifesto (todos os SHA)
 inteiras em `proveniencia_recusada.json` e o `promover` recusando-as; depois, a régua da
 **elegibilidade** conferida nos dois controles, ≥ 10 páginas examinadas por livro, o **miolo** de cada
@@ -3380,8 +3380,10 @@ Nenhuma sessão nova se abriu; as 10 leituras de 2026-12-08 se recontaram, sem g
   pedaços da camada perdeu tinta no miolo, e os cortes à força de B caíram de 159 para 122. A p210 só se
   reconta relendo-a, porque os ladrilhos mudaram.
 - **20 são do nível N4_134** (3.840 caracteres, 5,2 a cada 1.000): o `e` sem a barra (19) e um espaço. O
-  nível imita a Nunn p237, a página real de 134 dpi do corpus, mas é mais duro que ela: a produção lê a
-  Nunn com 0,00% de CER e o N4_134 com 1,30% (a fumaça do L-10).
+  defeito é desta degradação, e não da letra pequena: medido na própria imagem, o N4_134 deixa sem a
+  contraforma fechada 14%, 12% e 90% dos `e` da p298, da p189 e da p553, com o `e` a 13 px nativos; as
+  Kasparov a 150 dpi, com o `e` a 10 px, 0 a 3%. (A primeira redação comparava com o 0,00% de CER da
+  produção na Nunn p237; a comparação não vale, porque 48% dos recortes daquela página estão no treino.)
 - **O que isto muda**: fora do N4_134, as leituras feitas têm 7.252 caracteres e só as 10 discordâncias
   do recorte; erro de leitura das sessões, nenhum. Isto é diagnóstico em páginas já vistas, e **não**
   valida a régua: a L-22 continua não passada e a fase, `parada`.
@@ -3389,6 +3391,34 @@ Nenhuma sessão nova se abriu; as 10 leituras de 2026-12-08 se recontaram, sem g
   dificilmente passa: só ele traria uns 27 dos 30 erros que o total admite) ou sai dela, com o limite de resolução que isso
   impõe aos livros do real ampliado. Decidido, a v2.3 se escreve antes de ler, com páginas novas por outra
   semente. O custo projetado pelo de 2026-12-08 é de uns 18 milhões de tokens em 28 leituras.
+
+**A segunda validação (v2.3), escrita antes de transcrever** (2026-12-23). O usuário respondeu "Sim, sem o
+N4_134", com o custo dito (uns 18 milhões de tokens). Vale o passo 2 de `43b05a4` — as sessões A, B, a
+releitura, C e D, os canários e o portão, a ampliação, as 45 folhas por sessão, as remessas, a convenção
+da figurina, a conta e o limiar —, com estas mudanças e nenhuma outra:
+
+- **As ferramentas**: a conta e o recorte consertados em `4076e92`. A `sem_moldura` se conferiu só pela
+  tinta, em 48 páginas do `dev`, e nenhuma transcrição delas se fez.
+- **As páginas** (`--validacao`, `random.Random(23)`): fora as do piloto e as da primeira validação (as 16 do
+  Dvoretsky, lidas ou não, e as Kasparov p22 e p33, cuja conta já se viu). **14 do Dvoretsky** — N0: p675,
+  p372, p284, p393, p468; N1: p631, p669, p184, p434, p404; N4_150: p698, p656, p499, p415 (10, e mais 2+2
+  até a família sinal passar de 300) — e **as 5 rotuladas promovidas que sobram**, cada uma a 150 dpi em 1
+  bit e nítida: as Kasparov p14, p57 e p108 e as duas *Practical Chess Defence*. **24 leituras**, nenhuma
+  resorteada. As sessões A e B de 2026-12-08 leram a p14 e a p57, sem adjudicação nem conta; aquelas
+  leituras se descartam, e as sessões são novas. Caracteres da verdade: letra 16.423, algarismo 3.740,
+  figurina 1.034, sinal 311, pontuação 2.319, caixa 16.430 e espaço 2.865; no total (sem a caixa, que
+  repete a letra), **26.692**.
+- **A cobertura do pior caso real**: a *Practical Chess Defence* p11 a 150 dpi tem o `e` a 9 px e já perde a
+  contraforma em 6 dos 126. É o tamanho da letra dos dois Aagaard e do Razuvaev, os menores dos livros do
+  real ampliado (a moda da altura das letras miúdas, 9 a 10 px em 6 páginas de cada); no *Calculation* (1 bit, 150 dpi) o traço fino também se perde. Fica na validação.
+- **O limiar**: ≤ 1 a cada 1.000 no total das 24, contra a verdade auditada — com 26.692 caracteres, até 26
+  erros. **A parada antes do fim**: as leituras correm na ordem dos apelidos neutros sorteados (q01…q24), em
+  ondas; se os erros passam de 30 (o limite com a verdade 12% maior, mais do que a auditoria a fez crescer
+  em 2026-12-08), nenhuma sessão nova se abre e a fase fica `parada`. Não há parada por sucesso: a L-22 só passa com as 24 contadas.
+- **Depois**: passando o total, os pares de confusão (2b) e o viés (2c) de `43b05a4`, sem mudança.
+- **O piso da letra na M-86** substitui o corte por dpi que a pergunta ao usuário sugeria: o dpi do PDF depende
+  do tamanho declarado da página, e o corte em 150 tiraria o Razuvaev (96 dpi, 9 px, em cinza), com letra
+  igual à dos Aagaard. Pelo piso de 9 px, nenhum dos livros de hoje sai.
 
 ### Registro da ME-11a
 
