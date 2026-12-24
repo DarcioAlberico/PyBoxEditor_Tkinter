@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | parada: a L-22 não passa na validação (42 discordâncias em 11.092 caracteres, 3,79 a cada 1.000, nas 10 primeiras das 28 leituras; 22 eram da conta e do recorte, consertados em 2026-12-23) | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou) | `4e4e34c`, `ae869b5`, `43b05a4`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou; faltam os pares de confusão e o viés) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3419,6 +3419,58 @@ da figurina, a conta e o limiar —, com estas mudanças e nenhuma outra:
 - **O piso da letra na M-86** substitui o corte por dpi que a pergunta ao usuário sugeria: o dpi do PDF depende
   do tamanho declarado da página, e o corte em 150 tiraria o Razuvaev (96 dpi, 9 px, em cinza), com letra
   igual à dos Aagaard. Pelo piso de 9 px, nenhum dos livros de hoje sai.
+
+**O resultado da segunda validação (passo 2a): o total passa** (2026-12-23, depois de `29e9e19`). As 24
+leituras correram na ordem q01…q24, em quatro ondas de seis, e a parada antes do fim nunca esteve perto.
+**13 discordâncias em 26.969 caracteres da verdade auditada, 0,48 a cada 1.000** (limite 1; o limite
+superior de Clopper-Pearson, unilateral a 95%, é 0,77). Seis das 13 são marcas de dúvida.
+
+| Leitura | Caracteres | Discordâncias | Auditoria (casos; canários certos) |
+|---|---|---|---|
+| Dvoretsky N0: p393, p675, p468, p372, p284 | 6.337 | 0 | — |
+| Dvoretsky N1: p404, p669, p184, p434, p631 | 5.930 | 2 (p669: `(` a mais e um espaço) | 1; 10/10 — nenhuma das duas leituras |
+| Dvoretsky N4_150: p698, p415, p656, p499 | 4.303 | 1 (p656: um espaço) | — |
+| Kasparov p14, a 150 e nítida | 2.172 | 0 | 87; 87/87 — 87 à verdade |
+| Kasparov p57, a 150 e nítida | 2.444 | 0 | 28; 28/28 — 28 à verdade |
+| Kasparov p108, a 150 | 1.428 | 2 (marcas) | 26; 26/26 — 26 à verdade |
+| Kasparov p108, nítida | 1.427 | 1 (`2` a mais) | 27; 27/27 — 26 à verdade, 1 nenhuma |
+| *Practical Chess Defence*, a 150 | 299 | 2 (1 marca) | 3; 10/10 — 3 à verdade |
+| *Practical Chess Defence*, nítida | 301 | 0 | 4; 10/10 — 4 à verdade |
+| *Practical Chess Defence* p11, a 150 | 1.164 | 3 (2 marcas) | 21; 21/21 — 21 à verdade |
+| *Practical Chess Defence* p11, nítida | 1.164 | 2 (1 marca) | 22; 22/22 — 22 à verdade |
+| **total** | **26.969** | **13 (0,48 a cada 1.000)** | 219; **241/241** |
+
+- **Por família** (n; erros; limite superior a cada 1.000): letra 16.640; 4; 0,55 — algarismo 3.765; 1; 1,26 —
+  figurina 1.034; 0; 2,89 — sinal 321; 3; 23,98 — pontuação 2.344; 3; 3,30 — caixa 16.647; 0; 0,18 —
+  espaço 2.865; 2; 2,20. A regra por família (≤ 1/10 da taxa de erro do braço de produção) espera o `dev`.
+- **A verdade crua**: 350 discordâncias em 26.692 caracteres (13,1 a cada 1.000), quase todas do `.box`. São
+  caracteres sem caixa nas rotuladas: na Kasparov p14, "ghting" por "fighting", "gbit" por "gambit",
+  "efence" por "Defence", 93 numa página só. A sessão D escolheu a transcrição em 217 dos 219 casos, a
+  verdade em nenhum e nenhuma das duas em 2, com todos os canários certos. Sem a auditoria cega a L-22 não
+  passaria, e nas 14 do Dvoretsky, cuja verdade é a camada, são 3 discordâncias em 16.570.
+- **A discordância bruta** (A contra B, antes da adjudicação): 46 em 28.120, 1,64 a cada 1.000; 6 ladrilhos
+  em disputa, em 5 leituras.
+- **O pior caso real passou de perto**: as quatro leituras da *Practical Chess Defence*, a letra dos livros
+  menores, têm 7 das 13 discordâncias em 2.928 caracteres (2,4 a cada 1.000); as duas a 150 dpi, 5 em 1.463
+  (3,4). O limiar é do total, escrito antes, e o total passa; mas nos livros de letra de 9 px a régua é
+  umas cinco vezes mais ruidosa do que o total diz, e a regra por família os vai cobrar no `dev`.
+- **O custo**: 80 sessões (24 A, 40 B, 5 C e 11 D; a D sem caso real não correu), 9,0 milhões de tokens pelo
+  fim de cada sessão, dez minutos de relógio. A estimativa dita ao usuário era de 18 milhões.
+
+**As conferências (2b) e (2c), as ferramentas antes de medir** (2026-12-23). Valem as regras de `43b05a4`; o
+que elas deixavam por dizer fica escrito aqui, antes de qualquer sessão as ler:
+
+- **(2b)** `pares_de_confusao.py` compõe os 360 casos em 72 linhas de 5, em duas páginas (`composta:1` e
+  `composta:2`), uma fonte de texto por linha, 9 casos por combinação de fontes, no corpo 10 (o `x` da Times
+  com 9 px a 150 dpi, a letra dos livros menores). O caso do sinal vem depois de um lance com a peça em
+  letra; o da figurina é o lance dela; o do `O` é o roque curto. O caso **erra** se a transcrição
+  adjudicada não tem o mesmo sinal na posição dele: trocado, perdido ou marcado. O par com algum erro
+  fica marcado; a fase não para por ele.
+- **(2c)** `vies_da_transcricao.py`: os dois pesos leem as 24 leituras na imagem que as sessões leram, antes
+  de tirar a moldura, no dpi dela; a linha lida entra na linha da projeção pelo centro da caixa, e a que
+  cai fora se conta à parte. A coincidência é a operação de edição de mesmo tipo, mesma posição na verdade
+  auditada e mesmo caractere. **|Δ do agente − Δ da conhecida| ≤ 2 erros** e **≤ 0,2 coincidência a cada
+  1.000** (até 5); o que não passa para a fase.
 
 ### Registro da ME-11a
 

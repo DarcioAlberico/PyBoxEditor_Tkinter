@@ -44,7 +44,8 @@ própria página, e os ladrilhos, dos vãos da projeção vertical dentro de cad
   caracteres da verdade nelas por família (só números).
 
 A ME-02c começou pelo piloto da L-22 (duas páginas de verdade conhecida) e segue pela validação; o
-sorteio do real ampliado, o manifesto e a consulta selada ao `teste` entram nos passos seguintes.
+sorteio do real ampliado, o manifesto e a consulta selada ao `teste` entram nos passos seguintes. As
+páginas `composta:<n>` são as dos pares de confusão (`pares_de_confusao.py`).
 """
 
 from __future__ import annotations
@@ -496,7 +497,8 @@ def folhas(imagens: Sequence[Tuple[str, Image.Image]]) -> List[Tuple[Image.Image
 
 @dataclass
 class Pagina:
-    """Uma página de verdade conhecida: `dvoretsky:<página>:<nível>` ou `rotulada:<.box>[:<dpi>]`.
+    """Uma página de verdade conhecida: `dvoretsky:<página>:<nível>`, `rotulada:<.box>[:<dpi>]` ou
+    `composta:<n>` (os pares de confusão).
 
     Na rotulada, o dpi é o da reamostragem binarizada (150 por padrão); `0` é a imagem como foi
     digitalizada, a nítida.
@@ -516,12 +518,16 @@ class Pagina:
         if tipo == "rotulada":
             m = re.match(r"^(.*?)(?::(\d+))?$", resto)
             return cls("rotulada", m.group(1), "", int(m.group(2) or 150))
-        raise SystemExit(f"página {texto!r}: use dvoretsky:<página>:<nível> ou rotulada:<.box>[:<dpi>]")
+        if tipo == "composta":
+            return cls("composta", str(int(resto)))
+        raise SystemExit(f"página {texto!r}: use dvoretsky:<página>:<nível>, rotulada:<.box>[:<dpi>] ou composta:<n>")
 
     @property
     def nome(self) -> str:
         if self.tipo == "dvoretsky":
             return f"dvoretsky-{self.origem}-{self.nivel}"
+        if self.tipo == "composta":
+            return f"composta-{self.origem}"
         base = re.sub(r"[^0-9A-Za-z]+", "-", Path(self.origem).stem).strip("-").lower()
         return f"rotulada-{base}-{self.dpi or 'nitida'}"
 
@@ -561,10 +567,24 @@ def _reamostra(pagina: Pagina, dpi: int) -> bool:
     return 0 < pagina.dpi < dpi
 
 
+def _em_1_bit(img: Image.Image, dpi: int, novo: int) -> np.ndarray:
+    """A imagem reamostrada do `dpi` ao `novo` e binarizada, como uma digitalização em 1 bit."""
+    from core.por_construcao import limiar_de_otsu
+
+    pequena = img.resize((round(img.width * novo / dpi), round(img.height * novo / dpi)), Image.Resampling.BOX)
+    arr = np.asarray(pequena, dtype=np.uint8)
+    return np.where(arr < limiar_de_otsu(arr), 0, 255).astype(np.uint8)
+
+
 def imagem_da_pagina(pagina: Pagina) -> Tuple[np.ndarray, int, int]:
     """A página como as sessões a leem: (cinza, dpi da grade, dpi original)."""
     from core import por_construcao as pc
 
+    if pagina.tipo == "composta":
+        from scripts.medidas import pares_de_confusao as pares
+
+        cinza, _verdade = pares.compor(int(pagina.origem))
+        return _em_1_bit(Image.fromarray(cinza), pares.DPI, pagina.dpi), pagina.dpi, pagina.dpi
     if pagina.tipo == "dvoretsky":
         doc = _pdf_do_dvoretsky()
         n = int(pagina.origem)
@@ -574,11 +594,7 @@ def imagem_da_pagina(pagina: Pagina) -> Tuple[np.ndarray, int, int]:
     dpi = _dpi_da_rotulada(pagina.origem, img)
     img = img.convert("L")
     if _reamostra(pagina, dpi):
-        pequena = img.resize((round(img.width * pagina.dpi / dpi), round(img.height * pagina.dpi / dpi)),
-                             Image.Resampling.BOX)
-        arr = np.asarray(pequena, dtype=np.uint8)
-        arr = np.where(arr < pc.limiar_de_otsu(arr), 0, 255).astype(np.uint8)
-        return arr, pagina.dpi, pagina.dpi
+        return _em_1_bit(img, dpi, pagina.dpi), pagina.dpi, pagina.dpi
     return np.asarray(img, dtype=np.uint8), dpi, dpi
 
 
@@ -595,6 +611,12 @@ def imagem_nitida(pagina: Pagina) -> Tuple[np.ndarray, int]:
 
 def verdade_da_pagina(pagina: Pagina) -> Tuple[List[Tuple[Tuple[float, float, float, float], str]], bool]:
     """A verdade em pedaços com caixa na grade da imagem, e se a conta é sem espaço (o `.box`)."""
+    if pagina.tipo == "composta":
+        from scripts.medidas import pares_de_confusao as pares
+
+        _cinza, verdade = pares.compor(int(pagina.origem))
+        k = pagina.dpi / pares.DPI
+        return [(tuple(v * k for v in caixa), texto) for caixa, texto in verdade], False
     if pagina.tipo == "dvoretsky":
         from core import por_construcao as pc
 
@@ -1272,7 +1294,7 @@ def caracteres_por_familia(spec: str) -> Dict[str, int]:
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--faixas", metavar="PAGINA",
-                   help="dvoretsky:<página>:<nível> ou rotulada:<.box>[:<dpi>]: grava as folhas das sessões")
+                   help="dvoretsky:<página>:<nível>, rotulada:<.box>[:<dpi>] ou composta:<n>: grava as folhas")
     p.add_argument("--lote", default="piloto", help="a subpasta de pasta_do_real_ampliado() (padrão: piloto)")
     p.add_argument("--semente", type=int, default=23, help="o sorteio, o embaralhamento de B e a ordem das leituras")
     p.add_argument("--releitura", metavar="PASTA", help="<lote>/<página>: as linhas que A relê a 8×")

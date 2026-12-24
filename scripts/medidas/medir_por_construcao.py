@@ -233,7 +233,8 @@ class Leitor:
 
         return _versoes(self.service, self.ocr, "en")
 
-    def ler(self, img) -> dict:
+    def ler(self, img, dpi: int = pc.DPI) -> dict:
+        """A página de imagem lida como a produção a lê; o `dpi` é o da imagem, e as caixas saem a `pc.DPI`."""
         from core import livro
         from core.rodada import _leitores_da_regua, _opcoes_da_regua
 
@@ -247,7 +248,7 @@ class Leitor:
         inicio = time.time()
         with tempfile.TemporaryDirectory() as pasta:
             caminho = Path(pasta) / "pagina.pdf"
-            doc = pc.pagina_de_imagem(img)
+            doc = pc.pagina_de_imagem(img, dpi)
             doc.save(str(caminho))
             doc.close()
             [lida] = livro.extrair(str(caminho), classificar, ler_pagina=ler_pagina, ler_faixa=ler_faixa,
