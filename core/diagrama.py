@@ -248,6 +248,18 @@ FAIXA_EM_CARACTERES = 1.4
 #: para a prosa que corre ao lado do tabuleiro.
 RAIAS_DE_ROTULO = 7
 
+#: Quanto a marca de uma raia pode fugir do ponto da casa em que as outras caem,
+#: em casas (PD-46).
+#:
+#: Sete raias não bastam: `Diagram 3-6 (analysis) ▼` e `➤ Ex. 11-1 ◀ ★★★ ▼` também
+#: as ocupam, e a legenda saía como coordenada. O que o texto corrido não tem é o
+#: passo da casa. Medido em 1.187 tabuleiros de sete livros, no segundo maior desvio
+#: em torno da mediana (o maior fica de fora, que é a raia que o scan estragou):
+#:
+#:     rótulo (1.497 bandas, três livros)              até 0,154
+#:     legenda e prosa (45 bandas, três livros)        a partir de 0,262
+DESVIO_DE_ROTULO = 0.2
+
 _DADOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dados")
 
 CAMINHO_MODELO = os.path.join(_DADOS, "diagrama_modelo.pth")
@@ -823,6 +835,23 @@ def _por_raia(marcas: Sequence[BoxEntry], caixa: Tuple[int, int, int, int],
     return saida
 
 
+def _no_passo_das_casas(raias: Dict[int, BoxEntry], caixa: Tuple[int, int, int, int],
+                        eixo: int) -> bool:
+    """
+    As marcas caem todas no mesmo ponto da casa delas, como o rótulo impresso?
+
+    Conta em torno da mediana, e não do meio da casa: há livro que imprime a fila
+    inteira deslocada. Ver `DESVIO_DE_ROTULO`.
+    """
+    x1, y1, x2, y2 = caixa
+    inicio, comprimento = (x1, x2 - x1) if eixo == 0 else (y1, y2 - y1)
+    pontos = np.array([
+        (((m.x1 + m.x2) if eixo == 0 else (m.y1 + m.y2)) / 2 - inicio) * 8 / max(1, comprimento) - raia
+        for raia, m in raias.items()])
+    desvios = np.sort(np.abs(pontos - np.median(pontos)))
+    return bool(desvios[-2] <= DESVIO_DE_ROTULO)
+
+
 def _ler_marca(imagem, marca: BoxEntry, classificar: Optional[Callable],
                piso: float = 0.5) -> str:
     """Um caractere da página, ou '' se não houver classificador ou confiança."""
@@ -902,7 +931,8 @@ def ler_rotulos(imagem, caixa: Tuple[int, int, int, int],
     função servir à exportação: o que separa uma banda de rótulos de uma banda
     de prosa é a **geometria** — rótulo de casa tem uma marca por raia, e são
     oito raias. Medido em 20 tabuleiros de 5 livros, os que têm rótulo têm as 8
-    raias e os que não têm chegam a 4 (ver `RAIAS_DE_ROTULO`).
+    raias e os que não têm chegam a 4 (ver `RAIAS_DE_ROTULO`). A legenda comprida
+    também chega às 7, e quem a separa é o passo das casas (`DESVIO_DE_ROTULO`).
 
     **Ler o que elas dizem precisa**, e é daí que sai a orientação. `classificar`
     é o mesmo contrato do resto do projeto: `(recorte_cinza) -> (char, conf)`.
@@ -927,7 +957,7 @@ def ler_rotulos(imagem, caixa: Tuple[int, int, int, int],
         faixa = _banda(arr, caixa, escala, lado)
         _recorte, _canto, eixo = faixa
         raias = _por_raia(_marcas_da_banda(faixa, escala), caixa, eixo)
-        if len(raias) >= RAIAS_DE_ROTULO:
+        if len(raias) >= RAIAS_DE_ROTULO and _no_passo_das_casas(raias, caixa, eixo):
             lados.append(lado)
             por_lado[lado] = raias
 
@@ -1070,38 +1100,46 @@ def ler_titulo(imagem, caixa: Tuple[int, int, int, int],
         marcas = _caixas_da_banda(arr, caixa, escala, lado, boxes)
         if not marcas:
             continue
-        return Titulo(_texto_das_marcas(arr, marcas, classificar),
+        texto, simbolos = _texto_das_marcas(arr, marcas, classificar)
+        return Titulo(texto,
                       (min(m.x1 for m in marcas), min(m.y1 for m in marcas),
                        max(m.x2 for m in marcas), max(m.y2 for m in marcas)),
-                      lado, list(marcas))
+                      lado, list(marcas), simbolos)
     return Titulo()
 
 
 def _texto_das_marcas(imagem, marcas: Sequence[BoxEntry],
-                      classificar: Optional[Callable]) -> str:
+                      classificar: Optional[Callable]) -> Tuple[str, str]:
     """
-    As marcas da banda lidas da esquerda para a direita, com espaço no vão.
+    As marcas da banda lidas da esquerda para a direita, com espaço no vão, e à
+    parte os símbolos do lado a jogar (`△`, `▼`) que há entre elas.
 
     Só um caractere fraco já derruba o título inteiro, e é mais severo que a
     prosa de propósito — é a regra que a `livro._faixa_em_texto` documenta
     desde a F67: a faixa tem quatro ou cinco caracteres, e um buraco nela é o
     número do exercício, que é justamente o que alguém procuraria.
+
+    **O símbolo do lado não cai com o texto** (PD-44): o `▼` diz de quem é a vez
+    sem depender do número ao lado. No Chess Evolution 1 o hífen de `Diagram 3-1`
+    ou o `g` colado apagavam 89 legendas, e em 87 delas o triângulo tinha
+    sido lido.
     """
     from core import notacao
 
     if classificar is None or not marcas:
-        return ""
+        return "", ""
     emfila = sorted(marcas, key=lambda m: m.x1)
     limiar = limiar_de_espaco(emfila)
+    lidos = [_ler_marca(imagem, m, classificar) for m in emfila]
+    simbolos = "".join(c for c in lidos if c in lado_jogar.SIMBOLOS_DO_LADO)
+    if not all(lidos):
+        return "", simbolos
     partes = []
-    for i, m in enumerate(emfila):
-        char = _ler_marca(imagem, m, classificar)
-        if not char:
-            return ""
+    for i, (m, char) in enumerate(zip(emfila, lidos)):
         if i and m.x1 - emfila[i - 1].x2 > limiar:
             partes.append(" ")
         partes.append(notacao.normalizar_saida(char))
-    return "".join(partes).strip()
+    return "".join(partes).strip(), simbolos
 
 
 # ----------------------------------------------------------------------
@@ -1794,7 +1832,8 @@ def confiavel(leitura: Leitura, *, piso: float = PISO_DO_PORTEIRO
 
 
 def ler_pagina(imagem, boxes: Sequence[BoxEntry],
-               classificar: Optional[Callable] = None) -> List[Leitura]:
+               classificar: Optional[Callable] = None, *,
+               binaria=None, escala: Optional[float] = None) -> List[Leitura]:
     """
     Todos os diagramas de uma página, na ordem de leitura.
 
@@ -1806,6 +1845,13 @@ def ler_pagina(imagem, boxes: Sequence[BoxEntry],
     **A binarização que ela já pagava passou a ser usada duas vezes** (F95): ela
     mede a escala e abre a segunda passada de `localizar`, a que acha o
     tabuleiro impresso dentro de um painel. Não é custo novo — é o mesmo `th`.
+
+    **Quem segmentou passa a `binaria` e a `escala` de lá** (PD-43): são o `th` e a
+    escala que `BoxService.boxes_antes_do_descarte` devolve com os `boxes`. Refeitas
+    aqui, saem outras, porque a daqui não tira a trama do painel como a de lá. Na
+    p. 217 do Chess Evolution 1 a moldura do Diagram 22-1 grudava na fila `a`–`h`, o
+    contorno descia 47 px, o xadrez caía de 33,8 para 9,6 e o tabuleiro sumia. Sem
+    elas, a conta continua sendo feita aqui, como antes.
 
     `classificar` é opcional e é o que separa "há coordenadas impressas" de "as
     coordenadas dizem isto". Sem ele, os rótulos ainda são **achados** (a prova
@@ -1846,8 +1892,10 @@ def ler_pagina(imagem, boxes: Sequence[BoxEntry],
     from core import preprocess
 
     arr = _cinza(imagem)
-    binaria = preprocess.remover_textura(arr, preprocess.binarize(arr, "auto"))
-    escala = preprocess.escala_de_texto(binaria)
+    if binaria is None:
+        binaria = preprocess.remover_textura(arr, preprocess.binarize(arr, "auto"))
+    if not escala:
+        escala = preprocess.escala_de_texto(binaria)
 
     caixas = localizar(boxes, escala=escala, imagem=arr, binaria=binaria)
     if not caixas and not boxes:
@@ -1878,9 +1926,10 @@ def _lado_do_titulo(leitura: Leitura) -> None:
     sabem o que afirmar.
 
     Legenda que fala dos **dois** lados (a chave de tabela da página 237 do
-    Nunn) não decide nada: fica a convenção, como antes.
+    Nunn) não decide nada: fica a convenção, como antes. Com o texto apagado por
+    um caractere fraco, valem os símbolos do lado que a linha tinha (PD-44).
     """
-    lido = lado_jogar.ler(leitura.titulo.texto)
+    lido = lado_jogar.ler(leitura.titulo.texto or leitura.titulo.simbolos_do_lado)
     if not lido:
         return
     leitura.lado_a_jogar = lido.lado

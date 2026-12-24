@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import fitz
 import numpy as np
+import pytest
 from PIL import Image
 
 from core import exportar, figura_do_tabuleiro, livro
@@ -1162,6 +1163,42 @@ def test_o_cabecalho_ilegivel_continua_saindo_como_imagem(monkeypatch):
         "isso não é uma faixa, é meia página")
     assert not [b for b in p.blocos
                 if isinstance(b, livro.Paragrafo) and b.titulo]
+
+
+def _so_o_simbolo(simbolo, confianca=0.99):
+    """Lê a mancha cheia como `simbolo`, com `confianca`; o resto da página sai fraco."""
+    def classificar(recorte):
+        alt, larg = recorte.shape[:2]
+        cheia = 0.7 < larg / max(1, alt) < 1.4 and float((recorte < 128).mean()) > 0.8
+        return (simbolo, confianca) if cheia else ("x", 0.20)
+    return classificar
+
+
+@pytest.mark.parametrize("y_do_texto, y_da_mancha", [(145, 139), (322, 316)],
+                         ids=["cabecalho", "legenda-de-baixo"])
+@pytest.mark.parametrize("confianca, lado, origem", [(0.99, "b", "legenda"), (0.30, "w", "convencao")])
+def test_o_triangulo_da_faixa_ilegivel_diz_o_lado(monkeypatch, y_do_texto, y_da_mancha,
+                                                  confianca, lado, origem):
+    """
+    No Chess Evolution 1, 32 diagramas com `▼` no cabeçalho saíam com as brancas a jogar,
+    porque um caractere fraco ao lado apagava a linha inteira. A linha continua sem texto; o
+    triângulo lido com firmeza entra no FEN, e o fraco não.
+    """
+    monkeypatch.setattr(livro.diagrama, "ler", lambda img, caixa=None, **k: _leitura_firme())
+    doc = _pagina(texto_linhas=("Prosa bem no alto da pagina.",), diagrama=True)
+    doc[0].insert_text((44, y_do_texto), "Diagram 15", fontsize=7)
+    doc[0].draw_rect(fitz.Rect(100, y_da_mancha, 106, y_da_mancha + 6), color=(0, 0, 0), fill=(0, 0, 0))
+    try:
+        p = livro.extrair_pagina(doc[0], _so_o_simbolo("▼", confianca), dpi=150,
+                                 diagramas="render", conf_minima=0.5)
+    finally:
+        doc.close()
+
+    figura, = [f for f in _figuras(p) if f.origem == "render"]
+    assert figura.fen.split()[1] == lado
+    assert figura.lado_origem == origem
+    assert not [b for b in p.blocos if isinstance(b, livro.Paragrafo) and b.titulo], \
+        "a linha com letra fraca não pode virar título"
 
 
 def test_a_faixa_sai_na_largura_do_diagrama():

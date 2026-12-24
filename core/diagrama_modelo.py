@@ -102,6 +102,9 @@ class Titulo:
     #: da página. Sem isto o mesmo `437` sairia duas vezes no livro exportado:
     #: uma como legenda da figura e outra como parágrafo solto.
     caixas: List[BoxEntry] = field(default_factory=list)
+    #: Os `△`/`▼` lidos na linha, mesmo com o `texto` apagado por outra marca
+    #: fraca (PD-44): cada um diz sozinho de quem é a vez.
+    simbolos_do_lado: str = ""
 
     def __bool__(self) -> bool:
         return bool(self.texto or self.caixa)

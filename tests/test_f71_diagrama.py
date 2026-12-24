@@ -608,6 +608,31 @@ def test_o_comando_nao_depende_dos_boxes_da_pagina():
         assert len(app.mostrados) == 1
 
 
+def test_o_comando_entrega_a_binaria_e_a_escala_da_segmentacao(monkeypatch):
+    """As duas que `boxes_antes_do_descarte` devolve com as caixas: refeitas na `ler_pagina`,
+    saem outras, e a p. 217 do Chess Evolution 1 perdia um dos dois diagramas."""
+    from PIL import Image
+
+    with _App() as app:
+        app.win.image = Image.fromarray(_pagina_com_diagrama())
+        segmentar = app.win.box_service.boxes_antes_do_descarte
+        devolvidos, pedidos = [], []
+
+        def espia(*a, **k):
+            devolvidos.append(segmentar(*a, **k))
+            return devolvidos[-1]
+
+        monkeypatch.setattr(app.win.box_service, "boxes_antes_do_descarte", espia)
+        monkeypatch.setattr(diagrama, "ler_pagina",
+                            lambda *a, **k: (pedidos.append(k), [])[1])
+        app.win.extrair_diagramas()
+        app.aguardar()
+
+        _caixas, th, escala, _cinza = devolvidos[0]
+        assert len(pedidos) == 1
+        assert pedidos[0]["binaria"] is th and pedidos[0]["escala"] == escala
+
+
 def test_pagina_sem_diagrama_avisa():
     from PIL import Image
 

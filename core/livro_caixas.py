@@ -838,8 +838,9 @@ def _figura_do_diagrama(img: np.ndarray, d: Diagrama, *, dpi: int,
     aviso = None
     quer = _quer_coordenadas(coordenadas, d)
     decisao = figura_do_tabuleiro.decidir(
-        img, d.tabuleiro, orientacao=d.rotulos.orientacao, legenda=d.legenda.texto,
-        cabecalho=cabecalho, ler=modo == "render", candidatas=leitura_candidata)
+        img, d.tabuleiro, orientacao=d.rotulos.orientacao,
+        legenda=d.legenda.texto or d.legenda.simbolos_do_lado, cabecalho=cabecalho,
+        ler=modo == "render", candidatas=leitura_candidata)
     candidata = decisao.candidata
     if decisao.sem_modelo is not None:
         # Falta de modelo não pode derrubar a exportação de um livro de 264

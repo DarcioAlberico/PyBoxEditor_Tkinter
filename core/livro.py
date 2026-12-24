@@ -825,9 +825,10 @@ def _agrupar_em_paragrafos(linhas: Sequence[Linha],
 def _faixa_em_texto(img: np.ndarray, d: Diagrama, classificar: Callable,
                     conf_minima: float, coletor: Optional[Callable],
                     numero: int, candidatas: Optional[Callable] = None
-                    ) -> Optional[Paragrafo]:
+                    ) -> Tuple[Optional[Paragrafo], str]:
     """
-    O cabeçalho do diagrama lido como texto, ou `None` se não deu para ler.
+    O cabeçalho do diagrama lido como texto, ou `None` se não deu para ler, e os
+    símbolos do lado a jogar (`△`, `▼`) que há nele.
 
     **Uma letra fraca já manda a faixa de volta para a imagem**, e é mais
     severo que o resto do livro de propósito: na prosa, um caractere derrubado
@@ -836,22 +837,30 @@ def _faixa_em_texto(img: np.ndarray, d: Diagrama, classificar: Callable,
     ◀ ★★ ▼` —, e um buraco nela é o número do exercício, que é justamente o que
     alguém procuraria.
 
+    **O símbolo do lado não cai com o texto** (PD-45, a mesma regra da PD-44 na
+    `diagrama._texto_das_marcas`): lido com firmeza, o `▼` diz de quem é a vez sem
+    depender do número ao lado. Serve só ao lado, e a faixa continua saindo como
+    imagem.
+
     Sai como `titulo` porque é isso que ela é: no EPUB vira `<h2>` e no DOCX,
     `Heading 2`. O leitor ganha um sumário navegável de graça.
     """
-    if not d.caixas_da_faixa:
-        return None
-    partes = []
+    simbolos: List[str] = []
+
+    def guardar(_indice: int, char: str, conf: float) -> None:
+        if char in lado_jogar.SIMBOLOS_DO_LADO and conf >= conf_minima:
+            simbolos.append(char)
+
+    partes, legivel = [], True
     for linha in quebrar_em_linhas(d.caixas_da_faixa):
         texto, fracos, _p, _l, _c = _texto_da_linha(img, linha, classificar,
                                                 conf_minima, coletor, numero,
+                                                marcador_confianca=guardar,
                                                 candidatas=candidatas)
-        if fracos or not texto:
-            return None
+        legivel = legivel and bool(texto) and not fracos
         partes.append(texto)
-    if not partes:
-        return None
-    return Paragrafo(" ".join(partes), titulo=True)
+    faixa = Paragrafo(" ".join(partes), titulo=True) if partes and legivel else None
+    return faixa, "".join(simbolos)
 
 
 def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable,
@@ -1285,9 +1294,9 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
         # 2026-09-18). O preço é ler a faixa também no caso em que ela já sai
         # dentro do recorte — meia dúzia de caixas, e ali não há FEN nenhum
         # para o lado entrar.
-        cabecalho = (_faixa_em_texto(img, d, classificar, conf_minima, coletor,
-                                     numero, candidatas)
-                     if d.faixa is not None else None)
+        cabecalho, simbolos = (_faixa_em_texto(img, d, classificar, conf_minima, coletor,
+                                               numero, candidatas)
+                               if d.faixa is not None else (None, ""))
         if cabecalho is not None:
             cabecalho.texto = lado_jogar.normalizar_legenda(cabecalho.texto)
         legenda = lado_jogar.normalizar_legenda(d.legenda.texto)
@@ -1296,7 +1305,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
                                         fonte=fonte, lado=lado_do_diagrama,
                                         moldura=moldura, cantos=cantos,
                                         cabecalho=(cabecalho.texto if cabecalho
-                                                   else ""),
+                                                   else simbolos),
                                         leitura_candidata=leitura_candidata)
         # A legenda de baixo entra **depois** da figura, que é onde ela está
         # impressa (F95). Não é `titulo=True`: título embaixo da figura viraria

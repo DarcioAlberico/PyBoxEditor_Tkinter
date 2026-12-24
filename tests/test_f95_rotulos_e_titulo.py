@@ -252,6 +252,32 @@ def test_o_tabuleiro_que_ja_era_contorno_externo_nao_sai_em_dobro():
     assert achados == [caixa]
 
 
+def test_ler_pagina_usa_a_binaria_de_quem_segmentou(monkeypatch):
+    """
+    A p. 217 do Chess Evolution 1 em miniatura: a tinta clara do painel gruda a fila `a`–`h`
+    na moldura. Na binária que a `ler_pagina` refaz, o contorno desce até as letras, a grade
+    sai do lugar e a peneira do xadrez recusa o tabuleiro. Na de `boxes_antes_do_descarte`,
+    que já tirou a trama do painel, a moldura está solta.
+    """
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(diagrama, "ler",
+                        lambda imagem, caixa=None, **kw: SimpleNamespace(caixa=caixa))
+    pagina = _pagina()
+    caixa = _colar(pagina, _tabuleiro(), 120, 200)
+    x1, _y1, x2, y2 = caixa
+    limpa = cv2.threshold(pagina, 200, 255, cv2.THRESH_BINARY_INV)[1]
+    pe = y2 + 56
+    cv2.rectangle(pagina, (x1, y2 - 1), (x2 - 1, pe), 90, 3)      # o painel, grudado na moldura
+    grudado = BoxEntry("", x1, 200, x2, pe + 1)
+
+    assert diagrama.ler_pagina(pagina, [grudado]) == [], \
+        "a binária refeita soltou a moldura, e o teste não reproduz o defeito"
+
+    achadas = diagrama.ler_pagina(pagina, [grudado], binaria=limpa, escala=ESCALA)
+    assert [leitura.caixa for leitura in achadas] == [caixa]
+
+
 # ----------------------------------------------------------------------
 # A ordem de leitura
 # ----------------------------------------------------------------------
@@ -338,6 +364,43 @@ def test_prosa_ao_lado_do_tabuleiro_nao_e_rotulo():
     rotulos = diagrama.ler_rotulos(pagina, caixa, ESCALA)
 
     assert "abaixo" not in rotulos.lados
+
+
+def test_a_legenda_comprida_acima_nao_e_rotulo():
+    """
+    `Diagram 11-1 (analysis) ▼`, do Chess Evolution 1, põe letra em sete das oito raias, e a
+    legenda saía como coordenada: o lado era pulado e o `▼` se perdia. O rótulo fica no meio
+    da casa; a letra da legenda cai em qualquer lugar dela.
+    """
+    pagina = _pagina()
+    caixa = _colar(pagina, _tabuleiro(), 120, 200)
+    rotulos_impressos = _rotular(pagina, caixa)
+    legenda = _escrever(pagina, "Diagrama 11 da analise final", 125, 190)
+
+    banda = diagrama._banda(pagina, caixa, ESCALA, "acima")
+    raias = diagrama._por_raia(diagrama._marcas_da_banda(banda, ESCALA), caixa, 0)
+    assert len(raias) >= diagrama.RAIAS_DE_ROTULO, "a legenda é curta, e não reproduz o defeito"
+
+    rotulos = diagrama.ler_rotulos(pagina, caixa, ESCALA)
+    assert set(rotulos.lados) == {"esquerda", "abaixo"}
+
+    titulo = diagrama.ler_titulo(pagina, caixa, ESCALA, boxes=legenda + rotulos_impressos,
+                                 rotulos=rotulos)
+    assert titulo.lado == "acima"
+
+
+@pytest.mark.parametrize("deslocamento", [-0.3, 0.3])
+def test_o_rotulo_fora_do_centro_da_casa_continua_rotulo(deslocamento):
+    """O que conta é todos caírem no mesmo ponto da casa, e não que ele seja o meio dela."""
+    pagina = _pagina()
+    caixa = _colar(pagina, _tabuleiro(), 120, 200)
+    x1, _y1, x2, y2 = caixa
+    casa = (x2 - x1) / 8.0
+    for i, ch in enumerate("abcdefgh"):
+        _escrever(pagina, ch, int(x1 + (i + 0.5 + deslocamento) * casa - ESCALA / 3),
+                  int(y2 + ESCALA * 1.1))
+
+    assert diagrama.ler_rotulos(pagina, caixa, ESCALA).lados == ("abaixo",)
 
 
 def test_os_rotulos_lidos_dizem_o_lado_do_tabuleiro():
@@ -461,6 +524,51 @@ def test_sem_nada_em_volta_nao_ha_titulo():
 
     assert not titulo
     assert titulo.lado == ""
+
+
+def _legenda_com_triangulos(simbolos, fracos="-"):
+    """`Ex-1` acima do tabuleiro e os triângulos no fim da linha, com os `fracos` lidos a 0,3."""
+    pagina = _pagina()
+    caixa = _colar(pagina, _tabuleiro(), 120, 200)
+    caixas = _escrever(pagina, "Ex-1", 130, 190)
+    for i, simbolo in enumerate(simbolos):
+        x = 500 + 40 * i
+        pontas = [(x, 170), (x + 24, 170), (x + 12, 190)] if simbolo == "▼" else \
+            [(x, 190), (x + 24, 190), (x + 12, 170)]
+        cv2.fillPoly(pagina, [np.array(pontas)], 0)
+        caixas.append(BoxEntry(simbolo, x, 170, x + 25, 191))
+    perfeito = _classificador_perfeito(pagina, caixas)
+
+    def classificar(recorte):
+        char, conf = perfeito(recorte)
+        return char, 0.3 if char in fracos else conf
+
+    leitura = diagrama.Leitura(caixa, avisos=[diagrama.AVISO_CONVENCAO])
+    leitura.titulo = diagrama.ler_titulo(pagina, caixa, ESCALA, classificar, boxes=caixas)
+    diagrama._lado_do_titulo(leitura)
+    return leitura
+
+
+def test_o_triangulo_diz_o_lado_mesmo_com_o_texto_apagado():
+    """
+    A p. 29 do Chess Evolution 1: `Diagram 3-1 ▼`, com o hífen lido a 0,33. O texto continua
+    apagado — um buraco nele é o número do exercício —, mas o `▼` lido a 1,00 não depende
+    dele, e sem isto o FEN saía com as brancas a jogar.
+    """
+    leitura = _legenda_com_triangulos("▼")
+    assert leitura.titulo.texto == ""
+    assert leitura.titulo.caixa is not None
+    assert leitura.lado_a_jogar == "b"
+    assert diagrama.AVISO_CONVENCAO not in leitura.avisos
+
+
+@pytest.mark.parametrize("simbolos, fracos", [("▼", "-▼"), ("△▼", "-"), ("", "-")])
+def test_sem_um_triangulo_so_e_firme_o_lado_segue_a_convencao(simbolos, fracos):
+    """O triângulo fraco, os dois lados na mesma legenda e a legenda sem triângulo não decidem."""
+    leitura = _legenda_com_triangulos(simbolos, fracos)
+    assert leitura.titulo.texto == ""
+    assert leitura.fen().split()[1] == "w"
+    assert leitura.avisos == [diagrama.AVISO_CONVENCAO]
 
 
 def test_a_caixa_do_titulo_sai_mesmo_sem_o_texto():

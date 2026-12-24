@@ -1692,11 +1692,15 @@ class Reconhecimento:
             # ele a 96 do Yusupov leva 63 s só no merge; com ele ela chega ao
             # `ler_pagina` sem caixa nenhuma, e lá o detector da F96 acha o
             # diagrama em 0,76 s. O teto não perde a página: troca o caminho.
-            contornos, _th, _escala, _cinza = (
+            #
+            # **A binária e a escala vão junto com as caixas** (PD-43): a `ler_pagina`
+            # as refazia por outro caminho, e na p. 217 do Yusupov perdia um diagrama.
+            contornos, th, escala, _cinza = (
                 self.janela.box_service.boxes_antes_do_descarte(
                     imagem, max_contornos=self.janela.box_service.MAX_CONTORNOS_DE_TEXTO))
             h.raise_if_cancelled()
-            leituras = diag.ler_pagina(imagem, contornos, classificar)
+            leituras = diag.ler_pagina(imagem, contornos, classificar,
+                                       binaria=th, escala=escala)
             h.raise_if_cancelled()
             return leituras
 
