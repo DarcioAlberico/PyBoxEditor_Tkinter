@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou; faltam os pares de confusão e o viés) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3471,6 +3471,32 @@ que elas deixavam por dizer fica escrito aqui, antes de qualquer sessão as ler:
   cai fora se conta à parte. A coincidência é a operação de edição de mesmo tipo, mesma posição na verdade
   auditada e mesmo caractere. **|Δ do agente − Δ da conhecida| ≤ 2 erros** e **≤ 0,2 coincidência a cada
   1.000** (até 5); o que não passa para a fase.
+
+**O resultado de (2b) e (2c): as duas passam, e a validação da L-22 fecha** (2026-12-23, depois de
+`bab8af8`).
+
+- **(2b) Os pares de confusão**: nenhum erro nos 360 casos, 36 de cada lado de `±/⩲`, `∓/⩱`, `♔/♕`, `♗/♘` e
+  `⨀/O`. O limite superior de Clopper-Pearson é 8,0% por lado (0 em 36); nenhum par fica marcado, e a regra
+  por família se confere com o `dev`. No resto das duas páginas, 2 espaços a mais em 3.145 caracteres. Foram 4
+  sessões e duas releituras, 0,56 milhão de tokens.
+- **(2c) O viés**: a diferença entre os dois pesos é a mesma pelas duas verdades.
+
+| Contra | Produção | Recusado | Δ |
+|---|---|---|---|
+| a verdade auditada | 1.101 | 1.100 | −1 |
+| a transcrição do agente | 1.107 | 1.106 | −1 |
+
+  **|Δ − Δ| = 0** (limite 2), e é 0 em cada uma das 24 leituras, mesmo onde os pesos se afastam (22 erros na
+  Kasparov p57 a 150, 8 na p108 a 150). As **coincidências** são 3 das 13 discordâncias, **0,11 a cada 1.000**
+  (limite 0,2).
+- **O que o (2c) não vê bem**: as linhas do braço entram na projeção pelo centro da caixa, a regra escrita
+  antes. No sumário da *Practical Chess Defence* o leitor devolve a linha do título ao número da página, a
+  projeção a parte em duas colunas, e 250 dos seus uns 300 caracteres caem fora ou no lugar errado, nas duas
+  leituras e nos dois pesos; na Kasparov p57 a 150, 134 e 171. No total ficam fora 817 e 855 caracteres. Os
+  1.101 erros são por isso mais do que a leitura errou, e não servem de CER. O Δ não depende disso: nas
+  duas leituras do sumário ele é 0 pelas duas verdades.
+- **O passo 2 fecha.** A ME-02c segue `em andamento`, no passo 3: a recusa das obras, a elegibilidade, o miolo e
+  o sorteio do real ampliado; depois dele, as transcrições do `dev`.
 
 ### Registro da ME-11a
 
