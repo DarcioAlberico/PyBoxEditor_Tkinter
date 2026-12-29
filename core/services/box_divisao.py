@@ -295,6 +295,9 @@ class _DivisaoMixin:
         projeção é fraca para este material; o árbitro a torna inofensiva e
         levemente positiva, não a conserta.
 
+        **O box que fica sem corte tem uma segunda tentativa** (`_corte_entre_letras`): se a
+        rede lê mal o inteiro, o corte é provado nas colunas de menos tinta.
+
         **Sem `arbitro` o comportamento é o antigo**, cortes falsos e tudo. O
         parâmetro é opcional porque `BoxService` não conhece o modelo, e quem
         chama é que sabe se há um carregado — mas por isso mesmo o padrão de
@@ -320,17 +323,19 @@ class _DivisaoMixin:
                 continue
 
             mediana = referencia[id(b)]
-            if (b.x2 - b.x1) <= mediana * fator_largo:
-                saida.append(b)
-                continue
+            cortes = []
+            if (b.x2 - b.x1) > mediana * fator_largo:
+                cortes = BoxService._cortes_do_perfil(
+                    imagem_bin[b.y1:b.y2, b.x1:b.x2], razao_vale,
+                    max(3, int(mediana * 0.25)), max(3, int(mediana * 0.40)))
+                if cortes and arbitro is not None:
+                    cortes = BoxService._cortes_endossados(
+                        imagem_cinza, b, cortes, arbitro, margem)
 
-            cortes = BoxService._cortes_do_perfil(
-                imagem_bin[b.y1:b.y2, b.x1:b.x2], razao_vale,
-                max(3, int(mediana * 0.25)), max(3, int(mediana * 0.40)))
-
-            if cortes and arbitro is not None:
-                cortes = BoxService._cortes_endossados(
-                    imagem_cinza, b, cortes, arbitro, margem)
+            if (not cortes and arbitro is not None
+                    and (b.x2 - b.x1) > mediana * BoxService.LARGURA_DO_PAR):
+                cortes = BoxService._corte_entre_letras(
+                    imagem_cinza, imagem_bin, b, arbitro, mediana)
 
             if not cortes:
                 saida.append(b)
@@ -342,6 +347,61 @@ class _DivisaoMixin:
                                       b.y2, negativo=b.negativo))
 
         return saida
+
+    #: A segunda tentativa do corte (29/12/2026): o par de letras que o perfil não separa.
+    #:
+    #: **Medido no Aagaard** (*A Matter of Endgame Technique*, 72 páginas, 116 pares colados
+    #: que saíam sem leitura ou como outra letra: "es", "ca", "km", "al", "yw"). 34 não passavam
+    #: de `fator_largo`, 18 não tinham vale e em 64 o árbitro recusava os cortes do perfil. Nas
+    #: colunas de menos tinta, as partes leem de 0,95 a 1,00.
+    #:
+    #: Nas páginas rotuladas são 29 cortes novos: 27 dão as letras impressas ("rr" do Darcy
+    #: Lima, que saía "f7", "gy", "ik", "te"), nenhum parte letra boa e 2 caem onde não há
+    #: rótulo. `medir_corte_falso.py` acusa 6 deles como falsos porque o rótulo do par é uma
+    #: caixa só ("kn", "am") ou guarda só a primeira letra ("t" no "th" de "with"). Em 32
+    #: páginas relidas do Aagaard, 24 palavras melhoram e 2 pioram.
+    #:
+    #: O box só é provado acima desta largura, em larguras de referência: o "o" gordo fica em
+    #: 1,18, e o par mais estreito que se recuperou em 1,22.
+    LARGURA_DO_PAR = 1.2
+    #: ... se a rede lê o inteiro abaixo disto: o "m" bem lido não é provado como "r" e "n".
+    PAR_MAL_LIDO = 0.90
+    #: ... e o corte vale se as duas partes são **letras** lidas ao menos assim. Letras, porque
+    #: o "o" partido ao meio lê "(" e ")" com 1,00, e o "k" com sujeira, "k" e ":".
+    LETRA_DO_PAR = 0.95
+    #: Quantas colunas de menos tinta se provam em cada box (duas leituras cada uma).
+    COLUNAS_PROVADAS = 8
+
+    @staticmethod
+    def _corte_entre_letras(imagem_cinza: np.ndarray, imagem_bin: np.ndarray, box: BoxEntry,
+                            arbitro, mediana: float) -> List[int]:
+        """O corte que separa o box mal lido em duas letras bem lidas, ou lista vazia."""
+        inteiro = BoxService._recorte_do_arbitro(imagem_cinza, box, 0, box.x2 - box.x1)
+        if inteiro.size == 0 or float(arbitro(inteiro)[1]) >= BoxService.PAR_MAL_LIDO:
+            return []
+
+        melhor, corte = 0.0, []
+        for x in BoxService._colunas_de_menos_tinta(
+                imagem_bin[box.y1:box.y2, box.x1:box.x2], max(3, int(mediana * 0.25))):
+            nota = 1.0
+            for ini, fim in ((0, x), (x, box.x2 - box.x1)):
+                char, confianca = arbitro(
+                    BoxService._recorte_do_arbitro(imagem_cinza, box, ini, fim))
+                nota = min(nota, float(confianca) if char and char.isalpha() else 0.0)
+                if nota < BoxService.LETRA_DO_PAR:
+                    break
+            if nota >= BoxService.LETRA_DO_PAR and nota > melhor:
+                melhor, corte = nota, [x]
+        return corte
+
+    @staticmethod
+    def _colunas_de_menos_tinta(recorte_bin: np.ndarray, borda: int) -> List[int]:
+        """Os mínimos locais do perfil de tinta, a `borda` colunas das pontas, do mais fundo
+        ao mais raso."""
+        perfil = (recorte_bin > 0).sum(axis=0)
+        minimos = [x for x in range(borda, len(perfil) - borda + 1)
+                   if perfil[x] <= perfil[max(0, x - 2):x + 3].min()]
+        return sorted(minimos, key=lambda x: perfil[x])[:BoxService.COLUNAS_PROVADAS]
 
     #: A folga, em pixels, entre dois vizinhos da linha para a junção os provar: o braço solto
     #: do "v" do Xadrez Básico encosta no resto da letra (vão 0); o par de aspas fica a 1 ou 2.
