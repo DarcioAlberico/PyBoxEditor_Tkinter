@@ -175,7 +175,10 @@ def test_o_subconjunto_nao_cria_corte_que_o_conjunto_inteiro_recusa():
     """
     O subconjunto refina, não decide: com os dois cortes a menor parte (0,40)
     perde para o inteiro (0,50), e o box fica inteiro mesmo que o corte só da
-    junta desse 0,98. Deixá-lo decidir dobrava os erros invisíveis (21 -> 42).
+    junta desse 0,94. Deixá-lo decidir dobrava os erros invisíveis (21 -> 42).
+
+    Desde 29/12/2026 há uma exceção estreita, a segunda tentativa: as duas partes
+    são letras a `LETRA_DO_PAR` (0,95) ou mais (`test_segunda_tentativa_de_corte.py`).
     """
     def so_a_junta(recorte):
         blocos = _blocos(recorte)
@@ -184,7 +187,7 @@ def test_o_subconjunto_nao_cria_corte_que_o_conjunto_inteiro_recusa():
         if blocos == {200, 210}:
             return "u", 0.99
         if blocos == {220}:
-            return "r", 0.98
+            return "r", 0.94
         return "1", 0.40
 
     boxes, _ = _cenario()

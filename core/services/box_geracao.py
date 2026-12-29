@@ -501,6 +501,14 @@ class _GeracaoMixin:
     MAX_CORTES_PROVADOS = 6
 
     @staticmethod
+    def _recorte_do_arbitro(imagem_cinza, box, ini, fim):
+        """As colunas `ini` a `fim` do box como o árbitro as lê: o negativo vem positivado."""
+        pedaco = imagem_cinza[box.y1:box.y2, box.x1 + ini:box.x1 + fim]
+        if pedaco.size and getattr(box, "negativo", False):
+            return negativo.positivar(pedaco)
+        return pedaco
+
+    @staticmethod
     def _cortes_endossados(imagem_cinza, box, cortes, arbitro, margem):
         """
         O classificador confirma o corte? Devolve os cortes endossados, ou lista vazia.
@@ -532,10 +540,7 @@ class _GeracaoMixin:
         errado.
         """
         def recorte_de(ini, fim):
-            pedaco = imagem_cinza[box.y1:box.y2, box.x1 + ini:box.x1 + fim]
-            if pedaco.size and getattr(box, "negativo", False):
-                return negativo.positivar(pedaco)
-            return pedaco
+            return BoxService._recorte_do_arbitro(imagem_cinza, box, ini, fim)
 
         largura = box.x2 - box.x1
         recorte = recorte_de(0, largura)
