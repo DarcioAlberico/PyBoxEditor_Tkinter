@@ -193,6 +193,16 @@ class _OrdemMixin:
     #: vale, longe dos dois lados: 0,33 de um, 0,55 do outro.
     FOLGA_DE_DIACRITICO = 0.40
 
+    #: O pingo do título é "alto" pela régua da prosa: no Chess Evolution 1 ele tem 13 px, a
+    #: mediana da página é 19, e "Solutions" saía "Solutl.ons". Contra uma letra a partir de
+    #: `LETRA_DE_TITULO` medianas, é curto o que tem até `PINGO_DE_TITULO` da altura dela (o
+    #: medido é 0,33), e que é mais baixo que a letra da prosa (`PINGO_NA_PROSA` medianas): sem
+    #: isso uma letra inteira era o pingo da coluna de letras já fundida. A folga é a mesma do
+    #: diacrítico.
+    LETRA_DE_TITULO = 1.5
+    PINGO_DE_TITULO = 0.40
+    PINGO_NA_PROSA = 0.9
+
     #: Fração da escala de texto abaixo da qual um box não entra na mediana
     #: que dá a régua do merge: é o ponto da trama (2–5 px numa escala de
     #: 30), que na página 47 do Chess Evolution 1 é a maioria dos boxes.
@@ -421,7 +431,12 @@ class _OrdemMixin:
                     e_bloco = (h1 > median_h * BoxService.FATOR_NAO_TEXTO
                                or h2 > median_h * BoxService.FATOR_NAO_TEXTO)
 
-                    if (is_tall_1 and is_tall_2) or e_bloco:
+                    do_titulo = (max(h1, h2) >= median_h * BoxService.LETRA_DE_TITULO
+                                 and min(h1, h2) <= min(
+                                     max(h1, h2) * BoxService.PINGO_DE_TITULO,
+                                     median_h * BoxService.PINGO_NA_PROSA))
+
+                    if (is_tall_1 and is_tall_2 and not do_titulo) or e_bloco:
                         max_vert_dist = 2
                     elif is_tall_1 or is_tall_2:
                         # curto + alto: diacrítico. É o par que o ponto da linha

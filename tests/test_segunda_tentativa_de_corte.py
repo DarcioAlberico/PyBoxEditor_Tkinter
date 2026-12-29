@@ -67,6 +67,12 @@ def test_a_parte_que_nao_e_letra_nao_corta():
     assert len(_dividir(_arbitro(("o", 0.69), ("(", 1.0), (")", 1.0)))) == 9
 
 
+def test_a_maiuscula_depois_da_minuscula_nao_corta():
+    """O "w" itálico partido em "z" e "U"; "We" e "ML" seguem valendo."""
+    assert len(_dividir(_arbitro(("w", 0.62), ("z", 0.98), ("U", 0.99)))) == 9
+    assert len(_dividir(_arbitro(("?", 0.62), ("Y", 0.98), ("o", 0.99)))) == 10
+
+
 def test_a_parte_mal_lida_nao_corta():
     assert len(_dividir(_arbitro(("ea", 0.55), direita=("s", 0.90)))) == 9
 

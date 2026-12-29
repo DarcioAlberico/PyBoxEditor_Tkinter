@@ -165,6 +165,16 @@ def test_dois_pontos_e_ponto_e_virgula_continuam_fundindo():
     assert _funde(de_cima, de_baixo) == [de_baixo], "o ':' se partiu em dois"
 
 
+def test_o_pingo_do_titulo_funde_e_a_letra_baixa_em_cima_da_alta_nao():
+    """O "i" de "Solutions" (Chess Evolution 1): pingo de 13 px a 6 px de uma haste de 40."""
+    corpo = [BoxEntry("x", 40 * i, 1000, 40 * i + 18, 1019) for i in range(30)]
+    pingo, haste = BoxEntry("", 925, 122, 939, 135), BoxEntry("", 920, 141, 943, 181)
+    baixa = BoxEntry("", 920, 116, 940, 135)
+
+    assert len(BoxService.merge_vertical_boxes([pingo, haste] + corpo)) == 31
+    assert len(BoxService.merge_vertical_boxes([baixa, haste] + corpo)) == 32
+
+
 def test_dois_altos_encostados_nao_fundem():
     """
     A regra de alto+alto (2 px) não mudou: são duas letras de linhas vizinhas,
