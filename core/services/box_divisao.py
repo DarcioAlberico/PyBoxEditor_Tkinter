@@ -383,13 +383,18 @@ class _DivisaoMixin:
         melhor, corte = 0.0, []
         for x in BoxService._colunas_de_menos_tinta(
                 imagem_bin[box.y1:box.y2, box.x1:box.x2], max(3, int(mediana * 0.25))):
-            nota = 1.0
+            nota, letras = 1.0, []
             for ini, fim in ((0, x), (x, box.x2 - box.x1)):
                 char, confianca = arbitro(
                     BoxService._recorte_do_arbitro(imagem_cinza, box, ini, fim))
                 nota = min(nota, float(confianca) if char and char.isalpha() else 0.0)
                 if nota < BoxService.LETRA_DO_PAR:
                     break
+                letras.append(char)
+            # Maiúscula depois de minúscula não é par de palavra nenhuma: é o "w" itálico do
+            # Chess Evolution 1, que se partia em "z" (0,98) e "U" (0,99).
+            if len(letras) == 2 and letras[0].islower() and letras[1][0].isupper():
+                continue
             if nota >= BoxService.LETRA_DO_PAR and nota > melhor:
                 melhor, corte = nota, [x]
         return corte
