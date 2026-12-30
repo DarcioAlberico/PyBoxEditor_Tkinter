@@ -836,6 +836,8 @@ módulo dono, e, quando o dono é um `.json`, a chave no JSON carregado. Antes d
 | `CONFUSOES_PLANTADAS` | constante | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
 | `construir_parser` | função | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
 | `EQUIVALENCIAS` | constante | `scripts/medidas/real_ampliado.py` | ME-02c | sim |
+| `scripts/medidas/elegibilidade_do_real.py` | script | — | ME-02c | sim |
+| `origem_no_nome` | função | `core/coleta.py` | ME-02c | sim |
 | `tests/test_real_ampliado.py` | teste | — | ME-02c | sim |
 | `benchmarks/real_ampliado/` | dado | — | ME-02c | sim |
 | `pasta_do_real_ampliado` | função | `config/paths.py` | ME-02c | sim |

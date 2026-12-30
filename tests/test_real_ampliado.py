@@ -470,3 +470,38 @@ def test_o_quadro_do_diagrama_nao_e_moldura():
     cinza[500:900, 100:103] = 0
     cinza[500:900, 797:800] = 0
     assert not ra.moldura_da_pagina(ra.tinta_da_pagina(cinza))[500:900].any()
+
+
+def test_promover_recusa_o_livro_de_regua(tmp_path, monkeypatch):
+    """A quarentena pode ser mais velha que a recusa: o recorte com o SHA de livro de régua no nome não
+    entra na base, e fica onde está mesmo com `apagar`; o de outro livro, e o sem origem, entram."""
+    import cv2
+
+    from core import coleta
+    from core.learner import CharacterLearner
+
+    regua, outro = "ab" * 32, "cd" * 32
+    manifesto = tmp_path / "recusados.json"
+    manifesto.write_text(json.dumps({"livros": [{"sha256": regua.upper(), "regua": "real ampliado"}]}), encoding="utf-8")
+    monkeypatch.setenv("PYBOXEDITOR_PROVENIENCIA", str(manifesto))
+    quarentena = tmp_path / "revisao" / "lower_a"
+    quarentena.mkdir(parents=True)
+    nomes = [f"c050_p0001_o{regua[:16]}_00000001.png", f"c050_p0001_o{outro[:16]}_00000002.png",
+             "c050_p0001_00000003.png"]
+    for k, nome in enumerate(nomes):
+        imagem = np.full((20, 20), 200, np.uint8)
+        imagem[4:12, 4 + 2 * k:10 + 2 * k] = 0
+        cv2.imwrite(str(quarentena / nome), imagem)
+    base = tmp_path / "base"
+    r = coleta.promover(str(tmp_path / "revisao"), learner=CharacterLearner(data_dir=str(base)), apagar=True)
+    assert (r.aprendidos, r.de_regua) == (2, 1)
+    assert [p.name for p in quarentena.iterdir()] == [nomes[0]]
+    assert not any(regua[:16] in p.name for p in base.rglob("*.png"))
+
+
+def test_pasta_dos_livros_reapontada_pela_suite(monkeypatch):
+    from config.paths import pasta_dos_livros, projeto_dir
+
+    assert pasta_dos_livros() == Path(os.environ["PYBOXEDITOR_LIVROS_DIR"])
+    monkeypatch.delenv("PYBOXEDITOR_LIVROS_DIR")
+    assert pasta_dos_livros() == projeto_dir() / "PDF"

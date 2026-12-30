@@ -3498,6 +3498,49 @@ que elas deixavam por dizer fica escrito aqui, antes de qualquer sessão as ler:
 - **O passo 2 fecha.** A ME-02c segue `em andamento`, no passo 3: a recusa das obras, a elegibilidade, o miolo e
   o sorteio do real ampliado; depois dele, as transcrições do `dev`.
 
+**Passo 3, a elegibilidade: dois dos quatro livros contados estão no treino, e a lista vai ao usuário antes
+do sorteio** (2026-12-30). A v2.1 contava com quatro livros sem página no treino (spec §8b, risco 9): o
+*Calculation*, o *Attacking Manual I*, o Rubinstein e o Seirawan. A medida de 2026-12-07 olhou de 2 a 4 páginas de
+cada, só a 300 dpi. Agora `scripts/medidas/elegibilidade_do_real.py` segue a L-23 (a) como está escrita — a máxima
+entre 150, 200 e 300 dpi e os deslocamentos de ±1 pixel —, contra as 208.981 impressões distintas da base e
+das quarentenas, lidas dos 651.852 PNG do disco.
+
+- **Os controles separam**: as seis rotuladas promovidas dão 41%, 43%, 48%, 63%, 92% e 96% (mediana 56%, pede
+  mais de 20%), e as seis do Dvoretsky em N4_150, 0% (pede menos de 1%). A Kasparov p20, relatada ao lado, 1,07%.
+- **A impressão só coincide no dpi em que o recorte nasceu**: as mesmas rotuladas dão zero nas outras
+  resoluções. Foi o que escondeu o *Attacking Manual*: coletado a 200 dpi, dava 0% a 300.
+
+| Obra | Páginas medidas | Vistas (> 1%) | Situação |
+|---|---|---|---|
+| *Calculation* (Quality Chess) | as 475 | 0 | fora do treino |
+| Rubinstein, de Razuvaev e Murakhveri | as 604 | 0 | fora do treino |
+| Seirawan, *Xadrez Vitorioso* | as 230 | 3 (p4, 8 e 17: 91% a 99,5%; as rotuladas) | **parcialmente visto** |
+| *Attacking Manual I* (Quality Chess) | as 263 | 237, mediana 47% | **no treino** |
+| Yusupov, *Build Up Your Chess* 2 (p270–555 do *Complete*) | 36 | 0 | fora do treino |
+| Yusupov, *Build Up Your Chess* 3 (p556–861) | 38 | 0 | fora do treino |
+| Yusupov, *Boost Your Chess* 1 (p862–1127) | 33 | 0 | fora do treino |
+| Yusupov, *Boost Your Chess* 2 (p1128–1414) | 36 | 0 | fora do treino |
+| Yusupov, *Boost Your Chess* 3 (p1415–1720) | 38 | 0 | fora do treino |
+| Yusupov, *Build Up Your Chess* 1 (p4–269) | 33 | 10 | parcialmente visto |
+| Yusupov, *Chess Evolution* 1, 2 e 3 (p1721–2612) | 112 | 108 | no treino |
+
+- A varredura da tabela é sem o deslocamento. Com ele, na ferramenta: 15 páginas do *Calculation*, 14 do
+  Rubinstein e de 11 a 12 de cada um dos cinco volumes do Yusupov, nenhuma acima de 1%. O **recorte liso não
+  conta**: a caixa de um ponto de 2×2, deslocada, só pega papel, e a base tem um recorte todo branco; antes de
+  tirá-lo, a p830 dava 2,4%, toda dele. Os controles, refeitos, não mudaram.
+- **O que sobra pela letra da M-86**: com o *Complete* contado como uma obra, parcialmente vista, são dois livros
+  de duas famílias, e a fase pararia (pede 4 de 2). Com cada volume contado como a obra que é — livro próprio,
+  com ISBN e ano próprios —, são **sete livros de duas famílias**: seis da Quality Chess e o Rubinstein. O
+  Seirawan, único em português, fica no estrato à parte, só descritivo.
+- **O que isso custa**: a família da Quality Chess é a mais presente no treino (os três *Chess Evolution*, o
+  *Attacking Manual*), e a rede conhece a letra dela, embora não estas páginas; metade da régua é um livro só, o
+  Rubinstein, de fotografia e notação longa; e a recusa do *Complete* no coletor vale para o arquivo inteiro.
+- **Nada foi sorteado nem recusado.** A lista das obras é a decisão que falta; decidida, ela entra na spec
+  (v2.4) com o miolo, as obras vão a `proveniencia_recusada.json` e o sorteio corre.
+- **Já ligado**: o `promover` recusa o recorte cujo nome traz o SHA de livro de régua (a quarentena pode ser
+  mais velha que a recusa), e a janela diz quantos ficaram de fora; `config.paths.pasta_dos_livros()`. O
+  "Aprender" da janela sobre uma página aberta não consulta a recusa: a L-23 (a) se reconfere a cada consulta.
+
 ### Registro da ME-11a
 
 **Em andamento** (começou em 2026-12-08, com a ME-05b fechada e a ME-02c `parada`). A ME-02c é

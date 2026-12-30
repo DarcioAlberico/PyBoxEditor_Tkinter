@@ -221,6 +221,9 @@ class Treino:
                       f"entraram na base."]
             if r.repetidos:
                 linhas.append(f"{r.repetidos} recorte(s) já estavam na base e ficaram de fora.")
+            if r.de_regua:
+                linhas.append(f"{r.de_regua} recorte(s) são de livro de régua, que mede a leitura, "
+                              f"e ficaram de fora.")
             if r.recusados:
                 linhas += ["", "Pastas recusadas por não serem rótulo:",
                            "  " + ", ".join(r.recusados[:8])]
