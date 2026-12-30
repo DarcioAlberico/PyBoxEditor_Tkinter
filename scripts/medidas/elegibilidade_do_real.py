@@ -122,7 +122,7 @@ def fracao_vista(imagens: Dict[int, np.ndarray], vistas: set) -> dict:
                     r = img[max(0, b.y1 + dy):min(altura, b.y2 + dy), max(0, b.x1 + dx):min(largura, b.x2 + dx)]
                     # O recorte liso não conta: a caixa de um ponto de 2×2, deslocada, só pega papel, e a
                     # base tem um recorte todo branco.
-                    n += bool(r.size) and r.min() != r.max() and _impressao(np.ascontiguousarray(r)) in vistas
+                    n += int(r.size and r.min() != r.max() and _impressao(np.ascontiguousarray(r)) in vistas)
                 if caixas and n / len(caixas) > melhor["fracao"]:
                     melhor = {"fracao": n / len(caixas), "vistos": n, "caixas": len(caixas), "dpi": dpi}
     return melhor

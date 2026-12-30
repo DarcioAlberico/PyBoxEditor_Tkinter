@@ -2,8 +2,8 @@
 
 Versão: 2.3 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a; a v2.2 e a v2.3, sem rodada, levam as decisões do usuário na L-22)
 Data: 2026-12-23 (a v2.2 é de 2026-12-08; a v2.1, de 2026-12-07; a v2.0, de 2026-12-04)
-Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08; a v2.3 — a validação da L-22 sem o N4_134 — pela de 2026-12-23
-Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`; a v2.3 sobre `4076e92`
+Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08; a v2.3 — a validação da L-22 sem o N4_134 — pela de 2026-12-23; a v2.4 — cada volume do *Yusupov Complete* como uma obra — pela de 2026-12-30
+Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`; a v2.3 sobre `4076e92`; a v2.4 sobre `b01a804`
 Spec: [SPEC_MOTOR_DE_ESTRUTURA.md](SPEC_MOTOR_DE_ESTRUTURA.md) (requisitos `M-nn`, limiares `L-nn`,
 decisões `D-n`; o registro do crítico na §11)
 
@@ -3540,6 +3540,30 @@ das quarentenas, lidas dos 651.852 PNG do disco.
 - **Já ligado**: o `promover` recusa o recorte cujo nome traz o SHA de livro de régua (a quarentena pode ser
   mais velha que a recusa), e a janela diz quantos ficaram de fora; `config.paths.pasta_dos_livros()`. O
   "Aprender" da janela sobre uma página aberta não consulta a recusa: a L-23 (a) se reconfere a cada consulta.
+
+**Passo 3, as regras do sorteio, escritas antes dele** (2026-12-30, a v2.4). À pergunta "Conto cada volume do
+Yusupov Complete como um livro no sorteio?" o usuário respondeu "Sim, usa os volumes", com o custo dito: seis das
+sete obras são da Quality Chess, e metade da régua é um livro só.
+
+- **As obras** (`benchmarks/real_ampliado/manifesto.json`, com os SHA, o idioma, a página de símbolos e a
+  elegibilidade): na régua, a família da Quality Chess — o *Calculation* (miolo p8–457, menos a p30, do corpus
+  real) e os volumes 2 a 6 do Yusupov (p278–542, 564–847, 870–1117, 1136–1404 e 1423–1711) — e a da Verendel, com
+  o Rubinstein (p15–513). O miolo vai do primeiro capítulo ao fim das soluções, sem os índices. À parte, o
+  Seirawan (p9–212, menos a p17; as p4 e 8 já ficam antes do miolo), parcialmente visto.
+- **A elegibilidade, agora em todas as páginas do miolo** das sete, com os nove deslocamentos (`elegibilidade_do_real.py`):
+  2.304 páginas, nenhuma acima de 1% (a maior, 0,08%, um recorte numa página do Rubinstein).
+- **A recusa**: os sete arquivos das obras estão em `proveniencia_recusada.json`, inteiros — cinco entram agora: os
+  dois do *Complete*, o Rubinstein e os dois recortes do *Calculation* em `Convertidos/`.
+- **O texto corrido**: a página serve com 12 linhas ou mais cuja tinta soma 5 alturas de linha. A regra das 15
+  linhas, da validação, deixava passar a quase vazia: numa amostra de 96 páginas (12 de cada volume e livro),
+  a sombra da borda conta como linha, e a p1311, de cinco linhas de texto, dava 17. Pela tinta, as quase vazias,
+  as de exercícios e a de meia dúzia de linhas dão até 10, e as outras, 12 ou mais.
+- **O sorteio** (`scripts/medidas/sorteio_do_real.py`): por família, 5 páginas de cada lado, em rodízio pelas obras, das
+  quais 3 em uso; o `dev` pela semente 24; o `teste` pela ordem do HMAC-SHA256 do sal sobre (obra, página), a 20
+  páginas ou mais de todo o `dev`, com a reserva; 2 páginas do Seirawan no `dev`, à parte. A lista do `teste`
+  inteira, com a reserva, fica comprometida por um HMAC só: não há segundo sorteio.
+- **O sal** fica em `gabarito_trancado_dir()`, gerado pela sessão que roda o `--sortear-teste`, e não por quem
+  implementa; a cegueira é de procedimento (§8b, risco 2).
 
 ### Registro da ME-11a
 

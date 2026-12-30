@@ -2,6 +2,8 @@
 dpi em que eles nasceram, e a régua só vale se separa os dois controles."""
 from __future__ import annotations
 
+import json
+
 import cv2
 import numpy as np
 import pytest
@@ -51,6 +53,12 @@ def test_o_recorte_liso_nao_conta():
         img[60:62, x:x + 2] = 0
     vistas = {coleta._impressao(np.full((2, 2), 255, np.uint8))}
     assert el.fracao_vista({300: img}, vistas)["fracao"] == 0.0
+    # Com um recorte visto na mesma página, a conta segue gravável no `--gravar` (não vira tipo do numpy).
+    img[10:40, 20:30] = 0
+    img[20:25, 20:26] = 255
+    vistas.add(coleta._impressao(img[10:40, 20:30]))
+    achada = el.fracao_vista({300: img}, vistas)
+    assert achada["vistos"] == 1 and json.loads(json.dumps(achada)) == achada
 
 
 def test_as_impressoes_saem_do_disco_e_se_refazem_quando_a_base_muda(tmp_path, monkeypatch):

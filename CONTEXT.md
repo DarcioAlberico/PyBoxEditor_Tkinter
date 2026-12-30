@@ -138,6 +138,11 @@ de implementação pertencem às specs e aos ADRs.
   livro; a partida `parcial` sai até a parada, com o aviso e o texto do livro dali em diante. O
   "Exportar PGN do capítulo…" e o "Exportar PGN do livro…" do editor saem dele; o PGN da janela
   principal (`core/pgn.py`, o da página) é outro e não muda.
+- **Real ampliado**: páginas digitalizadas dos livros do usuário, fora do treino, transcritas por
+  duas sessões de agente cegas ao OCR e validadas em páginas de verdade conhecida; a régua que
+  decide se uma melhoria da leitura entra (motor de estrutura, M-86). Divide-se em `dev`, público, e
+  `teste`, de que o repositório só guarda a contagem e o HMAC da lista. Distinto do corpus real de 4
+  páginas, que segura o "sem piora".
 
 ## Invariantes do domínio
 
@@ -160,7 +165,9 @@ de implementação pertencem às specs e aos ADRs.
 11. Uma saída limpa pode ocultar a auditoria visualmente, mas nunca a destrói no
     documento editorial ou no diário de revisão.
 12. Dados sintéticos não substituem holdout real nem podem contaminar sua medição.
-13. Um split não separa amostras que compartilham livro, editor, fonte ou layout.
+13. Um split não separa amostras que compartilham livro, editor, fonte ou layout. Exceção
+    escrita: o **real ampliado** se divide por página dentro do livro — o `dev` ajusta regra,
+    não peso, nenhuma lista ou léxico sai dele, e a decisão vale só para aqueles livros.
 14. Peso sem checksum e compatibilidade declarados não pode ser promovido a produção.
 15. Comparações entre engines usam a mesma entrada, resolução, idioma e política de saída.
 16. Um release só é promovido depois de passar o smoke test e os gates de qualidade.

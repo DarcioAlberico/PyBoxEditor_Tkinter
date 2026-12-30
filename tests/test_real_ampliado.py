@@ -16,8 +16,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from scripts.medidas import real_ampliado as ra
+from scripts.medidas import sorteio_do_real as so
 
 ALTURA = 20
 LETRA, ENTRE_LETRAS, ENTRE_PALAVRAS = 8, 2, 12
@@ -505,3 +507,133 @@ def test_pasta_dos_livros_reapontada_pela_suite(monkeypatch):
     assert pasta_dos_livros() == Path(os.environ["PYBOXEDITOR_LIVROS_DIR"])
     monkeypatch.delenv("PYBOXEDITOR_LIVROS_DIR")
     assert pasta_dos_livros() == projeto_dir() / "PDF"
+
+
+# ----------------------------------------------------------------------
+# As obras e o sorteio (passo 3 da ME-02c)
+# ----------------------------------------------------------------------
+
+def _obra(nome: str, familia: str, miolo, estrato="regua", fora=()):
+    return {"id": nome, "familia": familia, "estrato": estrato, "miolo": list(miolo), "fora": list(fora),
+            "arquivos": [nome * 4]}
+
+
+def _manifesto_de_prova() -> dict:
+    return {"esquema": so.ESQUEMA, "semente": 24, "dev": None, "teste": None,
+            "obras": [_obra("a", "X", (10, 200), fora=(30,)), _obra("b", "X", (5, 150)), _obra("c", "Y", (1, 400)),
+                      _obra("d", "Z", (1, 90), estrato="parcialmente_visto", fora=(4, 8))]}
+
+
+def test_sorteio_reproduzivel():
+    """O `dev` sai da semente e das regras: o mesmo a cada vez, no miolo, sem as páginas de fora nem as sem texto."""
+    m = _manifesto_de_prova()
+    def serve(p):
+        return p[1] % 3 != 0
+
+    dev = so.sortear_dev(m, serve)
+    assert dev == so.sortear_dev(m, serve) != so.sortear_dev({**m, "semente": 25}, serve)
+    assert {k: (len(g["paginas"]), g["em_uso"]) for k, g in dev.items()} == {"X": (5, 3), "Y": (5, 3), "Z": (2, 2)}
+    obras = {o["id"]: o for o in m["obras"]}
+    for grupo in dev.values():
+        for x in grupo["paginas"]:
+            assert x["pagina"] in so.candidatas(obras[x["obra"]]) and x["pagina"] % 3 and x["referencia_sha256"] is None
+    # Em rodízio: as três em uso da família de duas obras não são de uma só.
+    assert {x["obra"] for x in dev["X"]["paginas"][:2]} == {"a", "b"}
+    assert sum(g["resorteadas"] for g in dev.values()) > 0
+    with pytest.raises(SystemExit):
+        so.sortear_dev(m, lambda p: False)
+
+
+def test_teste_pelo_hmac_a_20_paginas_do_dev():
+    """O `teste` sai do sal, longe do `dev` inteiro (com a reserva); o git só leva a contagem e o HMAC."""
+    m = _manifesto_de_prova()
+    with pytest.raises(SystemExit):
+        so.sortear_teste(m, b"sal", lambda p: True)
+    m["dev"] = so.sortear_dev(m, lambda p: True)
+    teste = so.sortear_teste(m, b"sal", lambda p: True)
+    assert teste == so.sortear_teste(m, b"sal", lambda p: True) != so.sortear_teste(m, b"outro", lambda p: True)
+    assert {k: len(v) for k, v in teste.items()} == {"X": 5, "Y": 5}  # o parcialmente visto não entra
+    do_dev = [(x["obra"], x["pagina"]) for g in m["dev"].values() for x in g["paginas"]]
+    for obra, p in [x for v in teste.values() for x in v]:
+        assert all(abs(p - q) >= so.DISTANCIA for o, q in do_dev if o == obra)
+    c = so.compromisso(teste, b"sal")
+    assert set(c) == {"familias", "por_familia", "em_uso", "hmac"} and len(c["hmac"]) == 64
+    assert c["hmac"] != so.compromisso(teste, b"outro")["hmac"]
+
+
+def test_o_teste_sorteado_nao_aparece_e_nao_se_refaz(tmp_path, monkeypatch, capsys):
+    """O `--sortear-teste` só mostra a contagem e o HMAC; rodado de novo, confere a lista em vez de trocá-la."""
+    monkeypatch.setenv("PYBOXEDITOR_TRANCADO_DIR", str(tmp_path / "trancado"))
+    monkeypatch.setattr(so, "tem_texto_corrido", lambda manifesto: lambda p: True)
+    caminho = tmp_path / "manifesto.json"
+    so.gravar(_manifesto_de_prova(), caminho)
+    dev = so.comando_dev(caminho)
+    with pytest.raises(SystemExit):
+        so.comando_dev(caminho)
+    primeiro = so.comando_teste(caminho)
+    assert so.comando_teste(caminho) == primeiro == so.carregar(caminho)["teste"]
+    assert so.carregar(caminho)["dev"] == dev and "obra" not in json.dumps(primeiro)
+    assert (tmp_path / "trancado" / "real_ampliado.sal").is_file() and capsys.readouterr().out == ""
+    (tmp_path / "trancado" / "real_ampliado.sal").write_text("00" * 32, encoding="utf-8")
+    with pytest.raises(SystemExit):
+        so.comando_teste(caminho)
+    # Sem o sal, com a lista já comprometida, não se gera outro.
+    (tmp_path / "trancado" / "real_ampliado.sal").unlink()
+    with pytest.raises(SystemExit):
+        so.comando_teste(caminho)
+
+
+def test_pdf_de_outro_sha_e_ausente(tmp_path):
+    from core.coleta import sha256_do_arquivo
+
+    (tmp_path / "livro").mkdir()
+    pdf = tmp_path / "livro" / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4 uma edicao")
+    sha = sha256_do_arquivo(str(pdf))
+    assert so.pdf_da_obra({"arquivos": [sha, "outra"]}, tmp_path) == pdf
+    assert so.pdf_da_obra({"arquivos": ["0" * 64, sha]}, tmp_path) is None
+    assert so.pdf_da_obra({"arquivos": [sha]}, tmp_path / "nao_ha") is None
+
+
+def test_linha_cheia_nao_conta_a_sombra_da_borda():
+    from PIL import ImageDraw, ImageFont
+
+    img = Image.new("L", (900, 1200), 255)
+    desenho = ImageDraw.Draw(img)
+    fonte = ImageFont.load_default(26)
+    for k in range(13):
+        desenho.text((120, 80 + 45 * k), "White wins the pawn ending with", fill=0, font=fonte)
+    cheias = so.linhas_cheias(np.asarray(img))
+    for k in range(8):  # um cisco por linha, na borda
+        desenho.rectangle((60, 750 + 45 * k, 66, 770 + 45 * k), fill=0)
+    assert cheias == 13 == so.linhas_cheias(np.asarray(img))
+    assert so.linhas_cheias(np.full((400, 300), 255, np.uint8)) == 0
+
+
+def test_toda_a_obra_recusada():
+    """Todo arquivo de toda obra do manifesto está recusado inteiro: nada dele entra mais na base."""
+    from config.paths import manifesto_de_proveniencia
+    from core.coleta import livros_recusados
+
+    recusados = livros_recusados(str(manifesto_de_proveniencia()))
+    m = so.carregar()
+    assert not [sha for o in m["obras"] for sha in o["arquivos"] if sha not in recusados]
+    da_regua = [o for o in m["obras"] if o["estrato"] == "regua"]
+    assert len(da_regua) >= 4 and len(so.grupos(m)) >= 2
+    for o in m["obras"]:
+        assert all(len(s) == 64 for s in o["arquivos"]) and o["idioma"] in ("en", "pt")
+        assert o["elegibilidade"]["examinadas"] >= 10
+        assert (o["elegibilidade"]["vistas"] == 0) == (o["estrato"] == "regua"), o["id"]
+
+
+def test_sem_texto_de_livro_no_repositorio():
+    """No git, só o manifesto: sem referência, e do `teste` nada além da contagem e do HMAC."""
+    pasta = so.MANIFESTO.parent
+    assert [p.name for p in pasta.iterdir()] == ["manifesto.json"]
+    m = so.carregar()
+    assert m["consultas_ao_teste"] == 0 and m["m"] == 6
+    assert set(m["teste"] or {}) <= {"familias", "por_familia", "em_uso", "hmac"}
+    for grupo in (m["dev"] or {}).values():
+        for x in grupo["paginas"]:
+            assert set(x) == {"obra", "pagina", "referencia_sha256"}
+            assert x["referencia_sha256"] is None or len(x["referencia_sha256"]) == 64

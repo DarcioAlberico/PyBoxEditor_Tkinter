@@ -4,6 +4,11 @@
  "regra": "as páginas destes arquivos medem a leitura, e nenhum recorte delas entra na base de treino: o coletor recusa o livro pelo SHA-256 do arquivo",
  "livros": [
   {"sha256": "83ead30694424a49a8c02f0e7c4c7708c96643f80dc065089746a2f4181c5a53", "regua": "corpus real (corpus_v2)", "livro": "Aagaard, Grandmaster Preparation: Calculation"},
+  {"sha256": "79ff7d08b69555aa17cb68a78197daebb710cf22b2718c4ca622fae0624db8c9", "regua": "real ampliado (ME-02c)", "livro": "Aagaard, Calculation, páginas 16 a 20 (convertido)"},
+  {"sha256": "795b278bf8cd62db5ddceeb491a8aa872330759958e0a37c9d4dc116e130bbb4", "regua": "real ampliado (ME-02c)", "livro": "Aagaard, Calculation, páginas 16 a 20 (original)"},
+  {"sha256": "56c0e3d5cdaf06c718d08a2c7ac54ba3ef905889b375ea29d1069bd7518747d8", "regua": "real ampliado (ME-02c)", "livro": "Yusupov, Complete Chess Training Course (os nove volumes num arquivo)"},
+  {"sha256": "436930cc942b5b1342eb38eccf2f2ea1224b3f63e4c4af377dbf7d8bfb0dd1b7", "regua": "real ampliado (ME-02c)", "livro": "Yusupov, Complete Chess Training Course (mapeamento corrigido)"},
+  {"sha256": "c10f1223fe09bcba17cf2dbbb8695f6723c3fa6bd326ffcfc19e2f41f0a87825", "regua": "real ampliado (ME-02c)", "livro": "Razuvaev e Murakhveri, Akiba Rubinstein"},
   {"sha256": "2d5934d1bb54e8f65ce31ecbf95ed1d52567a52cafd268ef62afe71e67ad5a93", "regua": "corpus real (corpus_v2)", "livro": "Nunn, Secrets of Rook Endings"},
   {"sha256": "91f85227cdb43980b49e80f2e6f29d9ab92aabfac5652942a383df5695921427", "regua": "corpus real (corpus_v2)", "livro": "Yusupov, Chess Evolution 1"},
   {"sha256": "87dc42e279f7cd918755769340057dba189ab66ee714c9f0ecaeff67d8f9179a", "regua": "corpus por construção (ME-02a)", "livro": "Dvoretsky's Endgame Manual, 6ª edição"},
