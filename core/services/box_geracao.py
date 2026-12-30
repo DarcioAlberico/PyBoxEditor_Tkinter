@@ -534,6 +534,10 @@ class _GeracaoMixin:
         17 para 29, e os erros que chegam ao texto sem ninguém ver
         (`medir_corte_falso.py`) de 21 para 42.
 
+        **O "(" seguido de ")" não é corte: é o "O" partido ao meio** (30/12/2026). As
+        metades leem 0,9999 e ganham do "O" inteiro, que lê 0,9998 ("One" virava "()ne").
+        A partição que os traz lado a lado não vale; no "Or" colado fica a que dá "O" e "r".
+
         Box em negativo é positivado antes de chegar ao árbitro (F10): aqui o
         recorte sai da página em tom de cinza, e branco sobre preto é o que o
         modelo lê pior — o árbitro recusaria todo corte de tarja pelo motivo
@@ -548,34 +552,38 @@ class _GeracaoMixin:
             return []
         _, p_inteiro = arbitro(recorte)
 
-        notas = {}
+        leituras = {}
 
-        def nota(ini, fim):
-            if (ini, fim) not in notas:
+        def leitura(ini, fim):
+            if (ini, fim) not in leituras:
                 pedaco = recorte_de(ini, fim)
-                notas[(ini, fim)] = (float(arbitro(pedaco)[1]) if pedaco.size
-                                     else None)
-            return notas[(ini, fim)]
+                leituras[(ini, fim)] = arbitro(pedaco) if pedaco.size else None
+            return leituras[(ini, fim)]
+
+        def partes(escolhidos):
+            limites = [0, *escolhidos, largura]
+            return [leitura(ini, fim) for ini, fim in zip(limites, limites[1:])]
 
         def menor_parte(escolhidos):
-            limites = [0, *escolhidos, largura]
-            menor = 1.0
-            for ini, fim in zip(limites, limites[1:]):
-                valor = nota(ini, fim)
-                if valor is None:
-                    return None
-                menor = min(menor, valor)
-            return menor
+            lidas = partes(escolhidos)
+            return None if None in lidas else min(float(p) for _, p in lidas)
+
+        def parte_o_redondo(escolhidos):
+            chars = [char for char, _ in partes(escolhidos)]
+            return ("(", ")") in zip(chars, chars[1:])
 
         cortes = list(cortes)
+        minimo = float(p_inteiro) + margem
         melhor = menor_parte(cortes)
-        if melhor is None or melhor <= float(p_inteiro) + margem:
+        if melhor is None or melhor <= minimo:
             return []
         escolhidos = cortes
+        if parte_o_redondo(cortes):
+            melhor, escolhidos = minimo, []
         if len(cortes) <= BoxService.MAX_CORTES_PROVADOS:
             for k in range(len(cortes) - 1, 0, -1):
                 for sub in itertools.combinations(cortes, k):
                     valor = menor_parte(sub)
-                    if valor is not None and valor > melhor:
+                    if valor is not None and valor > melhor and not parte_o_redondo(sub):
                         melhor, escolhidos = valor, list(sub)
         return escolhidos
