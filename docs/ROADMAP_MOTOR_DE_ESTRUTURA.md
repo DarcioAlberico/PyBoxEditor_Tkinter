@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3564,6 +3564,21 @@ sete obras são da Quality Chess, e metade da régua é um livro só.
   inteira, com a reserva, fica comprometida por um HMAC só: não há segundo sorteio.
 - **O sal** fica em `gabarito_trancado_dir()`, gerado pela sessão que roda o `--sortear-teste`, e não por quem
   implementa; a cegueira é de procedimento (§8b, risco 2).
+
+**Passo 3, o sorteio** (2026-12-30, sobre `6e91d09`, que traz as regras). O `dev`, por `--sortear`, sem nenhuma página
+resorteada; a conferência à vista das oito em uso não achou página vazia nem só de diagramas:
+
+| Família | Em uso | Em reserva |
+|---|---|---|
+| Quality Chess | *Calculation* p321, Yusupov p670 (volume 3) e p436 (volume 2) | Yusupov p1401 (volume 5) e p875 (volume 4) |
+| Verendel | Rubinstein p119, 284 e 262 | Rubinstein p46 e 285 |
+| Artmed (parcialmente visto, só descreve) | Seirawan p153 e 68 | — |
+
+- **O `teste`**, por `--sortear-teste`, numa sessão de agente que não implementa: gerou o sal e gravou no manifesto a
+  contagem (5 por família, 3 em uso) e o HMAC da lista, `f877c9cc…`; a segunda rodada conferiu a mesma lista. Quem
+  implementa não viu as páginas.
+- **Falta o passo 4**: as transcrições do `dev`, 8 páginas. Pelo custo da segunda validação (9,0 milhões de tokens em
+  24 leituras de página, uns 375 mil cada), uns 3 milhões; o `teste`, 6 páginas, uns 2,3 milhões.
 
 ### Registro da ME-11a
 

@@ -184,8 +184,92 @@
    }
   }
  ],
- "dev": null,
- "teste": null,
+ "dev": {
+  "Quality Chess": {
+   "em_uso": 3,
+   "resorteadas": 0,
+   "paginas": [
+    {
+     "obra": "calculation",
+     "pagina": 321,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-3",
+     "pagina": 670,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-2",
+     "pagina": 436,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-5",
+     "pagina": 1401,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-4",
+     "pagina": 875,
+     "referencia_sha256": null
+    }
+   ]
+  },
+  "Verendel": {
+   "em_uso": 3,
+   "resorteadas": 0,
+   "paginas": [
+    {
+     "obra": "rubinstein",
+     "pagina": 119,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 284,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 262,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 46,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 285,
+     "referencia_sha256": null
+    }
+   ]
+  },
+  "Artmed": {
+   "em_uso": 2,
+   "resorteadas": 0,
+   "paginas": [
+    {
+     "obra": "seirawan",
+     "pagina": 153,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "seirawan",
+     "pagina": 68,
+     "referencia_sha256": null
+    }
+   ]
+  }
+ },
+ "teste": {
+  "familias": 2,
+  "por_familia": 5,
+  "em_uso": 3,
+  "hmac": "f877c9cc6b04469e4c2318ba9491c867b69775d2379bf741f123a67eddbce46b"
+ },
  "consultas_ao_teste": 0,
  "m": 6
 }
