@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados; o `dev` transcrito (8 páginas, 5,3 discordâncias brutas a cada 1.000 na régua, nenhuma marca) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, `a610655`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3579,6 +3579,49 @@ resorteada; a conferência à vista das oito em uso não achou página vazia nem
   implementa não viu as páginas.
 - **Falta o passo 4**: as transcrições do `dev`, 8 páginas. Pelo custo da segunda validação (9,0 milhões de tokens em
   24 leituras de página, uns 375 mil cada), uns 3 milhões; o `teste`, 6 páginas, uns 2,3 milhões.
+
+**Passo 4, as transcrições do `dev`** (2026-12-30; o usuário: "Sim, transcreve"). As oito páginas em uso foram lidas por
+sessões novas e cegas, pelas mesmas instruções da validação, com o português do Brasil nas duas do Seirawan:
+
+| Página | Caracteres | Discordância bruta (a cada 1.000) | Disputas | Contestados pela camada | Marcas |
+|---|---|---|---|---|---|
+| *Calculation* p321 | 885 | 0 | 0 | sem camada | 0 |
+| Yusupov p670 (volume 3) | 1.348 | 1,49 | 2 | 24 | 0 |
+| Yusupov p436 (volume 2) | 1.355 | 9,59 | 2 | sem camada | 0 |
+| Rubinstein p119 | 666 | 4,52 | 1 | sem camada | 0 |
+| Rubinstein p284 | 959 | 0 | 0 | sem camada | 0 |
+| Rubinstein p262 | 682 | 18,79 | 5 | sem camada | 0 |
+| Seirawan p153 (só descreve) | 1.604 | 0 | 0 | sem camada | 0 |
+| Seirawan p68 (só descreve) | 1.459 | 2,74 | 1 | sem camada | 1 |
+
+- **Na régua**, 5.895 caracteres (3.588 da Quality Chess, 2.307 da Verendel) e 31 discordâncias brutas em 5.892, 5,3 a
+  cada 1.000. Nenhuma é letra, algarismo ou figurina trocada por outra: 13 são o espaço dentro da reticência, 13 o
+  nome em branco sobre a faixa preta, que o corte partiu no meio de uma letra, 2 a chamada de nota em sobrescrito, 2
+  o triângulo do lado a jogar, que sai, e 1 o espaço de uma junção. A única marca é um cisco na margem do
+  Seirawan.
+- **O leitor independente** só existe numa das oito: a p670, a única com camada de texto. Dos 24 ladrilhos em que ela
+  contesta o que A e B leram igual, a adjudicação deu 24 às sessões. Nas outras sete, um erro que as duas cometam
+  juntas passa sem aviso; o que há contra ele é a validação da L-22 (0,48 a cada 1.000).
+- **O que a página do livro pediu, e a validação não** (`scripts/medidas/pagina_do_livro.py`): a página no pixel da
+  própria digitalização (96 a 250 dpi; a 300 onde o PDF também desenha letras); o texto dentro da faixa de figura (o
+  número do capítulo, a legenda ao lado do tabuleiro) e o título alto partido em dois, vistos na conferência das
+  folhas, antes das leituras; e os parágrafos.
+- **A junção dos ladrilhos inventava espaço**: `FOOTST EPS`, que A tinha lido inteiro, e `191 1`, que as duas cortaram
+  no mesmo vão, 2 de 643 junções. Achadas à vista na referência composta, e não por disputa: a comparação por ladrilho não
+  vê o espaço entre eles. Agora a junção suspeita (A leu colado; vão estreito entre algarismos; corte que deixou
+  dúvida numa letra) vai a uma sessão com o recorte inteiro: 12 no `dev`, das quais 3 mudaram o texto.
+- **Os hífens**: o léxico decidiu todos menos 3 (`sharp-er`, `set-up`, `diri-gia`), que foram a uma sessão. Só o `set-up`,
+  que ficou com o hífen, tem margem: `setup` também é corrente.
+- **A reticência** passa a ter uma grafia só no manual (§4.6d (b)), sem espaço entre os pontos: na p284 as duas sessões a
+  escreveram espaçada, na p119, colada, e na p262, uma de cada jeito.
+- **Quem compôs viu as referências**: o `dev` é à vista de quem implementa; o `teste` não pode ser. A conferência à vista
+  que achou as duas junções não existe lá, e por isso as três regras acima são do script.
+- **O custo**: 25 sessões, 2,6 milhões de tokens (a estimativa era 3), 17 minutos somados de sessão, quase todas em
+  paralelo.
+- **O que ficou guardado**: as referências em claro em `pasta_do_real_ampliado()/referencias/`, fora do git; no manifesto,
+  o SHA-256 de cada uma.
+- **Falta**: o passo 5 (`--rodada dev`, a regra por família da L-22 e o tamanho da L-23 (b)), o 6 (as cinco aberturas de lição)
+  e o 7 (o `teste`).
 
 ### Registro da ME-11a
 

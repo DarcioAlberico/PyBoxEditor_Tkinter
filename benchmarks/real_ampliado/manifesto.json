@@ -192,17 +192,17 @@
     {
      "obra": "calculation",
      "pagina": 321,
-     "referencia_sha256": null
+     "referencia_sha256": "e11c893349c2a155f44d1d3ede08461e4355247aa0f801769112359443472fe4"
     },
     {
      "obra": "yusupov-3",
      "pagina": 670,
-     "referencia_sha256": null
+     "referencia_sha256": "d160f2af2f112a93fe1960fbf7f58e1e4d0585f765bc4e881b53562c32b73a08"
     },
     {
      "obra": "yusupov-2",
      "pagina": 436,
-     "referencia_sha256": null
+     "referencia_sha256": "1a131b0d61a0b9c8edc562354d2c4918c02d72e2c2544fb143b22c78cf271323"
     },
     {
      "obra": "yusupov-5",
@@ -223,17 +223,17 @@
     {
      "obra": "rubinstein",
      "pagina": 119,
-     "referencia_sha256": null
+     "referencia_sha256": "7358cb3f754f5df20be37d71a6fabe92a1a71c0fb4d0d098fe105686e3db9745"
     },
     {
      "obra": "rubinstein",
      "pagina": 284,
-     "referencia_sha256": null
+     "referencia_sha256": "e14a414de029be623ccbafdacc72ba9d0895cd1473a1116002d687bd46703bbf"
     },
     {
      "obra": "rubinstein",
      "pagina": 262,
-     "referencia_sha256": null
+     "referencia_sha256": "5ec0ea7d75253a637d7fce5dd8731376f1f272c7ad89b24bccd3e24f3a04ba22"
     },
     {
      "obra": "rubinstein",
@@ -254,12 +254,12 @@
     {
      "obra": "seirawan",
      "pagina": 153,
-     "referencia_sha256": null
+     "referencia_sha256": "5264f390ef52701b204e3ec997a25bf5b11f95ea6466de5fb9d0417ecf33203a"
     },
     {
      "obra": "seirawan",
      "pagina": 68,
-     "referencia_sha256": null
+     "referencia_sha256": "2fbe33773b0c1fc3d5a1fc804eda13f30f3194afc9421f63a00c8f7bbcaac1a6"
     }
    ]
   }

@@ -42,9 +42,11 @@ própria página, e os ladrilhos, dos vãos da projeção vertical dentro de cad
   (`medida.json`); a verdade nunca vai a disco fora da folha da auditoria.
 - **`--validacao`**: as leituras de página da validação da L-22, pelo sorteio do registro, e os
   caracteres da verdade nelas por família (só números).
+- **`--referencia`** e **`--registrar`**: na página do livro (`livro:<obra>:<página>`), a transcrição
+  adjudicada em parágrafos (`referencia.txt`) e o SHA-256 dela no manifesto (`pagina_do_livro.py`).
 
-A ME-02c começou pelo piloto da L-22 (duas páginas de verdade conhecida) e segue pela validação; o
-sorteio do real ampliado, o manifesto e a consulta selada ao `teste` entram nos passos seguintes. As
+A ME-02c começou pelo piloto da L-22 (duas páginas de verdade conhecida), seguiu pela validação e pelo sorteio
+(`sorteio_do_real.py`); a consulta selada ao `teste` entra nos passos seguintes. As
 páginas `composta:<n>` são as dos pares de confusão (`pares_de_confusao.py`).
 """
 
@@ -498,7 +500,8 @@ def folhas(imagens: Sequence[Tuple[str, Image.Image]]) -> List[Tuple[Image.Image
 @dataclass
 class Pagina:
     """Uma página de verdade conhecida: `dvoretsky:<página>:<nível>`, `rotulada:<.box>[:<dpi>]` ou
-    `composta:<n>` (os pares de confusão).
+    `composta:<n>` (os pares de confusão) — ou a do real ampliado, `livro:<obra>:<página do PDF>`,
+    cuja verdade as sessões é que fazem.
 
     Na rotulada, o dpi é o da reamostragem binarizada (150 por padrão); `0` é a imagem como foi
     digitalizada, a nítida.
@@ -520,7 +523,11 @@ class Pagina:
             return cls("rotulada", m.group(1), "", int(m.group(2) or 150))
         if tipo == "composta":
             return cls("composta", str(int(resto)))
-        raise SystemExit(f"página {texto!r}: use dvoretsky:<página>:<nível>, rotulada:<.box>[:<dpi>] ou composta:<n>")
+        if tipo == "livro":
+            obra, _, n = resto.rpartition(":")
+            return cls("livro", obra, str(int(n)), 0)
+        raise SystemExit(f"página {texto!r}: use dvoretsky:<página>:<nível>, rotulada:<.box>[:<dpi>], composta:<n> "
+                         "ou livro:<obra>:<página>")
 
     @property
     def nome(self) -> str:
@@ -528,6 +535,8 @@ class Pagina:
             return f"dvoretsky-{self.origem}-{self.nivel}"
         if self.tipo == "composta":
             return f"composta-{self.origem}"
+        if self.tipo == "livro":
+            return f"livro-{self.origem}-{self.nivel}"
         base = re.sub(r"[^0-9A-Za-z]+", "-", Path(self.origem).stem).strip("-").lower()
         return f"rotulada-{base}-{self.dpi or 'nitida'}"
 
@@ -585,6 +594,11 @@ def imagem_da_pagina(pagina: Pagina) -> Tuple[np.ndarray, int, int]:
 
         cinza, _verdade = pares.compor(int(pagina.origem))
         return _em_1_bit(Image.fromarray(cinza), pares.DPI, pagina.dpi), pagina.dpi, pagina.dpi
+    if pagina.tipo == "livro":
+        from scripts.medidas import pagina_do_livro as livro
+
+        cinza, dpi = livro.imagem_do_livro(pagina.origem, int(pagina.nivel))
+        return cinza, dpi, dpi
     if pagina.tipo == "dvoretsky":
         doc = _pdf_do_dvoretsky()
         n = int(pagina.origem)
@@ -1043,6 +1057,10 @@ def faixas(pagina: Pagina, pasta: Path, semente: int) -> dict:
     cinza = sem_moldura(cinza)
     tinta = tinta_da_pagina(cinza)
     linhas = linhas_da_pagina(tinta)
+    if pagina.tipo == "livro":
+        from scripts.medidas import pagina_do_livro as livro
+
+        linhas = livro.acertar_linhas(tinta, linhas)
     escala_a, escala_b = escalas(dpi_original, dpi_da_grade)
     lados_a, lados_b = ladrilhos(tinta, linhas, escala_a, escala_b, semente)
     por_n = {ln.n: ln for ln in linhas}
@@ -1107,11 +1125,36 @@ def releitura(pasta: Path) -> Dict[str, List[str]]:
     return saida
 
 
+def _contestar(pagina: Pagina, resumo: dict, leituras_b: Dict[str, str], lista: List[dict]) -> int:
+    """Acrescenta às disputas os ladrilhos em que A e B concordam e a camada do PDF lê outra coisa (M-87)."""
+    from scripts.medidas import pagina_do_livro as livro
+
+    caracteres = livro.caracteres_da_camada(pagina.origem, int(pagina.nivel))
+    if not caracteres:
+        return 0
+    por_n = {x["n"]: x for x in resumo["linhas"]}
+    por_id = {la.id: la for la in _lados(resumo, "B")}
+    camada = {r: livro.camada_no_ladrilho(caracteres, por_n[la.linha]["y0"], por_n[la.linha]["y1"], la.x0, la.x1)
+              for r, la in por_id.items()}
+    lidos = {r: _espaco(leituras_b.get(r, "")) for r in por_id}
+    novos = livro.contestados(lidos, camada, [d["ladrilho"] for d in lista], lambda t: normalizar(t, True))
+    rng = random.Random(resumo["semente"] + 3)
+    for rotulo, outra in novos:
+        leituras = [lidos[rotulo], outra]
+        rng.shuffle(leituras)
+        lista.append({"id": f"D{len(lista) + 1:03d}", "ladrilho": rotulo, "linha": por_id[rotulo].linha,
+                      "leituras": leituras})
+    return len(novos)
+
+
 def gravar_disputas(pasta: Path) -> dict:
     resumo = _ler(pasta / "ladrilhos.json")
     pagina = Pagina(**resumo["pagina"])
     lados_b = _lados(resumo, "B")
-    lista, acordo = disputas(_linhas_de_a(pasta, resumo), _ler(pasta / "B.json"), lados_b, resumo["semente"] + 2)
+    leituras_b = _ler(pasta / "B.json")
+    lista, acordo = disputas(_linhas_de_a(pasta, resumo), leituras_b, lados_b, resumo["semente"] + 2)
+    if pagina.tipo == "livro":
+        acordo["contestados_pela_camada"] = _contestar(pagina, resumo, leituras_b, lista)
     cinza, _g, _o = imagem_da_pagina(pagina)
     por_n = {x["n"]: Linha(**x) for x in resumo["linhas"]}
     por_id = {la.id: la for la in lados_b}
@@ -1135,6 +1178,70 @@ def _finais_da_pasta(pasta: Path, resumo: dict) -> Dict[str, str]:
     disp = [{"id": d["id"], "ladrilho": ladrilho_de[d["id"]]} for d in lista]
     decisoes = _ler(pasta / "C.json") if (pasta / "C.json").exists() else {}
     return finais(_ler(pasta / "B.json"), lados_b, disp, decisoes)
+
+
+def _juncoes(pasta: Path, resumo: dict, leituras: Dict[str, str]) -> int:
+    """Põe em `leituras` o texto dos pares de ladrilhos vizinhos que uma sessão leu inteiros (`J.json`), e grava o que
+    falta ler: `juncoes.json`, com o recorte dos dois lados do corte. Devolve quantos faltam."""
+    from scripts.medidas import pagina_do_livro as livro
+
+    cinza = imagem_da_pagina(Pagina(**resumo["pagina"]))[0]
+    pares = livro.juncoes_em_duvida(tinta_da_pagina(sem_moldura(cinza)), resumo["linhas"], _lados(resumo, "A"),
+                                    _lados(resumo, "B"), leituras, _linhas_de_a(pasta, resumo))
+    decisoes = livro.carregar_json(pasta / "J.json", {})
+    por_n = {x["n"]: Linha(**x) for x in resumo["linhas"]}
+    faltam = []
+    for k, (a, b) in enumerate(pares):
+        rotulo = f"J{k + 1:03d}"
+        if rotulo not in decisoes:
+            imagem = folhas([(rotulo, recorte(cinza, por_n[a.linha], a.x0, b.x1, resumo["escalas"]["B"]))])[0][0]
+            (pasta / "juncoes").mkdir(exist_ok=True)
+            imagem.save(pasta / "juncoes" / f"{rotulo}.png")
+            faltam.append({"id": rotulo, "imagem": f"juncoes/{rotulo}.png",
+                           "leituras": [f"{leituras[a.id]} {leituras[b.id]}", leituras[a.id] + leituras[b.id]]})
+        else:
+            leituras[a.id], leituras[b.id] = _espaco(decisoes[rotulo]), ""
+    _gravar(pasta / "juncoes.json", faltam)
+    return len(faltam)
+
+
+def gravar_referencia(pasta: Path) -> dict:
+    """A transcrição adjudicada da página do livro em parágrafos (`referencia.txt`), as dúvidas de hífen que
+    faltam decidir (`hifens.json`; as respostas em `H.json`) e as marcas por família. Não grava a referência
+    com dúvida de hífen ou de junção aberta nem com marca acima do teto da M-87."""
+    from scripts.medidas import pagina_do_livro as livro
+    from scripts.medidas import sorteio_do_real as so
+
+    resumo = _ler(pasta / "ladrilhos.json")
+    pagina = Pagina(**resumo["pagina"])
+    if pagina.tipo != "livro":
+        raise SystemExit(f"{pasta.name}: só a página do livro vira referência")
+    if _ler(pasta / "disputas.json") and not (pasta / "C.json").exists():
+        raise SystemExit(f"{pasta.name}: falta a adjudicação (C.json)")
+    leituras = _finais_da_pasta(pasta, resumo)
+    juncoes = _juncoes(pasta, resumo, leituras)
+    linhas = recompor(leituras, _lados(resumo, "B"), _linhas_de_a(pasta, resumo))
+    com_texto: Dict[int, List[Ladrilho]] = {}
+    for la in _lados(resumo, "B"):
+        if leituras[la.id]:
+            com_texto.setdefault(la.linha, []).append(la)
+    # O cisco na margem alarga a linha; o parágrafo se decide pela extensão do que tem texto.
+    geometria = [dict(ln, x0=min(la.x0 for la in com_texto[ln["n"]]), x1=max(la.x1 for la in com_texto[ln["n"]]))
+                 if ln["n"] in com_texto else ln for ln in resumo["linhas"]]
+    idioma = next(o["idioma"] for o in so.carregar()["obras"] if o["id"] == pagina.origem)
+    texto, duvidas = livro.compor(geometria, linhas, livro.do_idioma(idioma),
+                                  livro.carregar_json(pasta / "H.json", {}))
+    _gravar(pasta / "hifens.json", [{"id": d["id"], "linhas": [linhas[d["de"]], linhas[d["ate"]]]} for d in duvidas])
+    marcas = _RE_MARCA.findall(texto)
+    caracteres = len(_RE_MARCA.sub("?", texto).replace("\n", ""))
+    r = {"caracteres": caracteres, "marcas": len(marcas), "hifens_em_duvida": len(duvidas),
+         "juncoes_em_duvida": juncoes,
+         "gravada": not duvidas and not juncoes and len(marcas) <= livro.MAXIMO_DE_MARCAS * caracteres}
+    if r["gravada"]:
+        (pasta / "referencia.txt").write_text(texto, encoding="utf-8", newline="\n")
+        r["sha256"] = livro.sha256(pasta / "referencia.txt")
+    _gravar(pasta / "referencia.json", r)
+    return r
 
 
 def _comparacao_da_pasta(pasta: Path, resumo: dict) -> Tuple[List[dict], Dict[int, str], bool, bool]:
@@ -1294,7 +1401,8 @@ def caracteres_por_familia(spec: str) -> Dict[str, int]:
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--faixas", metavar="PAGINA",
-                   help="dvoretsky:<página>:<nível>, rotulada:<.box>[:<dpi>] ou composta:<n>: grava as folhas")
+                   help="dvoretsky:<página>:<nível>, rotulada:<.box>[:<dpi>], composta:<n> ou livro:<obra>:<página>: "
+                        "grava as folhas")
     p.add_argument("--lote", default="piloto", help="a subpasta de pasta_do_real_ampliado() (padrão: piloto)")
     p.add_argument("--semente", type=int, default=23, help="o sorteio, o embaralhamento de B e a ordem das leituras")
     p.add_argument("--releitura", metavar="PASTA", help="<lote>/<página>: as linhas que A relê a 8×")
@@ -1302,6 +1410,8 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--auditoria", metavar="PASTA",
                    help="<lote>/<página>: a folha da auditoria cega da verdade, com os canários")
     p.add_argument("--validar", metavar="PASTA", help="<lote>/<página>: a conta contra a verdade conhecida")
+    p.add_argument("--referencia", metavar="PASTA", help="<lote>/livro-<obra>-<página>: a referência em parágrafos")
+    p.add_argument("--registrar", metavar="LOTE", help="o SHA-256 das referências do `dev` no manifesto")
     p.add_argument("--validacao", action="store_true",
                    help="o sorteio das páginas da validação da L-22 e os caracteres da verdade por família")
     p.add_argument("--sortear", action="store_true", help="o `dev` do real ampliado, pelas regras do manifesto")
@@ -1324,6 +1434,12 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         print(json.dumps(releitura(pasta_do_real_ampliado() / args.releitura), ensure_ascii=False))
     elif args.disputas:
         print(json.dumps(gravar_disputas(pasta_do_real_ampliado() / args.disputas), ensure_ascii=False))
+    elif args.referencia:
+        print(json.dumps(gravar_referencia(pasta_do_real_ampliado() / args.referencia), ensure_ascii=False))
+    elif args.registrar:
+        from scripts.medidas import pagina_do_livro as livro
+
+        print(json.dumps(livro.registrar_dev(pasta_do_real_ampliado() / args.registrar), indent=1))
     elif args.auditoria:
         print(json.dumps(gravar_auditoria(pasta_do_real_ampliado() / args.auditoria), ensure_ascii=False))
     elif args.validacao:

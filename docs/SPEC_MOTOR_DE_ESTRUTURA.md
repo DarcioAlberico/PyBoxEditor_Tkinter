@@ -735,7 +735,9 @@ CI nunca compara com um SHA gerado no Windows.
   grafia anterior ao Acordo Ortográfico (`idéia`) também — a sessão não moderniza. A palavra
   hifenizada no fim da linha se transcreve **inteira, sem o hífen** (a leitura com léxico a junta,
   `livro._juntar_no_hifen`, e o hífen solto contaria um erro por linha); o hífen de palavra composta
-  fica, e a dúvida vai à adjudicação. Versalete se escreve em maiúscula.
+  fica, e a dúvida vai à adjudicação. Versalete se escreve em maiúscula. A reticência se escreve sem
+  espaço entre os pontos (`28....`), mesmo quando o livro a compõe espaçada: o vão é da composição, e as
+  sessões o viam numa página e na outra não (o Rubinstein, 2026-12-30).
 - **(c) Os sinais, numa tabela fechada.** Cada sinal impresso tem **um** código: as figurinas
   `♔♕♖♗♘♙`, numa cor só; os sinais de avaliação nas grafias de `NAG_POR_GRAFIA` de
   `tokens_da_regua.py` (o `+–` e o `–+` com U+2013; a ideia em `Δ`, U+0394; `□`, `⨀`, `○`, `↑`, `→`,
