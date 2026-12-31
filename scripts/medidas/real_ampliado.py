@@ -11,7 +11,7 @@
 **Por que existe.** Desde a v2.1 da spec, a régua que decide se uma melhoria de leitura entra (L-03) é
 o real ampliado: páginas digitalizadas dos livros do usuário, fora do treino, transcritas por duas
 sessões de agente que nunca veem saída de OCR (M-87, o manual da §4.6d). Este módulo faz o que fica
-entre a página e as sessões, e nada nele chama o OCR — as linhas saem da projeção horizontal da
+entre a página e as sessões, e nada do que as sessões veem chama o OCR — as linhas saem da projeção horizontal da
 própria página, e os ladrilhos, dos vãos da projeção vertical dentro de cada linha:
 
 - **`--faixas`**: as folhas que as sessões leem, na pasta `pasta_do_real_ampliado()/<lote>/<página>/`.
@@ -44,6 +44,8 @@ própria página, e os ladrilhos, dos vãos da projeção vertical dentro de cad
   caracteres da verdade nelas por família (só números).
 - **`--referencia`** e **`--registrar`**: na página do livro (`livro:<obra>:<página>`), a transcrição
   adjudicada em parágrafos (`referencia.txt`) e o SHA-256 dela no manifesto (`pagina_do_livro.py`).
+- **`--rodada dev`**: o programa lê as páginas transcritas, e saem os erros por família e por domínio, a
+  regra por família da L-22 e o tamanho da L-23 (b) (`rodada_do_real.py`). É o único passo que chama o OCR.
 
 A ME-02c começou pelo piloto da L-22 (duas páginas de verdade conhecida), seguiu pela validação e pelo sorteio
 (`sorteio_do_real.py`); a consulta selada ao `teste` entra nos passos seguintes. As
@@ -1412,6 +1414,8 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--validar", metavar="PASTA", help="<lote>/<página>: a conta contra a verdade conhecida")
     p.add_argument("--referencia", metavar="PASTA", help="<lote>/livro-<obra>-<página>: a referência em parágrafos")
     p.add_argument("--registrar", metavar="LOTE", help="o SHA-256 das referências do `dev` no manifesto")
+    p.add_argument("--rodada", choices=("dev",), help="a leitura do programa nas páginas transcritas, e a conta")
+    p.add_argument("--braco", choices=("producao", "recusado"), default="producao", help="o peso da --rodada")
     p.add_argument("--validacao", action="store_true",
                    help="o sorteio das páginas da validação da L-22 e os caracteres da verdade por família")
     p.add_argument("--sortear", action="store_true", help="o `dev` do real ampliado, pelas regras do manifesto")
@@ -1440,6 +1444,12 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         from scripts.medidas import pagina_do_livro as livro
 
         print(json.dumps(livro.registrar_dev(pasta_do_real_ampliado() / args.registrar), indent=1))
+    elif args.rodada:
+        from scripts.medidas import rodada_do_real as rr
+
+        r = rr.comando(args.rodada, args.braco)
+        print(json.dumps({k: v for k, v in r.items() if k not in ("por_pagina", "versoes")}, ensure_ascii=False,
+                         indent=1))
     elif args.auditoria:
         print(json.dumps(gravar_auditoria(pasta_do_real_ampliado() / args.auditoria), ensure_ascii=False))
     elif args.validacao:

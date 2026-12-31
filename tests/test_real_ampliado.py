@@ -627,9 +627,15 @@ def test_toda_a_obra_recusada():
 
 
 def test_sem_texto_de_livro_no_repositorio():
-    """No git, só o manifesto: sem referência, e do `teste` nada além da contagem e do HMAC."""
+    """No git, só o manifesto e os números do `dev`: sem referência nem leitura, e do `teste` nada além da
+    contagem e do HMAC."""
     pasta = so.MANIFESTO.parent
-    assert [p.name for p in pasta.iterdir()] == ["manifesto.json"]
+    assert {p.name for p in pasta.iterdir()} <= {"manifesto.json", "dev_producao.json", "dev_recusado.json"}
+    for arquivo in pasta.glob("dev_*.json"):
+        r = json.loads(arquivo.read_text(encoding="utf-8"))
+        assert "textos" not in r
+        assert all(len(lado) <= 3 for g in ("regua", "descritivo") for par, _n in r[g]["pares_mais_frequentes"]
+                   for lado in par.split("→", 1))
     m = so.carregar()
     assert m["consultas_ao_teste"] == 0 and m["m"] == 6
     assert set(m["teste"] or {}) <= {"familias", "por_familia", "em_uso", "hmac"}

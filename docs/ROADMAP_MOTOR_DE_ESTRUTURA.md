@@ -3623,6 +3623,30 @@ sessões novas e cegas, pelas mesmas instruções da validação, com o portugu�
 - **Falta**: o passo 5 (`--rodada dev`, a regra por família da L-22 e o tamanho da L-23 (b)), o 6 (as cinco aberturas de lição)
   e o 7 (o `teste`).
 
+**Passo 5, as regras da conta, escritas antes de o programa ler as páginas** (2026-12-30; o usuário: "Sim, medir").
+O que a L-22 e a L-23 (b) deixavam por dizer:
+
+- **A leitura** (`real_ampliado.py --rodada dev`, em `scripts/medidas/rodada_do_real.py`): `medir_paginas` da régua do
+  corpus, 300 dpi, sem camada, com o dicionário do idioma do livro (o português no Seirawan, PD-42). Página com
+  falha ou com o disjuntor do Tesseract disparado para a medida.
+- **As páginas da régua** são as seis da Quality Chess e da Verendel. O Seirawan sai à parte e não entra em conta
+  nenhuma.
+- **A normalização** é a da L-22 nos dois lados, com as equivalências da §4.6d (c). Ela já junta a chamada de nota em
+  sobrescrito com a comum (`¹⁹` e `19`), e por isso a transcrição não muda.
+- **A regra por família**: passa a família em que o limite superior de Clopper-Pearson da validação (13 em 26.969) é
+  ≤ 1/10 da taxa de erro do programa nela. Para passar, o programa precisa errar, a cada 1.000: letra 5,5,
+  algarismo 12,6, figurina 28,9, sinal 239,8, pontuação 33,0, caixa 1,8 e espaço 22,0.
+- **Os domínios** da §7b: NAG (ME-11a e ME-11b), os falsos mais os perdidos do NAG-F1; lances (ME-12), os lances
+  ancorados e de figurina da referência que a leitura não tem iguais, com o sufixo; prosa (ME-14), os erros de
+  caractere nos livros em inglês. A ME-10 conta as trocas que propõe, e não tem domínio antes de existir.
+- **O tamanho**: o `teste` tem as mesmas páginas por família do `dev`, e se projeta com os mesmos erros. Cresce até 5 de
+  cada lado por família. **O efeito de desenho** é o χ² de Pearson dos erros por página, repartidos pelas
+  oportunidades, sobre os graus de liberdade, nunca menor que 1. O efeito mínimo detectável é 3,5·√(D·d).
+- **O par de 11-09**: o peso recusado lê as mesmas páginas, só descritivo. A PD pré-registrada (L-03, item 2) se abre
+  se ele erra menos na **notação** com p < 0,05 na troca de sinal; com seis páginas, só se for melhor em todas.
+- **A referência não muda por causa do que o programa leu**: uma dúvida achada na comparação se anota, e não se corrige
+  aqui, porque a correção puxaria a régua para o lado dele.
+
 ### Registro da ME-11a
 
 **Em andamento** (começou em 2026-12-08, com a ME-05b fechada e a ME-02c `parada`). A ME-02c é
