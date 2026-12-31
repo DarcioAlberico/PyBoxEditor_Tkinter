@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados; o `dev` transcrito (8 páginas, 5,3 discordâncias brutas a cada 1.000 na régua, nenhuma marca) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, `a610655`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados; o `dev` transcrito (8 páginas, 5,3 discordâncias brutas a cada 1.000 na régua, nenhuma marca); o `dev` lido: 7,7% de erro, e o tamanho só basta à prosa | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, `a610655`, `48bfe61`, `af69612`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3646,6 +3646,76 @@ O que a L-22 e a L-23 (b) deixavam por dizer:
   se ele erra menos na **notação** com p < 0,05 na troca de sinal; com seis páginas, só se for melhor em todas.
 - **A referência não muda por causa do que o programa leu**: uma dúvida achada na comparação se anota, e não se corrige
   aqui, porque a correção puxaria a régua para o lado dele.
+
+**Passo 5, o resultado: a transcrição serve, e o tamanho não** (2026-12-30, depois de `af69612`). O programa leu as oito
+páginas com o peso de produção; nenhuma falha, e o disjuntor não disparou (`benchmarks/real_ampliado/dev_producao.json`).
+
+| Página | Caracteres | Erros | Lances inexatos | NAG errados (dos impressos) |
+|---|---|---|---|---|
+| *Calculation* p321 | 894 | 27 | 1 de 22 | 3 (6) |
+| Yusupov 2 p436 | 1.383 | 131 | 12 de 95 | 7 (21) |
+| Yusupov 3 p670 | 1.386 | 102 | 1 de 18 | 2 (4) |
+| Rubinstein p119 | 692 | 56 | 25 de 43 | 4 (7) |
+| Rubinstein p262 | 703 | 42 | 14 de 25 | 1 (2) |
+| Rubinstein p284 | 976 | 42 | 14 de 42 | 1 (3) |
+| *Seirawan p153 e p68, à parte* | 3.089 | 40 | 10 de 75 | 0 (8) |
+
+- **O CER da régua é 7,7%** (389 erros em 5.044 caracteres sem espaço): prosa 5,9%, notação 12,5%. No corpus de quatro
+  páginas é 0,9%, com três delas em parte no treino. As duas páginas do Seirawan dão 2,1%.
+- **Conferido à vista**: cada diferença contra a referência, e duas das páginas, a p119 e a p436, contra a imagem.
+  Nelas a referência está certa e o erro é da leitura.
+- **Uma correção da conta, feita depois de ver o resultado**: a referência escreve a reticência sem espaço (§4.6d (b)) e
+  a leitura trazia o vão do livro, um erro por ponto. A regra passa a valer nos dois lados. O total desce de 446 para 389, a
+  prosa de 263 para 215 e o espaço de 76 para 53; lances, NAG e os vereditos não mudam.
+
+**A regra por família** (L-22): cinco das sete passam, com folga.
+
+| Família | n | Erros | A cada 1.000 | O mínimo que a regra pede | Passa |
+|---|---|---|---|---|---|
+| letra | 3.679 | 176 | 47,8 | 5,5 | sim |
+| algarismo | 612 | 78 | 127,5 | 12,6 | sim |
+| figurina | 185 | 0 | 0 | 28,9 | não |
+| sinal | 47 | 16 | 340,4 | 239,8 | sim |
+| pontuação | 521 | 76 | 145,9 | 33,0 | sim |
+| caixa | 3.679 | 1 | 0,3 | 1,8 | não |
+| espaço | 990 | 53 | 53,5 | 22,0 | sim |
+
+As duas que não passam são as que o programa quase não erra: nenhuma figurina da referência trocada ou perdida em 185, e
+uma caixa em 3.679. Saem da métrica primária, e isso tira um lance dos 67 da ME-12, o `♕xg7` lido `♕Xg7`.
+
+**O tamanho** (L-23 (b), 150 erros no domínio), com três páginas por família e com as cinco do teto da M-86:
+
+| Domínio | Fase | Erros no `dev` | Com 5 por família | Basta | Efeito de desenho | Mínimo detectável, com 5 |
+|---|---|---|---|---|---|---|
+| NAG | ME-11a e ME-11b | 18 | 30 | **não** | 1,0 | 64% dos erros |
+| lances inexatos | ME-12 | 67 | 112 | **não** | 7,6 | 91% |
+| prosa em inglês | ME-14 | 215 | 358 | sim | 10,3 | 59% |
+
+- **Os lotes não resolvem**: para 150 erros, a ME-12 pediria 7 páginas por família de cada lado, e a ME-11, 25. O teto é 5.
+- **A ME-14 passa na contagem e quase não decide**: com as três de hoje, o mínimo detectável é 76% dos erros de prosa; com
+  as cinco, 59%. O L-03 pede ganho de 10%.
+- **O efeito de desenho junta as duas famílias**, e parte dele é a diferença entre elas, não entre páginas. Só como
+  descrição: dentro de cada família, o dos lances é 1,6 (Verendel) e 1,0 (Quality Chess), e o mínimo detectável da
+  ME-12, no teto, cairia para uns 40%. A conclusão não muda.
+- **O que fica por decidir, com o usuário**: transcrever o `teste` agora (uns 2 milhões de tokens) só serviria à ME-14, e só
+  para um ganho enorme. Pela 5c, a ME-11a, a ME-11b e a ME-12 fecham "sem poder no real ampliado", ou o que elas
+  consertam entra como conserto, sem o `teste`. Nada disso está decidido.
+
+**De onde vêm os erros**, o pareto por causa (164 pares): falta pontuação 20%, falta letra 10%, letra 10%, segmentação que
+parte 9%, segmentação que junta 8%, falta algarismo 7%, falta espaço 7%, sobra letra 7%. Olhando os trechos:
+
+- **A notação longa do Rubinstein** é o maior defeito: saem inexatos 53 dos 110 lances, contra 14 dos 135 da Quality Chess. O
+  traço some (`f7–f5` sai `f7f5`) e o que está em volta dele vira outra coisa (`♖f8–e8` sai `♖Wh8`, `♗d2–c3` sai `♗d`).
+- **O texto fora de lugar** soma uns 147 dos 400 erros com espaço, todos nas duas páginas do Yusupov menos 6: a legenda do
+  diagrama, a caixa "Contents" ao lado do texto e as coordenadas do tabuleiro (`abcdefgih`).
+- **O `1` do número de lance** lido `]` ou `l`: seis na *Calculation* p321 e dois na p436.
+- **O número da página** some em cinco das seis: a leitura o tira de propósito, e a referência o tem.
+
+**O par de 11-09**: o peso recusado erra 166 na notação contra 174 (p = 0,59), 62 lances contra 67 (p = 0,69) e 9 NAG
+contra 18 (p = 0,13); no total, 369 contra 389 (p = 0,25). A PD pré-registrada **não se abre**. O sinal é o do por
+construção, a favor do recusado, e não o do corpus de quatro páginas, e seis páginas não dizem se é acaso.
+
+- **Falta**: a decisão sobre o `teste` e, com ela, os lotes; o passo 6 (as cinco aberturas de lição).
 
 ### Registro da ME-11a
 

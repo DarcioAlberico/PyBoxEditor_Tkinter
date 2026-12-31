@@ -135,8 +135,11 @@ def ler(derivado: dict, braco: str) -> dict:
 # ----------------------------------------------------------------------
 
 def _normalizado(texto: str) -> str:
-    """A normalização da L-22 em cada parágrafo: a régua dos lances se ancora no parágrafo."""
-    return "\n".join(ra.normalizar(p, False) for p in texto.splitlines() if p.strip())
+    """A normalização da L-22 em cada parágrafo (a régua dos lances se ancora nele), e a reticência sem espaço
+    entre os pontos: a referência já vem assim (§4.6d (b)), e a leitura traz o vão da composição do livro."""
+    from scripts.medidas.pagina_do_livro import RE_VAO_DA_RETICENCIA
+
+    return "\n".join(RE_VAO_DA_RETICENCIA.sub("", ra.normalizar(p, False)) for p in texto.splitlines() if p.strip())
 
 
 def lances_inexatos(referencia: str, leitura: str) -> dict:
@@ -162,7 +165,7 @@ def medir_pagina(referencia: str, leitura: str) -> dict:
     from scripts.medidas.tokens_da_regua import nag_f1
 
     certo, lido = _normalizado(referencia), _normalizado(leitura)
-    conta = ra.contar(referencia, leitura)
+    conta = ra.contar(certo, lido)
     dominios = medir_por_dominio(certo, lido)
     nag = nag_f1(certo, lido)
     pares = pares_de_confusao(certo, lido)

@@ -281,7 +281,7 @@ def paragrafos(linhas: Sequence[dict], textos: Dict[int, str]) -> List[List[int]
 _RE_FIM_PARTIDO = re.compile(r"([^\W\d_]+)-$")
 _RE_COMECO = re.compile(r"^([^\W\d_]+)")
 #: O espaço entre os pontos de uma reticência: composição, e não texto (§4.6d (b)).
-_RE_VAO_DA_RETICENCIA = re.compile(r"(?<=\.) +(?=\.)")
+RE_VAO_DA_RETICENCIA = re.compile(r"(?<=\.) +(?=\.)")
 
 
 def hifen(antes: str, depois: str, conhece: Callable[[str], bool]) -> Optional[str]:
@@ -330,7 +330,7 @@ def compor(linhas: Sequence[dict], textos: Dict[int, str], conhece: Callable[[st
     textos = sem_lado_a_jogar(linhas, textos)
     for grupo in paragrafos(linhas, textos):
         texto, novas = juntar([(n, textos[n]) for n in grupo], conhece, decisoes)
-        saida.append(_RE_VAO_DA_RETICENCIA.sub("", texto))
+        saida.append(RE_VAO_DA_RETICENCIA.sub("", texto))
         duvidas += novas
     return "\n".join(saida) + "\n", duvidas
 

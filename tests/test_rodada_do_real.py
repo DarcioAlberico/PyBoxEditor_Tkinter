@@ -63,6 +63,11 @@ def test_grafias_de_um_mesmo_sinal_nao_sao_erro():
     assert m["erros"] == 0 and m["total"]["erros"] == 0 and m["lances"]["erros"] == 0
 
 
+def test_reticencia_espacada_nao_e_erro():
+    m = rr.medir_pagina("28....♘a4-c5 and ...♘xe3", "28. . . .♘a4-c5 and . . .♘xe3")
+    assert m["erros"] == 0 and m["por_familia"]["espaço"]["erros"] == 0 and m["lances"]["erros"] == 0
+
+
 def test_lance_inexato_e_a_mais():
     r = rr.lances_inexatos("1.♘f3 d5 2.♗g5!?", "1.♘f3 d5 2.♗g5!")
     assert r == {"n": 3, "erros": 1, "a_mais": 0}
