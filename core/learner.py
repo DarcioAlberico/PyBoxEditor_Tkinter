@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 import uuid
 import glob
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Tuple, List, Optional
 
 from core.log import logger
@@ -156,6 +157,17 @@ LADO = 32
 #: Onde a matriz de referências fica guardada, dentro da própria base.
 NOME_DO_CACHE = ".learner_cache.npz"
 
+#: O formato do cache. **O que não traz este número é refeito do disco, uma vez** (PD-47).
+#:
+#: Até a RG-05b (2026-11-21), `salvar_cache` gravava a contagem do disco junto de uma
+#: matriz que podia não ter visto tudo. O conserto parou de criar caches assim, mas não
+#: tinha como reconhecer os que já existiam: a contagem deles bate com a do disco, e cada
+#: "Aprender" os regravava em dia. Medido em 2026-12-30 na base real: 28.028 dos 206.144
+#: desenhos distintos fora do cache (promoções de 20 e 24 de agosto), e 126 no cache que
+#: já não estavam no disco. Suba o número quando um cache gravado deixar de merecer
+#: confiança por um motivo que a contagem não mostra.
+FORMATO_DO_CACHE = 2
+
 #: A distância acima da qual o vizinho mais próximo não conta como resposta, e
 #: o divisor da confiança de `predict`.
 #:
@@ -223,6 +235,19 @@ DISTANCIA_MAXIMA = 2000.0
 #: A constante fica, com a tabela, porque numa base mais equilibrada a resposta
 #: pode ser outra e `medir_cadeia.py --knn --k N` a reproduz em segundos.
 K_VIZINHOS = 1
+
+
+#: Quantos PNGs são lidos ao mesmo tempo na releitura da base: o `cv2` solta o GIL
+#: enquanto lê, e a espera é quase toda de disco (PD-47, a medida está no roadmap).
+LEITORES_DO_DISCO = 8
+
+
+def _amostra_do_disco(arquivo: str) -> Optional[np.ndarray]:
+    """O PNG em cinza, no tamanho da matriz, ou `None` se ele não abre."""
+    img = cv2.imread(arquivo, cv2.IMREAD_GRAYSCALE)
+    if img is not None and img.shape != (LADO, LADO):
+        img = cv2.resize(img, (LADO, LADO))
+    return img
 
 
 class CharacterLearner:
@@ -321,7 +346,11 @@ class CharacterLearner:
         if self.usar_cache and os.path.isfile(self.caminho_do_cache):
             try:
                 z = np.load(self.caminho_do_cache, allow_pickle=False)
-                if np.array_equal(z["digital"], digital):
+                formato = int(z["formato"]) if "formato" in z.files else 1
+                if formato != FORMATO_DO_CACHE:
+                    log.info("o cache do k-NN é do formato %d, que podia não ter todas as amostras; "
+                             "a base é relida do disco, uma vez", formato)
+                elif np.array_equal(z["digital"], digital):
                     self._instalar([str(c) for c in z["chars"]],
                                    z["X"].astype(np.float32))
                     log.info("%d amostras de referência carregadas do cache", self.total)
@@ -347,18 +376,19 @@ class CharacterLearner:
             if not os.path.isdir(caminho):
                 continue
             char = folder_to_char(pasta)
-            for arquivo in sorted(glob.glob(os.path.join(caminho, "*.png"))):
-                img = cv2.imread(arquivo, cv2.IMREAD_GRAYSCALE)
-                if img is None:
-                    continue
-                if img.shape != (LADO, LADO):
-                    img = cv2.resize(img, (LADO, LADO))
-                chave = img.tobytes()
-                if chave in vistos:
-                    continue
-                vistos.add(chave)
-                chars.append(char)
-                linhas.append(img.reshape(-1))
+            arquivos = sorted(glob.glob(os.path.join(caminho, "*.png")))
+            # O `map` devolve na ordem dos arquivos: a matriz sai a mesma da leitura
+            # em série, inclusive qual das repetidas fica.
+            with ThreadPoolExecutor(LEITORES_DO_DISCO) as leitores:
+                for img in leitores.map(_amostra_do_disco, arquivos):
+                    if img is None:
+                        continue
+                    chave = img.tobytes()
+                    if chave in vistos:
+                        continue
+                    vistos.add(chave)
+                    chars.append(char)
+                    linhas.append(img.reshape(-1))
 
         X = (np.stack(linhas).astype(np.float32) if linhas
              else np.zeros((0, LADO * LADO), dtype=np.float32))
@@ -425,7 +455,8 @@ class CharacterLearner:
         try:
             np.savez(self.caminho_do_cache,
                      X=self._X.astype(np.uint8),
-                     chars=np.array(self._chars), digital=digital)
+                     chars=np.array(self._chars), digital=digital,
+                     formato=np.array(FORMATO_DO_CACHE))
             self._cache_sujo = False
         except OSError as erro:
             # Sem cache o programa só fica lento, não quebra.
