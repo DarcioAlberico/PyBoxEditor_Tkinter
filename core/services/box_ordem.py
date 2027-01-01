@@ -17,6 +17,7 @@ import numpy as np
 
 from core import negativo, preprocess, vertical
 from core.box_model import BoxEntry
+from core.linha_de_base import LinhasDeBase
 
 if TYPE_CHECKING:
     from core.services.box_service import BoxService
@@ -360,6 +361,9 @@ class _OrdemMixin:
         celula = max(16, int(median_h))
         grade = BoxService._grade_de_caixas(boxes, celula) if ordenada else None
 
+        # A vírgula e a perna do `g` da linha de cima não são diacrítico da linha de baixo.
+        linhas = LinhasDeBase(boxes, median_h)
+
         merged_boxes = []
         used_indices = set()
 
@@ -459,7 +463,8 @@ class _OrdemMixin:
                     if min_width <= 0:
                         continue
 
-                    if (overlap / min_width) > MIN_HORIZ_OVERLAP_RATIO:
+                    if ((overlap / min_width) > MIN_HORIZ_OVERLAP_RATIO
+                            and (e_bloco or not linhas.separa(current_merged, b2))):
                         new_x1 = min(current_merged.x1, b2.x1)
                         new_y1 = min(current_merged.y1, b2.y1)
                         new_x2 = max(current_merged.x2, b2.x2)
