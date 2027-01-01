@@ -1304,6 +1304,9 @@ def construir_parser() -> argparse.ArgumentParser:
     p.add_argument("--validar", metavar="PASTA", help="<lote>/<página>: a conta contra a verdade conhecida")
     p.add_argument("--validacao", action="store_true",
                    help="o sorteio das páginas da validação da L-22 e os caracteres da verdade por família")
+    p.add_argument("--sortear", action="store_true", help="o `dev` do real ampliado, pelas regras do manifesto")
+    p.add_argument("--sortear-teste", action="store_true",
+                   help="o `teste`, pelo sal: grava e imprime só a contagem e o HMAC da lista")
     return p
 
 
@@ -1329,6 +1332,11 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         total = {f: sum(v[f] for v in familias.values()) for f in FAMILIAS}
         print(json.dumps({"paginas": escolhidas, "resorteadas": resorteadas, "por_familia": total,
                           "por_pagina": familias}, ensure_ascii=False, indent=1))
+    elif args.sortear or args.sortear_teste:
+        from scripts.medidas import sorteio_do_real as so
+
+        r = so.comando_dev() if args.sortear else so.comando_teste()
+        print(json.dumps(r, ensure_ascii=False, indent=1))
     elif args.validar:
         m = validar(pasta_do_real_ampliado() / args.validar)
         print(json.dumps({k: (v if not isinstance(v, dict) else {kk: vv for kk, vv in v.items() if kk != "pares"})

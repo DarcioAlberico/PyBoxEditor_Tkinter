@@ -6,6 +6,9 @@
   seguinte o carregava sem as amostras.
 - Promover a mesma pasta duas vezes (a janela promove com `apagar=False`) duplicava as
   amostras no disco: o k-NN deduplica na leitura, o treino da rede não.
+- O cache que ficou errado **antes** daquele conserto seguia aceito, porque a contagem que
+  ele traz é a do disco: medido em 2026-12-30, 28.028 desenhos da base real fora do k-NN
+  desde agosto. O cache sem o formato de hoje é refeito, uma vez (PD-47).
 """
 
 import os
@@ -14,7 +17,7 @@ import cv2
 import numpy as np
 
 from core import coleta
-from core.learner import CharacterLearner, char_to_folder
+from core.learner import NOME_DO_CACHE, CharacterLearner, char_to_folder
 
 
 def _glifo(semente, forma=(20, 14)):
@@ -99,3 +102,31 @@ def test_promover_duas_vezes_nao_duplica_a_base(tmp_path):
     assert cv2.imwrite(os.path.join(destino, "maior.png"), cv2.resize(_glifo(10), (28, 40)))
     terceira = coleta.promover(quarentena, data_dir=base)
     assert (terceira.aprendidos, terceira.repetidos) == (1, 3)
+
+
+def _cache_de_antes_do_conserto(base):
+    """O cache que o learner que não viu a promoção gravava: contagem do disco, matriz sem ela."""
+    vivo = CharacterLearner(data_dir=base)
+    coleta.promover(_quarentena(base + "_q", "b", [10, 11, 12]), data_dir=base)
+    np.savez(os.path.join(base, NOME_DO_CACHE), X=vivo._X.astype(np.uint8),
+             chars=np.array(vivo._chars), digital=vivo._impressao_digital())
+
+
+def test_o_cache_errado_de_antes_do_conserto_e_refeito(tmp_path):
+    base = _base(tmp_path)
+    _cache_de_antes_do_conserto(base)
+    seguinte = CharacterLearner(data_dir=base)
+    assert seguinte._chars.count("b") == 3, "as amostras promovidas seguem fora do k-NN"
+
+
+def test_a_base_e_relida_uma_vez_so(tmp_path, monkeypatch):
+    base = _base(tmp_path)
+    _cache_de_antes_do_conserto(base)
+    primeira = CharacterLearner(data_dir=base)
+
+    def sem_disco(self):
+        raise AssertionError("a base foi relida do disco")
+
+    monkeypatch.setattr(CharacterLearner, "_ler_do_disco", sem_disco)
+    segunda = CharacterLearner(data_dir=base)
+    assert segunda._chars == primeira._chars and segunda._chars.count("b") == 3

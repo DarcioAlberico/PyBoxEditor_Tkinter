@@ -1,0 +1,275 @@
+{
+ "esquema": "pyboxeditor.real-ampliado/v1",
+ "fase": "ME-02c (M-86 e L-23 do motor de estrutura, v2.4)",
+ "regra": "as páginas se contam a partir de 1, no primeiro arquivo da obra; todo arquivo de toda obra está em proveniencia_recusada.json; o `teste` só aparece pela contagem e pelo HMAC da lista",
+ "semente": 24,
+ "obras": [
+  {
+   "id": "calculation",
+   "livro": "Aagaard, Grandmaster Preparation: Calculation",
+   "idioma": "en",
+   "familia": "Quality Chess",
+   "estrato": "regua",
+   "arquivos": [
+    "83ead30694424a49a8c02f0e7c4c7708c96643f80dc065089746a2f4181c5a53",
+    "79ff7d08b69555aa17cb68a78197daebb710cf22b2718c4ca622fae0624db8c9",
+    "795b278bf8cd62db5ddceeb491a8aa872330759958e0a37c9d4dc116e130bbb4"
+   ],
+   "pagina_de_simbolos": 5,
+   "miolo": [
+    8,
+    457
+   ],
+   "fora": [
+    30
+   ],
+   "elegibilidade": {
+    "examinadas": 450,
+    "vistas": 0,
+    "maior": 0.0
+   }
+  },
+  {
+   "id": "yusupov-2",
+   "livro": "Yusupov, Build Up Your Chess 2: Beyond the Basics",
+   "idioma": "en",
+   "familia": "Quality Chess",
+   "estrato": "regua",
+   "arquivos": [
+    "56c0e3d5cdaf06c718d08a2c7ac54ba3ef905889b375ea29d1069bd7518747d8",
+    "436930cc942b5b1342eb38eccf2f2ea1224b3f63e4c4af377dbf7d8bfb0dd1b7"
+   ],
+   "pagina_de_simbolos": 274,
+   "miolo": [
+    278,
+    542
+   ],
+   "fora": [],
+   "elegibilidade": {
+    "examinadas": 265,
+    "vistas": 0,
+    "maior": 0.0
+   }
+  },
+  {
+   "id": "yusupov-3",
+   "livro": "Yusupov, Build Up Your Chess 3: Mastery",
+   "idioma": "en",
+   "familia": "Quality Chess",
+   "estrato": "regua",
+   "arquivos": [
+    "56c0e3d5cdaf06c718d08a2c7ac54ba3ef905889b375ea29d1069bd7518747d8",
+    "436930cc942b5b1342eb38eccf2f2ea1224b3f63e4c4af377dbf7d8bfb0dd1b7"
+   ],
+   "pagina_de_simbolos": 560,
+   "miolo": [
+    564,
+    847
+   ],
+   "fora": [],
+   "elegibilidade": {
+    "examinadas": 284,
+    "vistas": 0,
+    "maior": 0.0
+   }
+  },
+  {
+   "id": "yusupov-4",
+   "livro": "Yusupov, Boost Your Chess 1: The Fundamentals",
+   "idioma": "en",
+   "familia": "Quality Chess",
+   "estrato": "regua",
+   "arquivos": [
+    "56c0e3d5cdaf06c718d08a2c7ac54ba3ef905889b375ea29d1069bd7518747d8",
+    "436930cc942b5b1342eb38eccf2f2ea1224b3f63e4c4af377dbf7d8bfb0dd1b7"
+   ],
+   "pagina_de_simbolos": 866,
+   "miolo": [
+    870,
+    1117
+   ],
+   "fora": [],
+   "elegibilidade": {
+    "examinadas": 248,
+    "vistas": 0,
+    "maior": 0.0
+   }
+  },
+  {
+   "id": "yusupov-5",
+   "livro": "Yusupov, Boost Your Chess 2: Beyond the Basics",
+   "idioma": "en",
+   "familia": "Quality Chess",
+   "estrato": "regua",
+   "arquivos": [
+    "56c0e3d5cdaf06c718d08a2c7ac54ba3ef905889b375ea29d1069bd7518747d8",
+    "436930cc942b5b1342eb38eccf2f2ea1224b3f63e4c4af377dbf7d8bfb0dd1b7"
+   ],
+   "pagina_de_simbolos": 1132,
+   "miolo": [
+    1136,
+    1404
+   ],
+   "fora": [],
+   "elegibilidade": {
+    "examinadas": 269,
+    "vistas": 0,
+    "maior": 0.0
+   }
+  },
+  {
+   "id": "yusupov-6",
+   "livro": "Yusupov, Boost Your Chess 3: Mastery",
+   "idioma": "en",
+   "familia": "Quality Chess",
+   "estrato": "regua",
+   "arquivos": [
+    "56c0e3d5cdaf06c718d08a2c7ac54ba3ef905889b375ea29d1069bd7518747d8",
+    "436930cc942b5b1342eb38eccf2f2ea1224b3f63e4c4af377dbf7d8bfb0dd1b7"
+   ],
+   "pagina_de_simbolos": 1419,
+   "miolo": [
+    1423,
+    1711
+   ],
+   "fora": [],
+   "elegibilidade": {
+    "examinadas": 289,
+    "vistas": 0,
+    "maior": 0.0
+   }
+  },
+  {
+   "id": "rubinstein",
+   "livro": "Razuvaev e Murakhveri, Akiba Rubinstein",
+   "idioma": "en",
+   "familia": "Verendel",
+   "estrato": "regua",
+   "arquivos": [
+    "c10f1223fe09bcba17cf2dbbb8695f6723c3fa6bd326ffcfc19e2f41f0a87825"
+   ],
+   "pagina_de_simbolos": null,
+   "miolo": [
+    15,
+    513
+   ],
+   "fora": [],
+   "elegibilidade": {
+    "examinadas": 499,
+    "vistas": 0,
+    "maior": 0.0008
+   }
+  },
+  {
+   "id": "seirawan",
+   "livro": "Seirawan, Xadrez Vitorioso: Estratégias",
+   "idioma": "pt",
+   "familia": "Artmed",
+   "estrato": "parcialmente_visto",
+   "arquivos": [
+    "c7277691646ce288f81649f181a2d0316bf1e01ff864b9810c29ce9a0d5b7161"
+   ],
+   "pagina_de_simbolos": null,
+   "miolo": [
+    9,
+    212
+   ],
+   "fora": [
+    17
+   ],
+   "elegibilidade": {
+    "examinadas": 230,
+    "vistas": 3,
+    "maior": 0.9955
+   }
+  }
+ ],
+ "dev": {
+  "Quality Chess": {
+   "em_uso": 3,
+   "resorteadas": 0,
+   "paginas": [
+    {
+     "obra": "calculation",
+     "pagina": 321,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-3",
+     "pagina": 670,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-2",
+     "pagina": 436,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-5",
+     "pagina": 1401,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "yusupov-4",
+     "pagina": 875,
+     "referencia_sha256": null
+    }
+   ]
+  },
+  "Verendel": {
+   "em_uso": 3,
+   "resorteadas": 0,
+   "paginas": [
+    {
+     "obra": "rubinstein",
+     "pagina": 119,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 284,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 262,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 46,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "rubinstein",
+     "pagina": 285,
+     "referencia_sha256": null
+    }
+   ]
+  },
+  "Artmed": {
+   "em_uso": 2,
+   "resorteadas": 0,
+   "paginas": [
+    {
+     "obra": "seirawan",
+     "pagina": 153,
+     "referencia_sha256": null
+    },
+    {
+     "obra": "seirawan",
+     "pagina": 68,
+     "referencia_sha256": null
+    }
+   ]
+  }
+ },
+ "teste": {
+  "familias": 2,
+  "por_familia": 5,
+  "em_uso": 3,
+  "hmac": "f877c9cc6b04469e4c2318ba9491c867b69775d2379bf741f123a67eddbce46b"
+ },
+ "consultas_ao_teste": 0,
+ "m": 6
+}

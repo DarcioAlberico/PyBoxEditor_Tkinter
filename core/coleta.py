@@ -73,6 +73,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
@@ -140,6 +141,7 @@ SEM_TETO = {"-", "ilimitado", "sem limite", "sem teto", "tudo", "todos", "nenhum
 #: identificam o livro e cabem nos 80 caracteres que o `learner` guarda do nome na
 #: promoção (`_nome_de_amostra`).
 DIGITOS_DA_ORIGEM = 16
+_RE_ORIGEM = re.compile(rf"_o([0-9a-f]{{{DIGITOS_DA_ORIGEM}}})(?=_|\.)")
 
 
 def sha256_do_arquivo(caminho: str) -> str:
@@ -635,6 +637,14 @@ class Promocao:
     recusados: List[str] = field(default_factory=list)
     #: Recortes que a classe já tinha, pixel a pixel (RG-05b, R-53): pulados.
     repetidos: int = 0
+    #: Recortes de livro de régua, pelo SHA no nome (M-86): fora da base.
+    de_regua: int = 0
+
+
+def origem_no_nome(arquivo: str) -> str:
+    """Os dígitos do SHA-256 do livro que o `Coletor` grava no nome do recorte (M-26); vazio sem eles."""
+    achado = _RE_ORIGEM.search(os.path.basename(arquivo))
+    return achado.group(1) if achado else ""
 
 
 def _pixels_da_classe(data_dir: str, pasta: str) -> set:
@@ -675,11 +685,16 @@ def promover(pasta: str = PASTA_PADRAO, data_dir: Optional[str] = None,
     por ali uma pasta chamada `amostras soltas` vira um rótulo de quinze
     caracteres. Exigir que `char_to_folder` reconstrua o mesmo nome fecha isso
     sem mexer no comportamento de que o resto do projeto depende.
+
+    **O recorte de livro de régua não entra** (M-86): o `Coletor` já recusa o livro,
+    mas a quarentena pode ser mais velha que a recusa. O nome do recorte diz o livro
+    (`origem_no_nome`); o arquivo fica onde está, mesmo com `apagar`.
     """
     learner = learner or CharacterLearner(data_dir=data_dir)
     resultado = Promocao()
     if not os.path.isdir(pasta):
         return resultado
+    de_regua = frozenset(sha[:DIGITOS_DA_ORIGEM] for sha in livros_recusados())
 
     for nome in sorted(os.listdir(pasta)):
         caminho = os.path.join(pasta, nome)
@@ -701,6 +716,9 @@ def promover(pasta: str = PASTA_PADRAO, data_dir: Optional[str] = None,
         na_base = _pixels_da_classe(learner.data_dir, nome)
         for arquivo in sorted(os.listdir(caminho)):
             if not arquivo.lower().endswith(".png"):
+                continue
+            if origem_no_nome(arquivo) in de_regua:
+                resultado.de_regua += 1
                 continue
             completo = os.path.join(caminho, arquivo)
             imagem = cv2.imread(completo, cv2.IMREAD_GRAYSCALE)

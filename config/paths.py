@@ -178,6 +178,16 @@ def pasta_do_real_ampliado() -> Path:
     return Path(base) if base else data_dir() / "real_ampliado"
 
 
+def pasta_dos_livros() -> Path:
+    """Os PDFs digitalizados do usuário de que sai o real ampliado (ME-02c, M-86 do motor de estrutura).
+
+    Não entram no git. O padrão é a pasta `PDF/` do projeto; `PYBOXEDITOR_LIVROS_DIR` reaponta — é o
+    que a suíte faz, e o que um worktree, que não tem a pasta, precisa.
+    """
+    base = os.environ.get("PYBOXEDITOR_LIVROS_DIR")
+    return Path(base) if base else projeto_dir() / "PDF"
+
+
 def corpus_de_epubs() -> Path:
     """A pasta dos EPUBs de terceiros com que se mede a ida e volta do editor (RG-10, R-26).
 

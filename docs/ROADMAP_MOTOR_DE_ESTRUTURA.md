@@ -2,8 +2,8 @@
 
 Versão: 2.3 (11 rodadas de um crítico e 11 rodadas de três críticos especialistas; a 22ª reviu a régua do ganho depois da parada da ME-02a; a v2.2 e a v2.3, sem rodada, levam as decisões do usuário na L-22)
 Data: 2026-12-23 (a v2.2 é de 2026-12-08; a v2.1, de 2026-12-07; a v2.0, de 2026-12-04)
-Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08; a v2.3 — a validação da L-22 sem o N4_134 — pela de 2026-12-23
-Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`; a v2.3 sobre `4076e92`
+Estado: **em execução** (o registro abaixo); a v2.1 — a ME-02c, o real ampliado, como régua do ganho — aprovada pelo usuário em 2026-12-07; a v2.2 — a auditoria cega da verdade conhecida e o teto da ampliação em 600 e 1.200 dpi — pelas decisões dele de 2026-12-08; a v2.3 — a validação da L-22 sem o N4_134 — pela de 2026-12-23; a v2.4 — cada volume do *Yusupov Complete* como uma obra — pela de 2026-12-30
+Base: `master` em `1869944` (a v2.0); a v2.1 sobre `89c4bd2`; a v2.2 sobre `ae869b5`; a v2.3 sobre `4076e92`; a v2.4 sobre `b01a804`
 Spec: [SPEC_MOTOR_DE_ESTRUTURA.md](SPEC_MOTOR_DE_ESTRUTURA.md) (requisitos `M-nn`, limiares `L-nn`,
 decisões `D-n`; o registro do crítico na §11)
 
@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0) | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3497,6 +3497,88 @@ que elas deixavam por dizer fica escrito aqui, antes de qualquer sessão as ler:
   duas leituras do sumário ele é 0 pelas duas verdades.
 - **O passo 2 fecha.** A ME-02c segue `em andamento`, no passo 3: a recusa das obras, a elegibilidade, o miolo e
   o sorteio do real ampliado; depois dele, as transcrições do `dev`.
+
+**Passo 3, a elegibilidade: dois dos quatro livros contados estão no treino, e a lista vai ao usuário antes
+do sorteio** (2026-12-30). A v2.1 contava com quatro livros sem página no treino (spec §8b, risco 9): o
+*Calculation*, o *Attacking Manual I*, o Rubinstein e o Seirawan. A medida de 2026-12-07 olhou de 2 a 4 páginas de
+cada, só a 300 dpi. Agora `scripts/medidas/elegibilidade_do_real.py` segue a L-23 (a) como está escrita — a máxima
+entre 150, 200 e 300 dpi e os deslocamentos de ±1 pixel —, contra as 208.981 impressões distintas da base e
+das quarentenas, lidas dos 651.852 PNG do disco.
+
+- **Os controles separam**: as seis rotuladas promovidas dão 41%, 43%, 48%, 63%, 92% e 96% (mediana 56%, pede
+  mais de 20%), e as seis do Dvoretsky em N4_150, 0% (pede menos de 1%). A Kasparov p20, relatada ao lado, 1,07%.
+- **A impressão só coincide no dpi em que o recorte nasceu**: as mesmas rotuladas dão zero nas outras
+  resoluções. Foi o que escondeu o *Attacking Manual*: coletado a 200 dpi, dava 0% a 300.
+
+| Obra | Páginas medidas | Vistas (> 1%) | Situação |
+|---|---|---|---|
+| *Calculation* (Quality Chess) | as 475 | 0 | fora do treino |
+| Rubinstein, de Razuvaev e Murakhveri | as 604 | 0 | fora do treino |
+| Seirawan, *Xadrez Vitorioso* | as 230 | 3 (p4, 8 e 17: 91% a 99,5%; as rotuladas) | **parcialmente visto** |
+| *Attacking Manual I* (Quality Chess) | as 263 | 237, mediana 47% | **no treino** |
+| Yusupov, *Build Up Your Chess* 2 (p270–555 do *Complete*) | 36 | 0 | fora do treino |
+| Yusupov, *Build Up Your Chess* 3 (p556–861) | 38 | 0 | fora do treino |
+| Yusupov, *Boost Your Chess* 1 (p862–1127) | 33 | 0 | fora do treino |
+| Yusupov, *Boost Your Chess* 2 (p1128–1414) | 36 | 0 | fora do treino |
+| Yusupov, *Boost Your Chess* 3 (p1415–1720) | 38 | 0 | fora do treino |
+| Yusupov, *Build Up Your Chess* 1 (p4–269) | 33 | 10 | parcialmente visto |
+| Yusupov, *Chess Evolution* 1, 2 e 3 (p1721–2612) | 112 | 108 | no treino |
+
+- A varredura da tabela é sem o deslocamento. Com ele, na ferramenta: 15 páginas do *Calculation*, 14 do
+  Rubinstein e de 11 a 12 de cada um dos cinco volumes do Yusupov, nenhuma acima de 1%. O **recorte liso não
+  conta**: a caixa de um ponto de 2×2, deslocada, só pega papel, e a base tem um recorte todo branco; antes de
+  tirá-lo, a p830 dava 2,4%, toda dele. Os controles, refeitos, não mudaram.
+- **O que sobra pela letra da M-86**: com o *Complete* contado como uma obra, parcialmente vista, são dois livros
+  de duas famílias, e a fase pararia (pede 4 de 2). Com cada volume contado como a obra que é — livro próprio,
+  com ISBN e ano próprios —, são **sete livros de duas famílias**: seis da Quality Chess e o Rubinstein. O
+  Seirawan, único em português, fica no estrato à parte, só descritivo.
+- **O que isso custa**: a família da Quality Chess é a mais presente no treino (os três *Chess Evolution*, o
+  *Attacking Manual*), e a rede conhece a letra dela, embora não estas páginas; metade da régua é um livro só, o
+  Rubinstein, de fotografia e notação longa; e a recusa do *Complete* no coletor vale para o arquivo inteiro.
+- **Nada foi sorteado nem recusado.** A lista das obras é a decisão que falta; decidida, ela entra na spec
+  (v2.4) com o miolo, as obras vão a `proveniencia_recusada.json` e o sorteio corre.
+- **Já ligado**: o `promover` recusa o recorte cujo nome traz o SHA de livro de régua (a quarentena pode ser
+  mais velha que a recusa), e a janela diz quantos ficaram de fora; `config.paths.pasta_dos_livros()`. O
+  "Aprender" da janela sobre uma página aberta não consulta a recusa: a L-23 (a) se reconfere a cada consulta.
+
+**Passo 3, as regras do sorteio, escritas antes dele** (2026-12-30, a v2.4). À pergunta "Conto cada volume do
+Yusupov Complete como um livro no sorteio?" o usuário respondeu "Sim, usa os volumes", com o custo dito: seis das
+sete obras são da Quality Chess, e metade da régua é um livro só.
+
+- **As obras** (`benchmarks/real_ampliado/manifesto.json`, com os SHA, o idioma, a página de símbolos e a
+  elegibilidade): na régua, a família da Quality Chess — o *Calculation* (miolo p8–457, menos a p30, do corpus
+  real) e os volumes 2 a 6 do Yusupov (p278–542, 564–847, 870–1117, 1136–1404 e 1423–1711) — e a da Verendel, com
+  o Rubinstein (p15–513). O miolo vai do primeiro capítulo ao fim das soluções, sem os índices. À parte, o
+  Seirawan (p9–212, menos a p17; as p4 e 8 já ficam antes do miolo), parcialmente visto.
+- **A elegibilidade, agora em todas as páginas do miolo** das sete, com os nove deslocamentos (`elegibilidade_do_real.py`):
+  2.304 páginas, nenhuma acima de 1% (a maior, 0,08%, um recorte numa página do Rubinstein).
+- **A recusa**: os sete arquivos das obras estão em `proveniencia_recusada.json`, inteiros — cinco entram agora: os
+  dois do *Complete*, o Rubinstein e os dois recortes do *Calculation* em `Convertidos/`.
+- **O texto corrido**: a página serve com 12 linhas ou mais cuja tinta soma 5 alturas de linha. A regra das 15
+  linhas, da validação, deixava passar a quase vazia: numa amostra de 96 páginas (12 de cada volume e livro),
+  a sombra da borda conta como linha, e a p1311, de cinco linhas de texto, dava 17. Pela tinta, as quase vazias,
+  as de exercícios e a de meia dúzia de linhas dão até 10, e as outras, 12 ou mais.
+- **O sorteio** (`scripts/medidas/sorteio_do_real.py`): por família, 5 páginas de cada lado, em rodízio pelas obras, das
+  quais 3 em uso; o `dev` pela semente 24; o `teste` pela ordem do HMAC-SHA256 do sal sobre (obra, página), a 20
+  páginas ou mais de todo o `dev`, com a reserva; 2 páginas do Seirawan no `dev`, à parte. A lista do `teste`
+  inteira, com a reserva, fica comprometida por um HMAC só: não há segundo sorteio.
+- **O sal** fica em `gabarito_trancado_dir()`, gerado pela sessão que roda o `--sortear-teste`, e não por quem
+  implementa; a cegueira é de procedimento (§8b, risco 2).
+
+**Passo 3, o sorteio** (2026-12-30, sobre `6e91d09`, que traz as regras). O `dev`, por `--sortear`, sem nenhuma página
+resorteada; a conferência à vista das oito em uso não achou página vazia nem só de diagramas:
+
+| Família | Em uso | Em reserva |
+|---|---|---|
+| Quality Chess | *Calculation* p321, Yusupov p670 (volume 3) e p436 (volume 2) | Yusupov p1401 (volume 5) e p875 (volume 4) |
+| Verendel | Rubinstein p119, 284 e 262 | Rubinstein p46 e 285 |
+| Artmed (parcialmente visto, só descreve) | Seirawan p153 e 68 | — |
+
+- **O `teste`**, por `--sortear-teste`, numa sessão de agente que não implementa: gerou o sal e gravou no manifesto a
+  contagem (5 por família, 3 em uso) e o HMAC da lista, `f877c9cc…`; a segunda rodada conferiu a mesma lista. Quem
+  implementa não viu as páginas.
+- **Falta o passo 4**: as transcrições do `dev`, 8 páginas. Pelo custo da segunda validação (9,0 milhões de tokens em
+  24 leituras de página, uns 375 mil cada), uns 3 milhões; o `teste`, 6 páginas, uns 2,3 milhões.
 
 ### Registro da ME-11a
 
