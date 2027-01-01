@@ -17,9 +17,14 @@ import numpy as np
 
 from core import negativo
 from core.box_model import BoxEntry
+from core.linha_de_base import LinhasDeBase, partir_entre_linhas
 
 if TYPE_CHECKING:
     from core.services.box_service import BoxService
+
+#: As peças da notação figurina, e o que pode vir colado depois de uma delas num lance.
+FIGURINAS = frozenset("♔♕♖♗♘♙♚♛♜♝♞♟")
+DEPOIS_DA_FIGURINA = frozenset("abcdefghx12345678")
 
 
 class _DivisaoMixin:
@@ -387,10 +392,17 @@ class _DivisaoMixin:
             for ini, fim in ((0, x), (x, box.x2 - box.x1)):
                 char, confianca = arbitro(
                     BoxService._recorte_do_arbitro(imagem_cinza, box, ini, fim))
-                nota = min(nota, float(confianca) if char and char.isalpha() else 0.0)
+                nota = min(nota, float(confianca) if char and (
+                    char.isalpha() or BoxService._par_de_lance(letras, char)) else 0.0)
                 if nota < BoxService.LETRA_DO_PAR:
                     break
                 letras.append(char)
+            if letras and letras[0] in FIGURINAS and not BoxService._par_de_lance(
+                    letras[:1], letras[-1] if len(letras) == 2 else ""):
+                continue
+            # A lasca da própria figurina lê "1": a casa tem largura de letra.
+            if letras and letras[0] in FIGURINAS and box.x2 - box.x1 - x < mediana * 0.5:
+                continue
             # Maiúscula depois de minúscula não é par de palavra nenhuma: é o "w" itálico do
             # Chess Evolution 1, que se partia em "z" (0,98) e "U" (0,99).
             if len(letras) == 2 and letras[0].islower() and letras[1][0].isupper():
@@ -398,6 +410,15 @@ class _DivisaoMixin:
             if nota >= BoxService.LETRA_DO_PAR and nota > melhor:
                 melhor, corte = nota, [x]
         return corte
+
+    @staticmethod
+    def _par_de_lance(antes: List[str], char: str) -> bool:
+        """`char` serve de parte num par de figurina com o que a segue no lance: a figurina em
+        primeiro, e depois dela a casa ou o `x` (♕b, ♘x, ♖1). No Suba (*The Hedgehog*) a base
+        da dama encosta no `b` e no `h`, e o par saía sem leitura."""
+        if not antes:
+            return char in FIGURINAS
+        return antes[0] in FIGURINAS and char in DEPOIS_DA_FIGURINA
 
     @staticmethod
     def _colunas_de_menos_tinta(recorte_bin: np.ndarray, borda: int) -> List[int]:
@@ -689,8 +710,22 @@ class _DivisaoMixin:
         vale_minimo = max(3, int(escala * 0.4))
         peca_minima = escala * BoxService.PECA_MINIMA_DE_LINHA
 
+        alturas = [b.height for b in boxes if b.height >= escala * BoxService.ALTURA_MINIMA_NA_MEDIANA]
+        linhas = LinhasDeBase(boxes, float(np.median(alturas)) if alturas else escala)
+
         saida = []
         for b in boxes:
+            # A linha de base dos vizinhos prova as duas linhas melhor que a altura: a perna
+            # do `g` que toca a dama de baixo dá 65 px, e a letra alta da página já tem 30.
+            faixa = (linhas.entre_as_linhas(b) if piso < b.height <= teto
+                     and not getattr(b, "angulo", 0) else None)
+            lados = (partir_entre_linhas(b, imagem_bin, faixa, linhas.contato_maximo, boxes)
+                     if faixa is not None else [])
+            if lados:
+                for lado in lados:
+                    saida.extend(BoxService.merge_vertical_boxes(lado, escala))
+                continue
+
             # Box girado fica de fora pelo mesmo motivo da F8.1: numa pilha
             # vertical as linhas correm no outro eixo.
             if (getattr(b, "angulo", 0) or not (piso < b.height <= teto)
