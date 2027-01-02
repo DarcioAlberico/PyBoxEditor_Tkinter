@@ -13,6 +13,9 @@ invariantes, em [CONTEXT.md](CONTEXT.md).
   `.venv\Scripts\python.exe -m pytest -q -m "not slow"` (uns cinco minutos) e, à parte,
   `-m "slow and not gui"`. Em testes avulsos, `-p no:cacheprovider` evita o cache de um
   processo anterior.
+- No Windows, teste e script que abrem janela rodam sempre na área de trabalho oculta, para
+  não atrapalhar quem está usando o computador: `.venv\Scripts\python.exe
+  scripts/em_area_oculta.py -m pytest -q -m "not slow"` (os argumentos são os do Python).
 - Teste mede o que o código faz, nunca como ele está escrito: espião ou `monkeypatch`
   sobre a chamada, e não `inspect.getsource` (`tests/test_grafia_nominal.py` recusa; os
   dublês das ações da janela estão em `tests/acoes_falsas.py`). Regra sobre um arquivo
