@@ -774,7 +774,7 @@ os comandos, o diff do AbbyChessCraft). A M-47 lê o estado daqui.
 | ME-01 | em andamento | — | M-75: κ ≥ 0,8 (0,845), árvore exata das duas anotações (10 de 10) | o deste registro | — | usuário (as 9 divergências, ≥ 4 exemplos conferidos, o sal e a chave dos 10 trancados) |
 | ME-02a | fechada | `1aefa9b`: nenhum corpus por construção; o real, 4 páginas, CER 0,91% (rodada `2026-12-07-171501`); os pesos `6b613d…` (produção) e `1a5300…` (recusado em 11-09) | os testes da M-03, M-09, M-26 e M-69; L-11; o conjunto fixado e selado; L-09; L-10 (a fumaça primeiro); L-02 do gancho; AbbyChessCraft (`4930160`) | `4930160`, `89c4bd2`, o da v2.1 | 6 → 6 (o mesmo conjunto) | — |
 | ME-02b | fechada | `96d0b1c`: o portão do retreino pela CER com tolerância de 0,1 ponto; nenhum gabarito renderizado; nenhum diagrama por construção; `_PISO_DO_REI_PROMOVIDO = 0` | L-07 (o portão por classe: 21 das 49 classes decidem; o par de 11-09 recusado pela classe `c` e pelo L-01 no corpus, 47 → 63 erros), a fonte vista da M-51 (a calibração na Times não passa, 2 de 26 letras: todo par `desconhecida`), L-13 (sem fonte: nada renderizado entra (PD-32)), L-20 e o τ da M-70 (sem fonte: as duas fontes de diagrama `fora_do_treino: false`) (`d5f7415`) | `d5f7415`, o deste registro | 6 → 6 (o mesmo conjunto) | — (transferidos: o desenho da M-60, a L-20 e o τ à PD-31; o renderizado e a L-13 à PD-32) |
-| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados; o `dev` transcrito (8 páginas, 5,3 discordâncias brutas a cada 1.000 na régua, nenhuma marca); o `dev` lido: 7,7% de erro, e o tamanho só basta à prosa | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, `a610655`, `48bfe61`, `af69612`, o deste registro | — | — |
+| ME-02c | em andamento | `9c3d1fe`: nenhum real ampliado; o piloto e as 28 leituras da validação pela semente 22 | L-22 (o piloto, `4e4e34c`: passou, 2,92 a cada 1.000; a validação, `43b05a4`: ≤ 1 a cada 1.000 contra a verdade auditada — não passou, 3,79; a segunda, v2.3, `29e9e19`: 0,48, passou, com os pares de confusão em 0 erros de 360 e o viés em 0); L-23 (a): os controles separam, 7 obras de 2 famílias fora do treino, 0 de 2.304 páginas acima de 1%; o `dev` e o `teste` sorteados; o `dev` transcrito (8 páginas, 5,3 discordâncias brutas a cada 1.000 na régua, nenhuma marca); o `dev` lido: 7,7% de erro, 6,2% depois da PD-49, e o tamanho só basta à prosa | `4e4e34c`, `ae869b5`, `43b05a4`, `4076e92`, `29e9e19`, `bab8af8`, `b01a804`, `6e91d09`, `a610655`, `48bfe61`, `af69612`, `f73c065`, `5a39ddb`, o deste registro | — | — |
 | ME-03 | fechada | `eebb98c` (a paridade gravada nele) | L-02 (rodada, A/B, EPUB do editor), paridade | `a85cc04`, `8a877c2`, `d08ad6a`, `d38c221`, `5b81d46`, o deste registro | 6 → 6 (o mesmo conjunto) | — |
 | ME-03b | fechada | `2451959`: a régua dos tokens, `benchmarks/estrutura/tokens_base.json` | M-80 (as quatro regras e a tokenização), L-02 (rodada), L-12 por token (a parte dos algébricos), paridade | `bb098d3`, `e747c01`, `bea0e4a`, `0c73ee3`, `93446e9`, `95cec2a`, `8b0c8d9`, `33465c3`, `09da776`, o deste registro | 6 → 6 (o mesmo conjunto; 21 no `bea0e4a`, consertado no `09da776`) | D-1 (a página descritiva anotada da L-12) |
 | ME-04a | em andamento | `aee953e`: a paridade dos cenários da árvore (`d403c8a`); a base da L-04 (ME-00e) | L-04 (rendimento, abandonado, `nao_ancorado`; os controles pareados), L-16, p95 da M-82, L-12 da partida | `d403c8a`, `42f247d`, `b22ef51`, `9bce749`, `96e682e`, `d8008e3`, o deste registro | 6 → 6 (o mesmo conjunto) | ME-01 (a árvore conferida, o falso jogado); usuário (a amostra da M-73, os 30 abandonos, as duas células dos controles); D-1 (o Xadrez Básico) |
@@ -3716,6 +3716,26 @@ contra 18 (p = 0,13); no total, 369 contra 389 (p = 0,25). A PD pré-registrada 
 construção, a favor do recusado, e não o do corpus de quatro páginas, e seis páginas não dizem se é acaso.
 
 - **Falta**: a decisão sobre o `teste` e, com ela, os lotes; o passo 6 (as cinco aberturas de lição).
+
+**O `dev` depois do conserto da notação longa** (02/01/2027, PD-49, `5a39ddb`). O conserto foi pedido pelo usuário e entrou como conserto, com
+prova de defeito, controles e L-01, sem consultar o `teste`. A régua foi lida de novo no commit limpo, e os dois JSON de
+`benchmarks/real_ampliado/` são os de agora; os do registro acima estão em `f73c065`.
+
+- **A base andou antes dele**: com o PR #18, trazido do GitHub no mesmo dia, o total passou de 389 a 391 (dois erros na p436 do
+  Yusupov 2), e o resto não mudou. É contra 391 que o conserto se mede.
+- **O total vai a 315** erros em 5.044 (6,2%); a prosa a 193 de 3.655, a notação a 122 de 1.389, os NAG a 13 de 43 e os lances
+  inexatos a **29** de 245. No Rubinstein, 16 dos 110 lances, contra 53.
+- **Os vereditos são os mesmos.** Por família, as mesmas cinco passam; a figurina tem agora um erro em 185. No tamanho, só a
+  prosa chega aos 150 erros, e mais longe de decidir: o mínimo detectável da ME-14 é 95% dos erros com três páginas por
+  família e 73% com cinco. Os lances caem a 48 no teto, e os NAG, a 22.
+- **O peso de 11-09**, lido com o mesmo conserto: 287 erros contra 315 (p = 0,13), notação 113 contra 122 (p = 0,16), lances 27
+  contra 29 (p = 0,81), NAG 3 contra 13 (p = 0,13). Não se separa, e a PD continua fechada.
+- **Uma correção do registro acima.** Os 0,9% do corpus de quatro páginas eram a medida de 08/12, e não a do código de então. Medido
+  agora, commit a commit: 0,91% em 08/12, 0,99% em `46f1b70` (17/12), 1,06% em `b27094b` (22/12), e o mesmo 1,06% em `f73c065` e
+  depois do PR #18; com este conserto, 1,03%. De 47 erros foi a 55: 5 a mais
+  na p047 do Yusupov, 2 na p030 do *Calculation*, que este conserto recupera, e 1 na p034. Os outros 6 não foram consertados aqui.
+- **Outro defeito achado pela suíte**: desde o PR #18 o localizador acha dois dos três tabuleiros da p20 do Khenkin
+  (`tests/test_pdf_do_calibre.py`). A CI não vê, porque o PDF não está no repositório.
 
 ### Registro da ME-11a
 
