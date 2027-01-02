@@ -249,6 +249,39 @@ def test_o_tabuleiro_longe_das_faixas_nao_entra():
     assert diag.localizar([longe], [longe], escala=30, imagem=pg) == []
 
 
+def _barras(caixa, y1=520, y2=640):
+    """Os dois lados da moldura, na altura de duas filas: é o que sobra quando ela parte em todas."""
+    return [BoxEntry("?", caixa[0], y1, caixa[0] + 5, y2), BoxEntry("?", caixa[2] - 5, y1, caixa[2], y2)]
+
+
+def test_sem_faixa_grossa_as_duas_barras_em_pe_acham_o_tabuleiro():
+    """A p. 20 do Khenkin: a borda de baixo só era faixa grossa colada no hachurado da última
+    fila, e a linha de base passou a separar os dois."""
+    pg, _faixas, caixa = _pagina_com_moldura_partida()
+    fio = BoxEntry("?", caixa[0], caixa[3] - 8, caixa[2], caixa[3])
+    [achado] = diag.localizar([*_barras(caixa), fio], [fio], escala=30, imagem=pg)
+    assert all(abs(a - b) <= 6 for a, b in zip(achado, caixa)), achado
+
+
+def test_as_barras_de_uma_caixa_de_texto_nao_inventam_tabuleiro():
+    """Duas barras longe do tabuleiro: o detector roda, e o que ele acha não está entre elas."""
+    pg, _faixas, _caixa = _pagina_com_moldura_partida()
+    assert diag.localizar(_barras((100, 0, 700, 0), 1000, 1150), [], escala=30, imagem=pg) == []
+
+
+@pytest.mark.parametrize("boxes", [
+    _barras((300, 0, 780, 0))[:1], _barras((300, 0, 420, 0)), _barras((300, 0, 780, 0), 520, 560),
+    [_barras((300, 0, 780, 0), 410, 500)[0], _barras((300, 0, 780, 0), 700, 800)[1]],
+    [BoxEntry("?", 300, 520, 330, 640), BoxEntry("?", 750, 520, 780, 640)]],
+    ids=["uma so", "perto demais", "baixas", "desencontradas", "grossas"])
+def test_sem_o_par_de_barras_o_detector_nao_roda(monkeypatch, boxes):
+    pg, _faixas, _caixa = _pagina_com_moldura_partida()
+    chamadas = []
+    monkeypatch.setattr(det, "localizar", lambda *a, **k: chamadas.append(a) or [])
+    assert diag.localizar(boxes, [], escala=30, imagem=pg) == []
+    assert chamadas == []
+
+
 # ----------------------------------------------------------------------
 # A linha de prosa colada em cima do tabuleiro
 # ----------------------------------------------------------------------

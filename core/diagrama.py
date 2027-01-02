@@ -554,7 +554,7 @@ def localizar(boxes: Sequence[BoxEntry],
             continue
         saida.append((b.x1, b.y1, b.x2, b.y2))
     saida.extend(_aninhados(imagem, binaria, minimo, saida))
-    saida.extend(_de_moldura_partida(imagem, descartados, minimo, escala, saida))
+    saida.extend(_de_moldura_partida(imagem, boxes, descartados, minimo, escala, saida))
     return ordem_de_leitura(saida)
 
 
@@ -564,8 +564,34 @@ def localizar(boxes: Sequence[BoxEntry],
 ESPESSURA_DO_PEDACO = 2.0
 
 
-def _de_moldura_partida(imagem, descartados: Sequence[BoxEntry], minimo: float,
-                        escala: float, achados: Sequence[Tuple[int, int, int, int]]
+#: A largura máxima da barra em pé da moldura, em alturas de caractere: no Khenkin ela tem 6 px,
+#: com 36 de caractere.
+LARGURA_DA_BARRA = 0.35
+
+
+def _entre_as_barras(boxes: Sequence[BoxEntry], minimo: float, escala: float
+                     ) -> List[Tuple[int, int, int, int]]:
+    """
+    As faixas `(x1, y1, x2, y2)` entre duas barras finas em pé, na mesma altura da página e a
+    uma distância de tabuleiro: os dois lados da moldura de que não sobrou faixa grossa.
+
+    Na p. 20 do Khenkin a moldura do terceiro tabuleiro parte em todas as filas, e nenhum pedaço
+    tem a `ESPESSURA_DO_PEDACO`. Ele só era achado porque o merge vertical colava o hachurado da
+    última fila na borda de baixo, e 667x10 virava 667x91; a linha de base passou a separar os
+    dois, e em 206 páginas do livro 19 tabuleiros sumiam. A caixa de texto e a tabela também têm
+    duas barras: quem as recusa é a peneira do xadrez, como às faixas.
+    """
+    altura = escala * ESPESSURA_DO_PEDACO
+    barras = sorted((b for b in boxes if b.width <= escala * LARGURA_DA_BARRA and b.height >= altura),
+                    key=lambda b: b.x1)
+    return [(a.x1, max(a.y1, c.y1), c.x2, min(a.y2, c.y2))
+            for i, a in enumerate(barras) for c in barras[i + 1:]
+            if c.x2 - a.x1 >= minimo and min(a.y2, c.y2) - max(a.y1, c.y1) >= altura]
+
+
+def _de_moldura_partida(imagem, boxes: Sequence[BoxEntry],
+                        descartados: Sequence[BoxEntry], minimo: float, escala: float,
+                        achados: Sequence[Tuple[int, int, int, int]]
                         ) -> List[Tuple[int, int, int, int]]:
     """
     O tabuleiro cuja moldura a binarização partiu em faixas.
@@ -594,6 +620,8 @@ def _de_moldura_partida(imagem, descartados: Sequence[BoxEntry], minimo: float,
               and min(b.width, b.height) >= espessura
               and not _quadrado_grande(b.width, b.height, minimo)
               and not any(_sobrepoe((b.x1, b.y1, b.x2, b.y2), a) > 0 for a in achados)]
+    faixas += [f for f in _entre_as_barras(boxes, minimo, max(1.0, escala))
+               if not any(_sobrepoe(f, a) > 0 for a in achados)]
     if not faixas:
         return []
 

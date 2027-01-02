@@ -198,9 +198,9 @@ def _tabuleiros_das_imagens(img: np.ndarray, imagens: Sequence[_ImagemDoPdf],
     **O caso é a p. 60 do Khenkin.** A moldura do terceiro diagrama sai partida
     em **toda** divisa de fila — a imagem reamostrada tem a linha cinza 158 em
     cada uma —, e sobram dela pedacinhos verticais de 6x156 px. Nada de largura
-    de tabuleiro chega ao descarte, então nem o `localizar` nem a pista da
-    moldura partida (`diagrama._de_moldura_partida`) têm o que ver; e o
-    tabuleiro inteiro saía como figura, sem FEN.
+    de tabuleiro chega ao descarte, e o tabuleiro inteiro saía como figura, sem
+    FEN. Desde a PD-50 os pedacinhos também são pista (`diagrama._entre_as_barras`),
+    e esta busca fica para a moldura de que nem eles sobram.
 
     A pista aqui é a do PDF: a imagem embutida está ali, e só falta perguntar
     se ela é tabuleiro. Quem responde é o detector da F96 no recorte dela, com a
