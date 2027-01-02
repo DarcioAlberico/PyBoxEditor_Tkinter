@@ -549,6 +549,73 @@ def _casar_linha_ocr(linha: Sequence[BoxEntry], registros, usados: set[int]):
     return melhor
 
 
+#: O vão que separa a coluna vizinha da linha, entre duas palavras do motor, em larguras medianas de box. No
+#: Yusupov a legenda e o texto ao lado estão a mais de 6; duas palavras da mesma linha, a menos de 2.
+VAO_DE_OUTRA_COLUNA = 3.0
+
+
+def _partir_registro_na_coluna(registro, linha: Sequence[BoxEntry], colunas: Sequence[Tuple[int, int]],
+                               tabuleiros: Sequence[Tuple[int, int, int, int]] = ()):
+    """`(o registro só com o que é desta linha, o resto ou None)`.
+
+    O Tesseract lê a página inteira, e na coluna estreita de diagramas ao lado do texto ele junta as duas
+    numa linha só: `Contents` com `Bishop endings`, a legenda `Diagram 16-9` com o lance da direita, as
+    coordenadas `abcdefgh` com a prosa, e até o desenho do tabuleiro lido como letra (`WY If`). O registro
+    casava com a linha da direita pela altura, e a fusão punha no texto toda palavra que não coincidia com
+    nada (PD-48).
+
+    Sai a palavra dentro de um tabuleiro, e sai o grupo de palavras que está fora da coluna da linha (a
+    união das que ela toca) **e** separado por um vão de `VAO_DE_OUTRA_COLUNA`. Só a coluna não basta: o
+    segmentador às vezes parte numa calha a linha que a atravessa (o cabeçalho do Attacking Manual, a p. 192
+    do Darcy Lima), e ali a palavra seguinte, a um espaço de distância, é da mesma linha impressa. O resto
+    volta como registro próprio: é a linha da coluna vizinha, que ainda vai procurar por ele. O registro sem
+    caixa de palavra, e o que não tem o que tirar, voltam como vieram.
+    """
+    detalhes = registro[3] if len(registro) > 3 else ()
+    if not linha or not detalhes or any(len(d) < 3 or len(d[2]) < 4 for d in detalhes):
+        return registro, None
+    x1, x2 = min(b.x1 for b in linha), max(b.x2 for b in linha)
+    dela = [c for c in colunas if c[0] < x2 and c[1] > x1]
+    inicio, fim = min([x1] + [c[0] for c in dela]), max([x2] + [c[1] for c in dela])
+    larguras = sorted(b.x2 - b.x1 for b in linha)
+    vao = VAO_DE_OUTRA_COLUNA * larguras[len(larguras) // 2]
+
+    def centro(k: int) -> Tuple[float, float]:
+        caixa = detalhes[k][2]
+        return (caixa[0] + caixa[2]) / 2, (caixa[1] + caixa[3]) / 2
+
+    def no_tabuleiro(k: int) -> bool:
+        x, y = centro(k)
+        return any(t[0] < x < t[2] and t[1] < y < t[3] for t in tabuleiros)
+
+    fora = {k for k in range(len(detalhes)) if no_tabuleiro(k)}
+    grupos: List[List[int]] = []
+    pe = 0.0
+    for k in sorted(set(range(len(detalhes))) - fora, key=lambda k: detalhes[k][2][0]):
+        if not grupos or detalhes[k][2][0] - pe > vao:
+            grupos.append([])
+            pe = detalhes[k][2][2]
+        grupos[-1].append(k)
+        pe = max(pe, detalhes[k][2][2])
+    for grupo in grupos:
+        if not any(inicio <= centro(k)[0] <= fim for k in grupo):
+            fora.update(grupo)
+    if not fora:
+        return registro, None
+
+    def juntar(indices):
+        palavras = [detalhes[k] for k in indices]
+        if not palavras:
+            return "", 0.0, registro[2], ()
+        caixas = [d[2] for d in palavras]
+        return (" ".join(str(d[0]) for d in palavras),
+                sum(float(d[1] or 0.0) for d in palavras) / len(palavras),
+                (min(c[0] for c in caixas), min(c[1] for c in caixas),
+                 max(c[2] for c in caixas), max(c[3] for c in caixas)), tuple(palavras))
+
+    return juntar([k for k in range(len(detalhes)) if k not in fora]), juntar(sorted(fora))
+
+
 _PALAVRAS_CURTAS_OCR = frozenset(
     "a an and as at be by do for he if in is it no of on or so the to we".split()
 )

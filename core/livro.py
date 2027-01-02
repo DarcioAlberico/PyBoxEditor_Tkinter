@@ -126,8 +126,8 @@ from core.livro_motor import (  # noqa: F401 (reexportados)
 from core.livro_fusao import (  # noqa: F401 (reexportados)
     _ALFABETO_DO_LANCE, _alinhar_lance, _casar_linha_ocr, _espacos_do_motor, _figurina_dentro_de_palavra,
     _fundir_por_palavra, _lance_sem_casa, _LETRAS_DE_LANCE, _lixo_da_trama, _NAO_PARTE_DEPOIS_DE, _PALAVRAS_CURTAS_OCR,
-    _parece_fragmento_ocr, _PONTUACAO_QUE_COLA, _preencher_lacunas_do_lance, _preservar_glifos_de_xadrez,
-    _preservar_glifos_por_palavra, _TRACOS_DO_MOTOR)
+    _parece_fragmento_ocr, _partir_registro_na_coluna, _PONTUACAO_QUE_COLA, _preencher_lacunas_do_lance,
+    _preservar_glifos_de_xadrez, _preservar_glifos_por_palavra, _TRACOS_DO_MOTOR)
 from core.livro_correcao import (  # noqa: F401 (reexportados)
     FREQUENCIA_MINIMA_DA_JUNCAO, JUNCOES_DO_SEGMENTADOR, PONTUACAO_DE_FRASE, RE_LANCE_DESCRITIVO,
     RE_TRACO_COLADO_ANTES, RE_TRACO_COLADO_DEPOIS, REMENDOS_DE_FRASE, reparar_pela_camada, SEMELHANCA_DA_CAMADA,
@@ -868,7 +868,9 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
                roteador: OCRRouter, registros_ocr, usados_ocr: set,
                ler_faixa: Optional[Callable], fusao: str, idioma_ocr: str,
                candidatas: Optional[Callable] = None,
-               lex: Optional["lexico.Lexico"] = None):
+               lex: Optional["lexico.Lexico"] = None,
+               colunas: Sequence[Tuple[int, int]] = (),
+               tabuleiros: Sequence[Tuple[int, int, int, int]] = ()):
     """Uma linha lida pela cadeia própria e, quando o roteador manda, pelo motor.
 
     É o corpo do laço de `extrair_pagina`, e saiu dele para a célula da
@@ -882,6 +884,9 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
     `rotulo` identifica a região no roteador (`l3` na página, `t1c2l0` na
     tabela — fila, coluna e linha da célula); `ordem` é a posição de leitura,
     e é o `linha` do registro.
+
+    Com `colunas` e `tabuleiros`, o registro da página que atravessa a calha entra só com a parte
+    desta linha, e o resto volta a `registros_ocr` para a coluna vizinha (`_partir_registro_na_coluna`).
     """
     glifos_linha: List[Tuple[int, float, str]] = []
     texto, n, pesos, vaos, caixas = _texto_da_linha(
@@ -927,8 +932,12 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
                  if registros_ocr and not negativa else None)
     if casamento is not None:
         indice_ocr, texto_ocr, confianca_ocr = casamento
-        detalhes_ocr = (registros_ocr[indice_ocr][3]
-                        if len(registros_ocr[indice_ocr]) > 3 else ())
+        da_linha, resto_ocr = _partir_registro_na_coluna(
+            registros_ocr[indice_ocr], linha, colunas, tabuleiros)
+        if resto_ocr is not None:
+            texto_ocr, confianca_ocr = da_linha[:2]
+            estatisticas["palavras_de_outra_coluna"] = len(resto_ocr[3])
+        detalhes_ocr = da_linha[3] if len(da_linha) > 3 else ()
         semelhanca, compativel = _compatibilidade_da_linha(
             texto, texto_ocr, confianca_ocr, detalhes_ocr, fusao)
         if (quer_contexto or so_lacunas) and compativel:
@@ -937,6 +946,8 @@ def _ler_linha(img: np.ndarray, linha: Sequence[BoxEntry], classificar: Callable
             # linhas impressas num registro só, e ele casa primeiro com a
             # de cima, que o recusa pela semelhança.
             usados_ocr.add(indice_ocr)
+            if resto_ocr is not None:
+                registros_ocr.append(resto_ocr)
     if quer_contexto and not compativel and ler_faixa is not None:
         # A passada de página não devolveu esta linha (ou devolveu a
         # errada): o motor lê a faixa dela sozinha. Só aqui, e não em toda
@@ -1155,6 +1166,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
     if ler_faixa is not None:
         ler_faixa = _ler_faixa_registrando(ler_faixa, falhas_do_motor)
     usados_ocr: set[int] = set()
+    caixas_dos_tabuleiros = [d.tabuleiro for d in tabuleiros]
 
     fracos = reparos = 0
     roteador = OCRRouter()
@@ -1170,7 +1182,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
             rotulo=rotulo, ordem=len(roteamento), roteador=roteador,
             registros_ocr=registros_ocr, usados_ocr=usados_ocr,
             ler_faixa=ler_faixa, fusao=fusao, idioma_ocr=idioma_ocr,
-            candidatas=candidatas, lex=lex)
+            candidatas=candidatas, lex=lex, colunas=colunas, tabuleiros=caixas_dos_tabuleiros)
         if origem == "glyph" and dominio != "notation":
             texto = _corrigir_prosa_contextual(texto, idioma_ocr)
         roteamento.append({**registro, "texto": texto, "celula": rotulo})
@@ -1203,7 +1215,7 @@ def extrair_pagina(page: fitz.Page, classificar: Callable, *, numero: int = 0,
             rotulo=f"l{indice_linha}", ordem=indice_linha, roteador=roteador,
             registros_ocr=registros_ocr, usados_ocr=usados_ocr,
             ler_faixa=ler_faixa, fusao=fusao, idioma_ocr=idioma_ocr,
-            candidatas=candidatas, lex=lex)
+            candidatas=candidatas, lex=lex, colunas=colunas, tabuleiros=caixas_dos_tabuleiros)
         fracos += n
         if _moldura_da_gravura(linha, texto, gravuras, lex):
             roteamento.append({**registro, "moldura_da_gravura": True, "texto": ""})
