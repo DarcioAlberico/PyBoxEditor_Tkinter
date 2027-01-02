@@ -53,7 +53,7 @@ import fitz
 import numpy as np
 
 from core import (diagrama, geometria_da_linha, lado_a_jogar as lado_jogar,
-                  lexico, negrito, notacao, render_diagrama, vertical)
+                  lexico, negrito, notacao, render_diagrama, traco, vertical)
 from core.box_model import BoxEntry
 from core.leitura_de_linha import MARGEM as MARGEM_DA_FAIXA, quebrar_em_linhas
 from core.ocr_result import RegionResult
@@ -343,6 +343,8 @@ def _texto_da_linha(img: np.ndarray, linha: Sequence[BoxEntry],
                 limiar_de_espaco=limiar,
                 limiar_de_confirmacao=conf_minima).items():
             leituras[i] = troca
+    for i, troca in traco.soltos(linha, leituras, conf_minima).items():
+        leituras[i] = troca
     partes, fracos = [], 0
     pesos: List[Optional[float]] = []
     lacunas: List[Optional[float]] = []

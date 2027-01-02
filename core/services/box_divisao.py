@@ -11,11 +11,11 @@ classe ser montada; o `TYPE_CHECKING` abaixo existe só para o leitor e o ruff.
 """
 
 import itertools
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 import numpy as np
 
-from core import negativo
+from core import negativo, traco
 from core.box_model import BoxEntry
 from core.linha_de_base import LinhasDeBase, partir_entre_linhas
 
@@ -317,9 +317,14 @@ class _DivisaoMixin:
         margem = BoxService.MARGEM_ARBITRO if margem is None else margem
 
         referencia = BoxService._largura_de_referencia(boxes)
+        boxes, soltos = BoxService._separar_tracos(boxes, imagem_bin, imagem_cinza, arbitro,
+                                                   referencia)
 
         saida = []
         for b in boxes:
+            if id(b) in soltos:
+                saida.append(b)
+                continue
             # Box girado não se corta aqui: o corte é por coluna de tinta, e
             # num glifo deitado a coluna atravessa o caractere no eixo errado
             # — cortaria um 'M' girado ao meio por parecer largo demais (F8.1).
@@ -352,6 +357,35 @@ class _DivisaoMixin:
                                       b.y2, negativo=b.negativo))
 
         return saida
+
+    @staticmethod
+    def _separar_tracos(boxes: List[BoxEntry], imagem_bin: np.ndarray, imagem_cinza: np.ndarray,
+                        arbitro, referencia: dict) -> Tuple[List[BoxEntry], set]:
+        """`(boxes, ids dos traços)`: o traço da notação longa sai do box em que está colado.
+
+        Vem antes do corte por perfil, que só conhece o centro do vale e partia o traço ao meio
+        (`core.traco`). O que sobra dos dois lados segue para ele com a régua do box de origem:
+        `f7–` ainda são dois glifos. Sem árbitro nada muda, como no resto do separador.
+        """
+        if arbitro is None:
+            return boxes, set()
+        saida, tracos = [], set()
+        for b in boxes:
+            mediana = referencia[id(b)]
+            pecas = []
+            letra = min(mediana, traco.LETRA_MAXIMA * (b.y2 - b.y1))
+            if (not getattr(b, "angulo", 0) and b.x2 - b.x1 > letra * BoxService.LARGURA_DO_PAR):
+                pecas = traco.partes(b, imagem_bin, mediana, lambda b=b: float(arbitro(
+                    BoxService._recorte_do_arbitro(imagem_cinza, b, 0, b.x2 - b.x1))[1]))
+            if not pecas:
+                saida.append(b)
+                continue
+            for peca, e_traco in pecas:
+                referencia[id(peca)] = mediana
+                saida.append(peca)
+                if e_traco:
+                    tracos.add(id(peca))
+        return saida, tracos
 
     #: A segunda tentativa do corte (29/12/2026): o par de letras que o perfil não separa.
     #:
