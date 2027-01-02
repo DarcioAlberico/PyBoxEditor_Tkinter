@@ -1,66 +1,66 @@
 {
  "braco": "recusado",
- "codigo": "d90211f66b298710288edab56d3fce01efb9d6231db7cfe6e14b418ea5e539e9|179acc37cb3443a5ee6696c1f72c5920673cbd42feafcef7c484e13151f52851",
+ "codigo": "7611733f21f757c7939f550f9f230de64475e06a09d63e1979c1534e5e36c003|179acc37cb3443a5ee6696c1f72c5920673cbd42feafcef7c484e13151f52851",
  "contra_a_producao": {
   "lances": {
-   "p": 0.6875,
+   "p": 0.8125,
    "por_pagina": [
     -1,
     1,
     -1,
-    -5,
-    1,
-    0
+    -3,
+    3,
+    -1
    ],
-   "soma": -5
+   "soma": -2
   },
   "nag": {
    "p": 0.125,
    "por_pagina": [
     -3,
-    -3,
+    -4,
     -2,
-    -2,
+    -1,
     0,
-    1
+    0
+   ],
+   "soma": -10
+  },
+  "notacao": {
+   "p": 0.1562,
+   "por_pagina": [
+    2,
+    -3,
+    -1,
+    -2,
+    -3,
+    -2
    ],
    "soma": -9
   },
-  "notacao": {
-   "p": 0.5938,
-   "por_pagina": [
-    2,
-    -2,
-    -1,
-    -1,
-    -8,
-    2
-   ],
-   "soma": -8
-  },
   "prosa": {
-   "p": 0.5,
+   "p": 0.25,
    "por_pagina": [
     0,
     -10,
-    6,
-    -2,
-    2,
+    -3,
+    1,
+    1,
     -8
    ],
-   "soma": -12
+   "soma": -19
   },
   "total": {
-   "p": 0.25,
+   "p": 0.125,
    "por_pagina": [
     2,
-    -12,
-    5,
-    -3,
-    -6,
-    -6
+    -13,
+    -4,
+    -1,
+    -2,
+    -10
    ],
-   "soma": -20
+   "soma": -28
   }
  },
  "descritivo": {
@@ -341,21 +341,21 @@
   },
   "rubinstein-119": {
    "caracteres": 692,
-   "erros": 51,
+   "erros": 24,
    "lances": {
-    "a_mais": 0,
-    "erros": 20,
+    "a_mais": 1,
+    "erros": 7,
     "n": 43
    },
    "marcas": 0,
    "nag": {
-    "erros": 2,
+    "erros": 1,
     "n": 7,
     "por_codigo": {
      "1": {
-      "fn": 2,
+      "fn": 1,
       "fp": 0,
-      "tp": 3
+      "tp": 4
      },
      "2": {
       "fn": 0,
@@ -365,13 +365,13 @@
     }
    },
    "notacao": {
-    "erros": 37,
+    "erros": 21,
     "n": 226
    },
    "por_familia": {
     "algarismo": {
      "caracteres": 129,
-     "erros": 10
+     "erros": 6
     },
     "caixa": {
      "caracteres": 347,
@@ -387,11 +387,11 @@
     },
     "letra": {
      "caracteres": 347,
-     "erros": 14
+     "erros": 6
     },
     "pontuação": {
      "caracteres": 88,
-     "erros": 25
+     "erros": 10
     },
     "sinal": {
      "caracteres": 0,
@@ -399,42 +399,42 @@
     }
    },
    "prosa": {
-    "erros": 20,
+    "erros": 9,
     "n": 364
    },
    "total": {
-    "erros": 57,
+    "erros": 30,
     "n": 590
    }
   },
   "rubinstein-262": {
    "caracteres": 703,
-   "erros": 41,
+   "erros": 17,
    "lances": {
-    "a_mais": 1,
-    "erros": 15,
+    "a_mais": 2,
+    "erros": 5,
     "n": 25
    },
    "marcas": 0,
    "nag": {
-    "erros": 1,
+    "erros": 0,
     "n": 2,
     "por_codigo": {
      "1": {
-      "fn": 1,
+      "fn": 0,
       "fp": 0,
-      "tp": 1
+      "tp": 2
      }
     }
    },
    "notacao": {
-    "erros": 23,
+    "erros": 7,
     "n": 155
    },
    "por_familia": {
     "algarismo": {
      "caracteres": 86,
-     "erros": 10
+     "erros": 5
     },
     "caixa": {
      "caracteres": 401,
@@ -442,7 +442,7 @@
     },
     "espaço": {
      "caracteres": 122,
-     "erros": 1
+     "erros": 2
     },
     "figurina": {
      "caracteres": 18,
@@ -450,11 +450,11 @@
     },
     "letra": {
      "caracteres": 401,
-     "erros": 12
+     "erros": 4
     },
     "pontuação": {
      "caracteres": 76,
-     "erros": 18
+     "erros": 6
     },
     "sinal": {
      "caracteres": 0,
@@ -462,42 +462,42 @@
     }
    },
    "prosa": {
-    "erros": 21,
+    "erros": 14,
     "n": 426
    },
    "total": {
-    "erros": 44,
+    "erros": 21,
     "n": 581
    }
   },
   "rubinstein-284": {
    "caracteres": 976,
-   "erros": 36,
+   "erros": 18,
    "lances": {
     "a_mais": 0,
-    "erros": 14,
+    "erros": 3,
     "n": 42
    },
    "marcas": 0,
    "nag": {
-    "erros": 2,
+    "erros": 0,
     "n": 3,
     "por_codigo": {
      "1": {
-      "fn": 2,
+      "fn": 0,
       "fp": 0,
-      "tp": 1
+      "tp": 3
      }
     }
    },
    "notacao": {
-    "erros": 35,
+    "erros": 14,
     "n": 215
    },
    "por_familia": {
     "algarismo": {
      "caracteres": 103,
-     "erros": 10
+     "erros": 5
     },
     "caixa": {
      "caracteres": 591,
@@ -505,7 +505,7 @@
     },
     "espaço": {
      "caracteres": 159,
-     "erros": 3
+     "erros": 2
     },
     "figurina": {
      "caracteres": 30,
@@ -513,11 +513,11 @@
     },
     "letra": {
      "caracteres": 591,
-     "erros": 8
+     "erros": 1
     },
     "pontuação": {
      "caracteres": 92,
-     "erros": 15
+     "erros": 10
     },
     "sinal": {
      "caracteres": 1,
@@ -525,11 +525,11 @@
     }
    },
    "prosa": {
-    "erros": 16,
+    "erros": 14,
     "n": 602
    },
    "total": {
-    "erros": 51,
+    "erros": 28,
     "n": 817
    }
   },
@@ -674,12 +674,12 @@
    "erros": 114,
    "lances": {
     "a_mais": 0,
-    "erros": 13,
+    "erros": 12,
     "n": 95
    },
    "marcas": 0,
    "nag": {
-    "erros": 4,
+    "erros": 2,
     "n": 21,
     "por_codigo": {
      "1": {
@@ -698,9 +698,9 @@
       "tp": 2
      },
      "18": {
-      "fn": 2,
+      "fn": 0,
       "fp": 0,
-      "tp": 5
+      "tp": 7
      },
      "2": {
       "fn": 0,
@@ -738,15 +738,15 @@
     },
     "figurina": {
      "caracteres": 71,
-     "erros": 1
+     "erros": 2
     },
     "letra": {
      "caracteres": 729,
-     "erros": 54
+     "erros": 55
     },
     "pontuação": {
      "caracteres": 159,
-     "erros": 13
+     "erros": 11
     },
     "sinal": {
      "caracteres": 26,
@@ -764,7 +764,7 @@
   },
   "yusupov-3-670": {
    "caracteres": 1386,
-   "erros": 106,
+   "erros": 96,
    "lances": {
     "a_mais": 2,
     "erros": 0,
@@ -804,7 +804,7 @@
    "por_familia": {
     "algarismo": {
      "caracteres": 59,
-     "erros": 10
+     "erros": 7
     },
     "caixa": {
      "caracteres": 1002,
@@ -812,7 +812,7 @@
     },
     "espaço": {
      "caracteres": 242,
-     "erros": 20
+     "erros": 19
     },
     "figurina": {
      "caracteres": 18,
@@ -820,34 +820,34 @@
     },
     "letra": {
      "caracteres": 1002,
-     "erros": 66
+     "erros": 60
     },
     "pontuação": {
      "caracteres": 53,
-     "erros": 2
+     "erros": 1
     },
     "sinal": {
      "caracteres": 12,
-     "erros": 8
+     "erros": 9
     }
    },
    "prosa": {
-    "erros": 74,
+    "erros": 65,
     "n": 1036
    },
    "total": {
-    "erros": 86,
+    "erros": 77,
     "n": 1144
    }
   }
  },
  "regra_por_familia": {
   "algarismo": {
-   "erros": 75,
+   "erros": 58,
    "limite_da_transcricao_por_mil": 1.26,
    "n": 612,
    "passa": true,
-   "por_mil": 122.55
+   "por_mil": 94.77
   },
   "caixa": {
    "erros": 0,
@@ -857,57 +857,57 @@
    "por_mil": 0.0
   },
   "espaço": {
-   "erros": 47,
+   "erros": 46,
    "limite_da_transcricao_por_mil": 2.2,
    "n": 990,
    "passa": true,
-   "por_mil": 47.47
+   "por_mil": 46.46
   },
   "figurina": {
-   "erros": 1,
+   "erros": 2,
    "limite_da_transcricao_por_mil": 2.89,
    "n": 185,
    "passa": false,
-   "por_mil": 5.41
+   "por_mil": 10.81
   },
   "letra": {
-   "erros": 164,
+   "erros": 136,
    "limite_da_transcricao_por_mil": 0.55,
    "n": 3679,
    "passa": true,
-   "por_mil": 44.58
+   "por_mil": 36.97
   },
   "pontuação": {
-   "erros": 79,
+   "erros": 44,
    "limite_da_transcricao_por_mil": 3.3,
    "n": 521,
    "passa": true,
-   "por_mil": 151.63
+   "por_mil": 84.45
   },
   "sinal": {
-   "erros": 11,
+   "erros": 12,
    "limite_da_transcricao_por_mil": 23.98,
    "n": 47,
-   "passa": false,
-   "por_mil": 234.04
+   "passa": true,
+   "por_mil": 255.32
   }
  },
  "regua": {
   "lances": {
-   "erros": 62,
+   "erros": 27,
    "n": 245,
-   "taxa": 0.25306
+   "taxa": 0.1102
   },
   "marcas": 0,
   "nag": {
-   "erros": 9,
+   "erros": 3,
    "n": 43,
-   "taxa": 0.2093
+   "taxa": 0.06977
   },
   "notacao": {
-   "erros": 166,
+   "erros": 113,
    "n": 1389,
-   "taxa": 0.11951
+   "taxa": 0.08135
   },
   "paginas": [
    "calculation-321",
@@ -919,12 +919,8 @@
   ],
   "pares_mais_frequentes": [
    [
-    "-→",
-    17
-   ],
-   [
     ".→",
-    9
+    8
    ],
    [
     "1→] ",
@@ -933,14 +929,6 @@
    [
     "1→l",
     5
-   ],
-   [
-    " →",
-    3
-   ],
-   [
-    "c→g",
-    3
    ],
    [
     "t→c",
@@ -959,15 +947,11 @@
     2
    ],
    [
-    "-e→",
-    2
-   ],
-   [
     "..→ ",
     2
    ],
    [
-    "2→",
+    "a→",
     2
    ],
    [
@@ -991,214 +975,220 @@
     2
    ],
    [
+    "→ ",
+    2
+   ],
+   [
     "→.",
     2
    ],
    [
+    " .→",
+    1
+   ],
+   [
     " 2…→",
+    1
+   ],
+   [
+    " I→",
+    1
+   ],
+   [
+    " →",
     1
    ]
   ],
   "pareto": [
    [
     "falta pontuação",
-    36,
-    0.2293
+    14,
+    0.1228
    ],
    [
     "letra",
-    19,
-    0.3503
-   ],
-   [
-    "segmentação (junta)",
     13,
-    0.4331
+    0.2368
    ],
    [
     "segmentação (parte)",
     12,
-    0.5096
+    0.3421
    ],
    [
     "sobra letra",
-    12,
-    0.586
+    11,
+    0.4386
    ],
    [
     "falta letra",
-    11,
-    0.6561
+    10,
+    0.5263
    ],
    [
-    "falta espaço",
+    "segmentação (junta)",
     9,
-    0.7134
-   ],
-   [
-    "falta algarismo",
-    6,
-    0.7516
+    0.6053
    ],
    [
     "sobra espaço",
-    6,
-    0.7898
+    8,
+    0.6754
+   ],
+   [
+    "falta espaço",
+    7,
+    0.7368
    ],
    [
     "algarismo → letra",
     5,
-    0.8217
+    0.7807
    ],
    [
     "sobra algarismo",
     5,
-    0.8535
+    0.8246
    ],
    [
     "letra → pontuação",
     4,
-    0.879
+    0.8596
    ],
    [
     "símbolo → pontuação",
     4,
-    0.9045
+    0.8947
    ],
    [
     "algarismo",
     2,
-    0.9172
+    0.9123
    ],
    [
     "pontuação",
     2,
-    0.9299
-   ],
-   [
-    "pontuação → espaço",
-    2,
-    0.9427
-   ],
-   [
-    "pontuação → letra",
-    2,
-    0.9554
+    0.9298
    ],
    [
     "sobra pontuação",
     2,
-    0.9682
+    0.9474
    ],
    [
     "símbolo",
     2,
-    0.9809
+    0.9649
    ],
    [
     "algarismo → pontuação",
     1,
-    0.9873
+    0.9737
    ],
    [
-    "falta símbolo",
+    "falta algarismo",
     1,
-    0.9936
+    0.9825
    ],
    [
-    "figurina → símbolo",
+    "pontuação → espaço",
+    1,
+    0.9912
+   ],
+   [
+    "sobra figurina",
     1,
     1.0
    ]
   ],
   "prosa": {
-   "erros": 203,
+   "erros": 174,
    "n": 3655,
-   "taxa": 0.05554
+   "taxa": 0.04761
   },
   "total": {
-   "erros": 369,
+   "erros": 287,
    "n": 5044,
-   "taxa": 0.07316
+   "taxa": 0.0569
   }
  },
  "tamanho": {
   "ME-11a": {
    "dominio": "nag",
-   "efeito_de_desenho": 1.23,
-   "erros": 9,
+   "efeito_de_desenho": 1.0,
+   "erros": 3,
    "hoje": {
     "basta": false,
-    "erros": 9.0,
-    "mde": 11.6,
-    "mde_relativo": 1.292
+    "erros": 3.0,
+    "mde": 6.1,
+    "mde_relativo": 2.021
    },
    "n": 43,
    "no_maximo": {
     "basta": false,
-    "erros": 15.0,
-    "mde": 15.0,
-    "mde_relativo": 1.001
+    "erros": 5.0,
+    "mde": 7.8,
+    "mde_relativo": 1.565
    }
   },
   "ME-11b": {
    "dominio": "nag",
-   "efeito_de_desenho": 1.23,
-   "erros": 9,
+   "efeito_de_desenho": 1.0,
+   "erros": 3,
    "hoje": {
     "basta": false,
-    "erros": 9.0,
-    "mde": 11.6,
-    "mde_relativo": 1.292
+    "erros": 3.0,
+    "mde": 6.1,
+    "mde_relativo": 2.021
    },
    "n": 43,
    "no_maximo": {
     "basta": false,
-    "erros": 15.0,
-    "mde": 15.0,
-    "mde_relativo": 1.001
+    "erros": 5.0,
+    "mde": 7.8,
+    "mde_relativo": 1.565
    }
   },
   "ME-12": {
    "dominio": "lances",
-   "efeito_de_desenho": 7.16,
-   "erros": 62,
+   "efeito_de_desenho": 1.62,
+   "erros": 27,
    "hoje": {
     "basta": false,
-    "erros": 62.0,
-    "mde": 73.7,
-    "mde_relativo": 1.189
+    "erros": 27.0,
+    "mde": 23.2,
+    "mde_relativo": 0.858
    },
    "n": 245,
    "no_maximo": {
     "basta": false,
-    "erros": 103.3,
-    "mde": 95.2,
-    "mde_relativo": 0.921
+    "erros": 45.0,
+    "mde": 29.9,
+    "mde_relativo": 0.665
    }
   },
   "ME-14": {
    "dominio": "prosa_en",
-   "efeito_de_desenho": 9.22,
-   "erros": 203,
+   "efeito_de_desenho": 11.74,
+   "erros": 174,
    "hoje": {
     "basta": true,
-    "erros": 203.0,
-    "mde": 151.4,
-    "mde_relativo": 0.746
+    "erros": 174.0,
+    "mde": 158.2,
+    "mde_relativo": 0.909
    },
    "n": 3655,
    "no_maximo": {
     "basta": true,
-    "erros": 338.3,
-    "mde": 195.5,
-    "mde_relativo": 0.578
+    "erros": 290.0,
+    "mde": 204.2,
+    "mde_relativo": 0.704
    }
   }
  },
  "versoes": {
-  "commit": "af6961267b48a5856445f76028712a690eb91ff5",
-  "mudancas_sem_commit": false,
+  "commit": "5a39ddba2e7f582fc166545f5f44d61bd5728a5a",
+  "mudancas_sem_commit": true,
   "pesos": {
    "diagrama": "efc8b3c552782a0ef9b13e3048159410189ff0dc7e144f30d155d89a5ce22203",
    "glifos": "1a5300573d2b3c34464aaa1f9459417554b58a81ec5ae44ae1a41abc3c4bb384",
