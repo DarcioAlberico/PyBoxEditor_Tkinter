@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pytest
 
 from core.box_model import BoxEntry
+from core.linha_de_base import LinhasDeBase
 from core.services.box_service import BoxService
 
 
@@ -214,7 +215,7 @@ def test_a_folga_e_relativa_a_escala_da_pagina():
 # ----------------------------------------------------------------------
 
 def _merge_de_referencia(boxes):
-    """O laço **antes** da poda da F96, transcrito.
+    """O laço **antes** da poda da F96, transcrito, com a prova da linha de base de hoje.
 
     Existe para que a poda seja provada em vez de argumentada: o que ela
     promete é economia de comparações, e nenhuma mudança no que sai. A prova
@@ -234,6 +235,7 @@ def _merge_de_referencia(boxes):
 
     median_h = max(10, sorted(heights)[len(heights) // 2])
     curto = median_h * 0.6
+    linhas = LinhasDeBase(boxes, median_h)
 
     saida, usados = [], set()
     for i in range(len(boxes)):
@@ -266,6 +268,10 @@ def _merge_de_referencia(boxes):
                 juntos = max(0, min(atual.x2, b2.x2) - max(atual.x1, b2.x1))
                 menor = min(atual.x2 - atual.x1, b2.x2 - b2.x1)
                 if menor <= 0 or (juntos / menor) <= 0.3:
+                    continue
+                bloco = median_h * BoxService.FATOR_NAO_TEXTO
+                if (max(atual.y2 - atual.y1, b2.y2 - b2.y1) <= bloco
+                        and linhas.separa(atual, b2)):
                     continue
 
                 atual.x1 = min(atual.x1, b2.x1)
