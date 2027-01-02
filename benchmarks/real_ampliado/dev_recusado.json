@@ -1,6 +1,6 @@
 {
  "braco": "recusado",
- "codigo": "7611733f21f757c7939f550f9f230de64475e06a09d63e1979c1534e5e36c003|179acc37cb3443a5ee6696c1f72c5920673cbd42feafcef7c484e13151f52851",
+ "codigo": "50f258fb983fd6ce297b858f6dff675ed0f3dca4eb086ccd7fc2286dc9ee76e6|179acc37cb3443a5ee6696c1f72c5920673cbd42feafcef7c484e13151f52851",
  "contra_a_producao": {
   "lances": {
    "p": 0.8125,
@@ -43,24 +43,24 @@
    "por_pagina": [
     0,
     -10,
-    -3,
+    -9,
     1,
     1,
     -8
    ],
-   "soma": -19
+   "soma": -25
   },
   "total": {
    "p": 0.125,
    "por_pagina": [
     2,
     -13,
-    -4,
+    -10,
     -1,
     -2,
     -10
    ],
-   "soma": -28
+   "soma": -34
   }
  },
  "descritivo": {
@@ -671,7 +671,7 @@
   },
   "yusupov-2-436": {
    "caracteres": 1383,
-   "erros": 114,
+   "erros": 86,
    "lances": {
     "a_mais": 0,
     "erros": 12,
@@ -720,13 +720,13 @@
     }
    },
    "notacao": {
-    "erros": 45,
+    "erros": 33,
     "n": 542
    },
    "por_familia": {
     "algarismo": {
      "caracteres": 183,
-     "erros": 26
+     "erros": 21
     },
     "caixa": {
      "caracteres": 729,
@@ -734,7 +734,7 @@
     },
     "espaço": {
      "caracteres": 215,
-     "erros": 18
+     "erros": 10
     },
     "figurina": {
      "caracteres": 71,
@@ -742,11 +742,11 @@
     },
     "letra": {
      "caracteres": 729,
-     "erros": 55
+     "erros": 41
     },
     "pontuação": {
      "caracteres": 159,
-     "erros": 11
+     "erros": 10
     },
     "sinal": {
      "caracteres": 26,
@@ -754,17 +754,17 @@
     }
    },
    "prosa": {
-    "erros": 60,
+    "erros": 54,
     "n": 626
    },
    "total": {
-    "erros": 105,
+    "erros": 87,
     "n": 1168
    }
   },
   "yusupov-3-670": {
    "caracteres": 1386,
-   "erros": 96,
+   "erros": 31,
    "lances": {
     "a_mais": 2,
     "erros": 0,
@@ -798,7 +798,7 @@
     }
    },
    "notacao": {
-    "erros": 12,
+    "erros": 3,
     "n": 108
    },
    "por_familia": {
@@ -812,7 +812,7 @@
     },
     "espaço": {
      "caracteres": 242,
-     "erros": 19
+     "erros": 6
     },
     "figurina": {
      "caracteres": 18,
@@ -820,34 +820,34 @@
     },
     "letra": {
      "caracteres": 1002,
-     "erros": 60
+     "erros": 8
     },
     "pontuação": {
      "caracteres": 53,
-     "erros": 1
+     "erros": 2
     },
     "sinal": {
      "caracteres": 12,
-     "erros": 9
+     "erros": 8
     }
    },
    "prosa": {
-    "erros": 65,
+    "erros": 22,
     "n": 1036
    },
    "total": {
-    "erros": 77,
+    "erros": 25,
     "n": 1144
    }
   }
  },
  "regra_por_familia": {
   "algarismo": {
-   "erros": 58,
+   "erros": 53,
    "limite_da_transcricao_por_mil": 1.26,
    "n": 612,
    "passa": true,
-   "por_mil": 94.77
+   "por_mil": 86.6
   },
   "caixa": {
    "erros": 0,
@@ -857,11 +857,11 @@
    "por_mil": 0.0
   },
   "espaço": {
-   "erros": 46,
+   "erros": 25,
    "limite_da_transcricao_por_mil": 2.2,
    "n": 990,
    "passa": true,
-   "por_mil": 46.46
+   "por_mil": 25.25
   },
   "figurina": {
    "erros": 2,
@@ -871,11 +871,11 @@
    "por_mil": 10.81
   },
   "letra": {
-   "erros": 136,
+   "erros": 70,
    "limite_da_transcricao_por_mil": 0.55,
    "n": 3679,
    "passa": true,
-   "por_mil": 36.97
+   "por_mil": 19.03
   },
   "pontuação": {
    "erros": 44,
@@ -885,11 +885,11 @@
    "por_mil": 84.45
   },
   "sinal": {
-   "erros": 12,
+   "erros": 11,
    "limite_da_transcricao_por_mil": 23.98,
    "n": 47,
-   "passa": true,
-   "por_mil": 255.32
+   "passa": false,
+   "por_mil": 234.04
   }
  },
  "regua": {
@@ -905,9 +905,9 @@
    "taxa": 0.06977
   },
   "notacao": {
-   "erros": 113,
+   "erros": 92,
    "n": 1389,
-   "taxa": 0.08135
+   "taxa": 0.06623
   },
   "paginas": [
    "calculation-321",
@@ -931,6 +931,10 @@
     5
    ],
    [
+    " 1…→",
+    3
+   ],
+   [
     "t→c",
     3
    ],
@@ -941,10 +945,6 @@
    [
     "→2",
     3
-   ],
-   [
-    " 1…→",
-    2
    ],
    [
     "..→ ",
@@ -1003,97 +1003,97 @@
    [
     "falta pontuação",
     14,
-    0.1228
+    0.1386
    ],
    [
     "letra",
     13,
-    0.2368
-   ],
-   [
-    "segmentação (parte)",
-    12,
-    0.3421
-   ],
-   [
-    "sobra letra",
-    11,
-    0.4386
+    0.2673
    ],
    [
     "falta letra",
+    11,
+    0.3762
+   ],
+   [
+    "segmentação (parte)",
     10,
-    0.5263
+    0.4752
    ],
    [
     "segmentação (junta)",
     9,
-    0.6053
-   ],
-   [
-    "sobra espaço",
-    8,
-    0.6754
+    0.5644
    ],
    [
     "falta espaço",
     7,
-    0.7368
+    0.6337
    ],
    [
     "algarismo → letra",
     5,
-    0.7807
+    0.6832
    ],
    [
-    "sobra algarismo",
+    "sobra espaço",
     5,
-    0.8246
+    0.7327
    ],
    [
     "letra → pontuação",
     4,
-    0.8596
+    0.7723
+   ],
+   [
+    "sobra algarismo",
+    4,
+    0.8119
    ],
    [
     "símbolo → pontuação",
     4,
-    0.8947
+    0.8515
+   ],
+   [
+    "sobra letra",
+    3,
+    0.8812
    ],
    [
     "algarismo",
     2,
-    0.9123
+    0.901
    ],
    [
     "pontuação",
     2,
-    0.9298
+    0.9208
    ],
    [
     "sobra pontuação",
     2,
-    0.9474
+    0.9406
    ],
    [
     "símbolo",
     2,
-    0.9649
+    0.9604
    ],
    [
     "algarismo → pontuação",
     1,
-    0.9737
+    0.9703
    ],
    [
     "falta algarismo",
     1,
-    0.9825
+    0.9802
    ],
    [
     "pontuação → espaço",
     1,
-    0.9912
+    0.9901
    ],
    [
     "sobra figurina",
@@ -1102,14 +1102,14 @@
    ]
   ],
   "prosa": {
-   "erros": 174,
+   "erros": 125,
    "n": 3655,
-   "taxa": 0.04761
+   "taxa": 0.0342
   },
   "total": {
-   "erros": 287,
+   "erros": 217,
    "n": 5044,
-   "taxa": 0.0569
+   "taxa": 0.04302
   }
  },
  "tamanho": {
@@ -1169,25 +1169,25 @@
   },
   "ME-14": {
    "dominio": "prosa_en",
-   "efeito_de_desenho": 11.74,
-   "erros": 174,
+   "efeito_de_desenho": 12.27,
+   "erros": 125,
    "hoje": {
-    "basta": true,
-    "erros": 174.0,
-    "mde": 158.2,
-    "mde_relativo": 0.909
+    "basta": false,
+    "erros": 125.0,
+    "mde": 137.1,
+    "mde_relativo": 1.097
    },
    "n": 3655,
    "no_maximo": {
     "basta": true,
-    "erros": 290.0,
-    "mde": 204.2,
-    "mde_relativo": 0.704
+    "erros": 208.3,
+    "mde": 177.0,
+    "mde_relativo": 0.849
    }
   }
  },
  "versoes": {
-  "commit": "5a39ddba2e7f582fc166545f5f44d61bd5728a5a",
+  "commit": "1d3b2d408d7ada2f1dc30a39578f874f2b04ea0c",
   "mudancas_sem_commit": true,
   "pesos": {
    "diagrama": "efc8b3c552782a0ef9b13e3048159410189ff0dc7e144f30d155d89a5ce22203",
